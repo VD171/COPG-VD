@@ -182,7 +182,7 @@
   "msg_fetch_noindex": "Cihaz dizini henüz kullanılamıyor",
   "ui_toolsd_autoupdate": "Her açılışta profili en yeni eşleşen imaja otomatik olarak yeniler.",
   "ui_tab_about": "Hakkında",
-  "ui_about_callout": "Bu WebUI tamamen cihazınızda çalışır ve hiçbir ağ isteği yapmaz.",
+  "ui_about_callout": "Bu WebUI cihazınızda çalışır; yalnızca güncelleme işlevleri internete erişir, o da yalnızca siz onları kullandığınızda.",
   "ui_about_sec_project": "Proje",
   "ui_about_sec_see_also": "Ayrıca bakınız",
   "ui_about_developer": "Geliştirici",

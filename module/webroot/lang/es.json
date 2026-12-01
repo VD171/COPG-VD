@@ -182,7 +182,7 @@
   "msg_fetch_noindex": "El índice de dispositivos aún no está disponible",
   "ui_toolsd_autoupdate": "Actualizar el perfil a la imagen coincidente más reciente automáticamente en cada arranque.",
   "ui_tab_about": "Acerca de",
-  "ui_about_callout": "Esta WebUI se ejecuta por completo en tu dispositivo y no realiza ninguna petición de red.",
+  "ui_about_callout": "Esta WebUI se ejecuta en tu dispositivo; solo sus funciones de actualización acceden a internet, y solo cuando las usas.",
   "ui_about_sec_project": "Proyecto",
   "ui_about_sec_see_also": "Véase también",
   "ui_about_developer": "Desarrollador",

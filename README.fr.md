@@ -71,7 +71,7 @@ De plus en plus d'applications refusent de s'exécuter, ou se dégradent silenci
 - **Fingerprint toujours à jour :** un profil Pixel est livré dans la boîte et se rafraîchit une fois par démarrage à partir de la dernière image d'usine Google, vous pouvez aussi récupérer un autre profil Pixel depuis la WebUI. Il ne revient jamais en arrière et refuse un profil destiné à un autre appareil.
 - **Politique de version d'Android sûre :** le SDK n'est jamais monté au-dessus de votre framework réel (le monter ne fait que provoquer un softloop du téléphone), sous toutes les politiques.
 - **Analyze :** audite la config par rapport à votre ROM et à vos propriétés et signale toute incohérence avant qu'elle n'atteigne les applications.
-- **WebUI :** cinq onglets pour tout piloter, sans aucune requête réseau, le fichier de configuration porte tous les réglages, de sorte qu'ils survivent à une mise à jour du module.
+- **WebUI :** cinq onglets pour tout piloter ; ils fonctionnent localement, et seules les fonctions de mise à jour accèdent à Internet lorsque vous les utilisez. Le fichier de configuration porte tous les réglages, de sorte qu'ils survivent à une mise à jour du module.
 - **Mise à jour automatique incrémentale (VDLU)** et une bibliothèque native **quatre ABI** (arm64-v8a, armeabi-v7a, x86, x86_64).
 
 ## Agents IA
@@ -84,7 +84,7 @@ Flashez le zip dans KernelSU, APatch ou Magisk et redémarrez. Le profil Pixel l
 
 ## Sécurité
 
-L'usurpation est uniquement côté utilisateur : COPG-VD ne monte jamais le SDK au-dessus de votre framework réel, garde le fabricant cohérent avec le reste du profil, et lit la version réelle depuis `/system/build.prop`, jamais depuis les propriétés qu'il falsifie. Le programme d'auto-mise à jour exige une signature ed25519 valide et refuse les downgrades, la WebUI ne fait aucune requête réseau. Signalez les problèmes selon [SECURITY.md](docs/fr/SECURITY.md).
+L'usurpation est uniquement côté utilisateur : COPG-VD ne monte jamais le SDK au-dessus de votre framework réel, garde le fabricant cohérent avec le reste du profil, et lit la version réelle depuis `/system/build.prop`, jamais depuis les propriétés qu'il falsifie. Le programme d'auto-mise à jour exige une signature ed25519 valide et refuse les downgrades ; hormis ces récupérations de mise à jour optionnelles, la WebUI ne fait aucune requête réseau. Signalez les problèmes selon [SECURITY.md](docs/fr/SECURITY.md).
 
 ## Compilation
 
@@ -180,7 +180,7 @@ Le bloc ci-dessus et `module/COPG-VD.json.example` sont actualisés quotidiennem
 **Analyze** dans la WebUI (ou `fingerprint-update.sh analyze`) audite la config telle qu'elle est : la version par rapport à la ROM, si le fichier se parse toujours (un fichier cassé fait que le module n'usurpe **rien**, et seul logcat le signale), si le fingerprint concorde avec les champs qui l'entourent, les clés que le module ne lit pas, les dates, et si les props portent déjà ce que la config demande.  
 
 ### WebUI
-La WebUI est optionnelle (tout peut être édité directement dans la config JSON) mais c'est le moyen facile de piloter le module. Elle comporte cinq onglets : **About**, **Device** (chaque champ, défini par état, groupé par catégorie), **Spoofing** (scope et engines), **System** (les groupes resetprop) et **Tools** (Analyze, Check Update, Update Now, Backup/Restore et l'auto-update au démarrage). Elle ne fait aucune requête réseau, tout ce dont elle a besoin est livré à l'intérieur du module.  
+La WebUI est optionnelle (tout peut être édité directement dans la config JSON) mais c'est le moyen facile de piloter le module. Elle comporte cinq onglets : **About**, **Device** (chaque champ, défini par état, groupé par catégorie), **Spoofing** (scope et engines), **System** (les groupes resetprop) et **Tools** (Analyze, Check Update, Update Now, Backup/Restore et l'auto-update au démarrage). Tout ce dont elle a besoin est livré à l'intérieur du module ; seules ses fonctions de mise à jour accèdent à Internet lorsque vous les utilisez.  
 Si vous êtes un utilisateur de Magisk, utilisez KsuWebUI par KOW (https://github.com/KOWX712/KsuWebUIStandalone/releases). Vous pouvez aussi utiliser WebUI-X Portable par MMRL (https://github.com/MMRLApp/WebUI-X-Portable/releases) ou KsuWebUI-SN (https://github.com/dnascorpionofficial/KsuWebUI-SN/releases).  
 
 ### Réglages dans la config

@@ -1,0 +1,15 @@
+# github-linguist language detection.
+#
+# This is a root module (KernelSU/APatch/Magisk): its substance is the shell that
+# runs as root; the WebUI is an accessory interface. We classify honestly so GitHub
+# reflects that, and never let vendored code or translation DATA masquerade as the
+# repo's primary language. No fake inflation: genuine first-party logic stays counted.
+#
+# Vendored VDLU widget (canonical source: VD171/VDLiveUpdate, byte-identical here):
+module/webroot/vdlu.js       linguist-vendored
+module/webroot/vdlu.css      linguist-vendored
+module/webroot/vdlu-i18n/**  linguist-vendored
+#
+# i18n translation data (localized strings, not logic): generated artifacts of the
+# translation workflow, not representative of the codebase.
+module/webroot/lang/**       linguist-generated

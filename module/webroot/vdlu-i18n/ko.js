@@ -1,4 +1,4 @@
-/* VDLU 위젯 - 한국어 번역. vdlu.js보다 먼저 로드하고 init에 전달하세요. 누락된 키는 영어 기본값으로 대체됩니다(부분 병합 가능).
+/* VDLU 위젯, 한국어 번역. vdlu.js보다 먼저 로드하고 init에 전달하세요. 누락된 키는 영어 기본값으로 대체됩니다(부분 병합 가능).
  *   <script src="i18n/ko.js"></script>
  *   VDLU.init({ ..., i18n: window.VDLU_I18N_KO });
  */
@@ -28,6 +28,6 @@ window.VDLU_I18N_KO = {
   ahead: '피드보다 최신', aheadSub: '현재 버전이 게시된 업데이트보다 최신입니다', silentUpdate: '무음 업데이트', silentUpdateSub: '재부팅 바를 표시하지 않고 백그라운드에서 업데이트를 적용합니다.',
   deferred: '다운로드 연기됨', deferredSub: '허용된 네트워크 대기 중, 다음 확인 시 재개됩니다',
   updateAvail: '업데이트 있음', install: '설치', fileOne: '파일', fileMany: '파일',
-  requiresReboot: '재부팅 필요', checkFail: '확인 실패', ksuUnavailable: 'KSU API 사용 불가',
+  requiresReboot: '재부팅 필요', checkFail: '확인 실패', offline: '오프라인', busy: '확인이 이미 진행 중입니다', ksuUnavailable: 'KSU API 사용 불가',
   pendingUpdate: '대기 중인 업데이트', notNow: '나중에', srcPlaceholder: 'https://…/&lt;모듈&gt;'
 };

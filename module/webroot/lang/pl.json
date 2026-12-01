@@ -182,7 +182,7 @@
   "msg_fetch_noindex": "Indeks urządzeń nie jest jeszcze dostępny",
   "ui_toolsd_autoupdate": "Automatycznie odświeża profil do najnowszego pasującego obrazu przy każdym starcie.",
   "ui_tab_about": "O module",
-  "ui_about_callout": "To WebUI działa w całości na Twoim urządzeniu i nie wykonuje żadnych zapytań sieciowych.",
+  "ui_about_callout": "To WebUI działa na Twoim urządzeniu; z internetem łączą się tylko jego funkcje aktualizacji, i tylko gdy ich używasz.",
   "ui_about_sec_project": "Projekt",
   "ui_about_sec_see_also": "Zobacz też",
   "ui_about_developer": "Deweloper",

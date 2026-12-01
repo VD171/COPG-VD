@@ -1,14 +1,14 @@
 #!/bin/sh
 # ======================================================================
-#  VD-ModuleKit  ::  i18n-accents.sh
-#  Catch ASCII-folded translations: an accented-Latin language file whose
-#  diacritics were stripped by a sync or processing pipeline.
+#  COPG-VD  ::  global device spoofer
+#  Spoof your device fingerprint and build: Zygisk, KernelSU/APatch/Magisk.
 #
-#  Copyright (C) 2026  VD171
-#  SPDX-License-Identifier: Apache-2.0
+#  Copyright (C) 2026  AlirezaParsi & VD171
+#  SPDX-License-Identifier: AGPL-3.0-or-later
+#  Fork by VD171.
 #
-#  Licensed under the Apache License, Version 2.0; you may obtain a copy at
-#  http://www.apache.org/licenses/LICENSE-2.0
+#  Free software under the GNU AGPL v3 or later. NETWORK COPYLEFT: run a
+#  modified version, even as a service, and you MUST offer its source.
 #
 #  Site           : https://vd171.ru
 #  Site           : https://vd.priv8.ru
@@ -20,8 +20,6 @@
 #  Channel        : @Priv8_VD https://t.me/Priv8_VD
 #  Discord        : @VD.Priv8 https://discord.com/users/1296831918989639721
 #  E-mail         : vd.priv8@pm.me
-#  Vendored from VD-ModuleKit; the host module fills the contact chain and keeps
-#  its own license and product banner.
 # ======================================================================
 #
 # i18n-accents - catch ASCII-FOLDED translations: an accented-Latin language file whose diacritics were

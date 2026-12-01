@@ -71,7 +71,7 @@ Các ứng dụng ngày càng từ chối chạy, hoặc âm thầm hạ cấp, 
 - **Fingerprint luôn mới:** một hồ sơ Pixel đi kèm sẵn và tự làm mới một lần mỗi lần khởi động từ image factory mới nhất của Google, bạn cũng có thể lấy một hồ sơ Pixel khác từ WebUI. Nó không bao giờ hạ cấp và từ chối một hồ sơ dành cho thiết bị khác.
 - **Chính sách phiên bản Android an toàn:** SDK không bao giờ được nâng cao hơn framework thật của bạn (việc nâng chỉ khiến điện thoại bị softloop), dưới mọi chính sách.
 - **Analyze:** kiểm tra cấu hình đối chiếu với ROM và props của bạn và đánh dấu bất kỳ điều gì không nhất quán trước khi nó đến được các ứng dụng.
-- **WebUI:** năm tab để điều khiển mọi thứ, không có yêu cầu mạng nào, tệp cấu hình mang theo tất cả thiết lập nên chúng tồn tại qua một lần cập nhật module.
+- **WebUI:** năm tab để điều khiển mọi thứ; chúng chạy cục bộ, và chỉ các tính năng cập nhật truy cập internet khi bạn sử dụng chúng. Tệp cấu hình mang theo tất cả thiết lập nên chúng tồn tại qua một lần cập nhật module.
 - **Tự cập nhật tăng dần (VDLU)** và một thư viện native **bốn ABI** (arm64-v8a, armeabi-v7a, x86, x86_64).
 
 ## Tác nhân AI
@@ -84,7 +84,7 @@ Flash tệp zip trong KernelSU, APatch hoặc Magisk rồi khởi động lại.
 
 ## Bảo mật
 
-Việc giả mạo chỉ ở phía người dùng: COPG-VD không bao giờ nâng SDK cao hơn framework thật của bạn, giữ nhà sản xuất nhất quán với phần còn lại của hồ sơ, và đọc phiên bản thật từ `/system/build.prop`, chứ không phải từ các thuộc tính mà nó làm giả. Trình tự cập nhật yêu cầu một chữ ký ed25519 hợp lệ và từ chối hạ cấp, WebUI không thực hiện yêu cầu mạng nào. Báo cáo sự cố theo [SECURITY.md](docs/vi/SECURITY.md).
+Việc giả mạo chỉ ở phía người dùng: COPG-VD không bao giờ nâng SDK cao hơn framework thật của bạn, giữ nhà sản xuất nhất quán với phần còn lại của hồ sơ, và đọc phiên bản thật từ `/system/build.prop`, chứ không phải từ các thuộc tính mà nó làm giả. Trình tự cập nhật yêu cầu một chữ ký ed25519 hợp lệ và từ chối hạ cấp; ngoài những lần tải cập nhật tùy chọn đó, WebUI không thực hiện yêu cầu mạng nào. Báo cáo sự cố theo [SECURITY.md](docs/vi/SECURITY.md).
 
 ## Xây dựng
 
@@ -180,7 +180,7 @@ Khối ở trên và `module/COPG-VD.json.example` được làm mới hằng ng
 **Analyze** trong WebUI (hoặc `fingerprint-update.sh analyze`) kiểm tra cấu hình ở trạng thái hiện tại: phiên bản so với ROM, liệu tệp còn phân tích cú pháp được hay không (một tệp hỏng khiến module giả mạo **không gì cả**, và chỉ logcat mới cho biết điều đó), liệu fingerprint có khớp với các trường xung quanh hay không, các khóa mà module không đọc, các ngày tháng, và liệu các prop đã mang sẵn những gì cấu hình yêu cầu hay chưa.  
 
 ### WebUI
-WebUI là tùy chọn (mọi thứ đều có thể chỉnh sửa trực tiếp trong tệp cấu hình JSON) nhưng nó là cách dễ dàng để điều khiển module. Nó có năm tab: **About**, **Device** (mọi trường, đặt theo từng trạng thái, nhóm theo danh mục), **Spoofing** (scope và engines), **System** (các nhóm resetprop) và **Tools** (Analyze, Check Update, Update Now, Backup/Restore và tự động cập nhật khi khởi động). Nó không thực hiện yêu cầu mạng nào, mọi thứ nó cần đều đi kèm bên trong module.  
+WebUI là tùy chọn (mọi thứ đều có thể chỉnh sửa trực tiếp trong tệp cấu hình JSON) nhưng nó là cách dễ dàng để điều khiển module. Nó có năm tab: **About**, **Device** (mọi trường, đặt theo từng trạng thái, nhóm theo danh mục), **Spoofing** (scope và engines), **System** (các nhóm resetprop) và **Tools** (Analyze, Check Update, Update Now, Backup/Restore và tự động cập nhật khi khởi động). Mọi thứ nó cần đều đi kèm bên trong module; chỉ các tính năng cập nhật của nó truy cập internet khi bạn sử dụng chúng.  
 Nếu bạn là người dùng Magisk, hãy dùng KsuWebUI của KOW (https://github.com/KOWX712/KsuWebUIStandalone/releases). Bạn cũng có thể dùng WebUI-X Portable của MMRL (https://github.com/MMRLApp/WebUI-X-Portable/releases) hoặc KsuWebUI-SN (https://github.com/dnascorpionofficial/KsuWebUI-SN/releases).  
 
 ### Cài đặt trong cấu hình

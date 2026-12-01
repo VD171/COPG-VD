@@ -1,4 +1,4 @@
-/* VDLU विजेट - हिन्दी अनुवाद। vdlu.js से पहले लोड करें और init में पास करें। अनुपस्थित कुंजियाँ अंग्रेज़ी डिफ़ॉल्ट पर लौटती हैं (आंशिक मर्ज ठीक है)।
+/* VDLU विजेट, हिन्दी अनुवाद। vdlu.js से पहले लोड करें और init में पास करें। अनुपस्थित कुंजियाँ अंग्रेज़ी डिफ़ॉल्ट पर लौटती हैं (आंशिक मर्ज ठीक है)।
  *   <script src="i18n/hi.js"></script>
  *   VDLU.init({ ..., i18n: window.VDLU_I18N_HI });
  */
@@ -28,6 +28,6 @@ window.VDLU_I18N_HI = {
   ahead: 'फ़ीड से नया', aheadSub: 'आपका संस्करण प्रकाशित अपडेट से नया है', silentUpdate: 'मौन अपडेट', silentUpdateSub: 'रीबूट बार दिखाए बिना पृष्ठभूमि में अपडेट लागू करता है।',
   deferred: 'डाउनलोड स्थगित', deferredSub: 'अनुमत नेटवर्क की प्रतीक्षा, अगली जाँच पर फिर शुरू होगा',
   updateAvail: 'अपडेट उपलब्ध', install: 'इंस्टॉल करें', fileOne: 'फ़ाइल', fileMany: 'फ़ाइलें',
-  requiresReboot: 'रीबूट आवश्यक', checkFail: 'जाँच विफल', ksuUnavailable: 'KSU API अनुपलब्ध',
+  requiresReboot: 'रीबूट आवश्यक', checkFail: 'जाँच विफल', offline: 'ऑफ़लाइन', busy: 'एक जाँच पहले से चल रही है', ksuUnavailable: 'KSU API अनुपलब्ध',
   pendingUpdate: 'लंबित अपडेट', notNow: 'अभी नहीं', srcPlaceholder: 'https://…/&lt;मॉड्यूल&gt;'
 };

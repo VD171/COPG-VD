@@ -155,7 +155,8 @@ jobs:
           chmod 755 module/zygisk/*.so
 
           # The WebUI reads these locally instead of fetching them from GitHub at runtime.
-          cp README.md LICENSE module/webroot/
+          # LICENSE-APACHE ships too so the Apache-2.0 upstream code travels with its license (Apache-2.0 section 4).
+          cp README.md LICENSE LICENSE-APACHE module/webroot/
 
           chmod 755 module/customize.sh module/service.sh module/fingerprint-update.sh module/post-fs-data.sh module/vdlu/update.sh module/vdlu/vdlu-verify module/META-INF/com/google/android/update-binary
 

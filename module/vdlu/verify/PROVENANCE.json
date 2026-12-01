@@ -27,5 +27,5 @@
     "x86":         { "sha256": "db77349009438f8b936fd2797c6e9939c1588cdcd7421653e0683e9da0991828", "bytes": 25864 },
     "x86_64":      { "sha256": "0c8304fee06ce65d3a109318de63cd44ffa21708837c8b3d6bdea4eff33928e4",      "bytes": 25312 }
   },
-  "tested_on_device": "merlin1 (aarch64): valid=rc0, tampered=rc1, wrong-size=rc2, usage=rc2"
+  "tested_on_device": "an aarch64 device: valid=rc0, tampered=rc1, wrong-size=rc2, usage=rc2"
 }

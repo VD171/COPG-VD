@@ -317,7 +317,7 @@ canonicalize_config() {
 }
 
 # Robust JSON path: do the config edit with a real parser (org.json) in the bundled dex, run as root
-# via app_process. This replaces the fragile awk field merge for any VALID config layout (the #20 class).
+# via app_process. This replaces the fragile awk field merge for any VALID config layout.
 # It writes a candidate to a temp; this function validates (module block present) + backs up + commits.
 # Returns non-zero if the dex is absent, app_process cannot start, the config does not parse, or the
 # output is bad - the callers then fall through to the proven awk path, so this can only help.
@@ -804,7 +804,7 @@ mark_ran_this_boot() {
     chmod 0600 "$STATE_FILE" 2>/dev/null
 }
 
-# --- device-aware update (issue #28) --------------------------------------
+# --- device-aware update --------------------------------------
 # A profile fetched from VictorGabriel7Dev/build.prop (any Pixel other than the
 # bundled example) could never update: the updater only knew the example profile,
 # so compare() returned "skipped-custom-device" and the user was stuck. Resolve the

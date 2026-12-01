@@ -182,7 +182,7 @@
   "msg_fetch_noindex": "Index zařízení zatím není dostupný",
   "ui_toolsd_autoupdate": "Automaticky aktualizovat profil na nejnovější odpovídající image při každém spuštění.",
   "ui_tab_about": "O aplikaci",
-  "ui_about_callout": "Toto WebUI běží výhradně na tvém zařízení a neprovádí žádný síťový požadavek.",
+  "ui_about_callout": "Toto WebUI běží na tvém zařízení; na internet sahají jen jeho aktualizační funkce, a jen když je používáš.",
   "ui_about_sec_project": "Projekt",
   "ui_about_sec_see_also": "Viz také",
   "ui_about_developer": "Vývojář",

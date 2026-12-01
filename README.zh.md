@@ -71,7 +71,7 @@
 - **始终最新的 fingerprint：** 包内自带一个 Pixel 配置文件，并在每次启动时从最新的 Google 出厂镜像自我刷新一次；你也可以从 WebUI 获取另一个 Pixel 配置文件。它绝不降级，并会拒绝用于其他设备的配置文件。
 - **安全的 Android 版本策略：** 在任何策略下，SDK 都绝不会被提升到高于你真实的 framework（提升它只会让手机 softloop）。
 - **Analyze：** 将配置与你的 ROM 和 props 进行核对，并在任何不一致的内容到达应用之前将其标记出来。
-- **WebUI：** 五个标签页用于驱动一切，且没有任何网络请求；配置文件承载所有设置，因此它们能在模块更新后保留下来。
+- **WebUI：** 五个标签页用于驱动一切；它们在本地运行，只有更新功能会在你使用时联网。配置文件承载所有设置，因此它们能在模块更新后保留下来。
 - **增量自我更新（VDLU）** 以及一个**四 ABI** 的原生库（arm64-v8a, armeabi-v7a, x86, x86_64）。
 
 ## AI 智能体
@@ -84,7 +84,7 @@ COPG-VD 可以无界面脚本化驱动：整个模块由一个 JSON 文件（`/d
 
 ## 安全
 
-伪装仅在用户侧进行：COPG-VD 绝不会把 SDK 提升到高于你真实的 framework，保持制造商与配置文件其余部分一致，并从 `/system/build.prop` 读取真实版本，而绝不从它所伪造的属性中读取。自我更新程序需要有效的 ed25519 签名并拒绝降级；WebUI 不发出任何网络请求。请按照 [SECURITY.md](docs/zh/SECURITY.md) 报告问题。
+伪装仅在用户侧进行：COPG-VD 绝不会把 SDK 提升到高于你真实的 framework，保持制造商与配置文件其余部分一致，并从 `/system/build.prop` 读取真实版本，而绝不从它所伪造的属性中读取。自我更新程序需要有效的 ed25519 签名并拒绝降级；除了那些选择性的更新获取之外，WebUI 不发出任何网络请求。请按照 [SECURITY.md](docs/zh/SECURITY.md) 报告问题。
 
 ## 构建
 
@@ -180,7 +180,7 @@ COPG-VD 可以无界面脚本化驱动：整个模块由一个 JSON 文件（`/d
 WebUI 中的 **Analyze**（或 `fingerprint-update.sh analyze`）会审查当前状态下的配置：版本与 ROM 的对比、文件是否仍能被解析（损坏的文件会使模块**什么都不**伪装，而且只有 logcat 会提示）、fingerprint 是否与周围字段一致、模块不读取的键、日期，以及这些 prop 是否已经携带了配置所要求的值。  
 
 ### WebUI
-WebUI 是可选的 (一切都可以直接在 JSON 配置文件中编辑) 但它是驱动模块的便捷方式。它有五个标签页：**About**、**Device**（每个字段，按状态设置，按类别分组）、**Spoofing**（scope 和 engines）、**System**（resetprop 组）以及 **Tools**（Analyze、Check Update、Update Now、Backup/Restore 以及开机自动更新）。它不发出任何网络请求；它所需的一切都随模块一起打包。  
+WebUI 是可选的 (一切都可以直接在 JSON 配置文件中编辑) 但它是驱动模块的便捷方式。它有五个标签页：**About**、**Device**（每个字段，按状态设置，按类别分组）、**Spoofing**（scope 和 engines）、**System**（resetprop 组）以及 **Tools**（Analyze、Check Update、Update Now、Backup/Restore 以及开机自动更新）。它所需的一切都随模块一起打包；只有它的更新功能会在你使用时联网。  
 如果你是 Magisk 用户，请使用 KOW 的 KsuWebUI（https://github.com/KOWX712/KsuWebUIStandalone/releases）。 你也可以使用 MMRL 的 WebUI-X Portable（https://github.com/MMRLApp/WebUI-X-Portable/releases）或 KsuWebUI-SN（https://github.com/dnascorpionofficial/KsuWebUI-SN/releases）。  
 
 ### 配置中的设置

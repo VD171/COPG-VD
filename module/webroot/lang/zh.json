@@ -182,7 +182,7 @@
   "msg_fetch_noindex": "设备索引尚不可用",
   "ui_toolsd_autoupdate": "每次开机时自动将配置刷新为最新的匹配镜像。",
   "ui_tab_about": "关于",
-  "ui_about_callout": "此 WebUI 完全在你的设备上运行，不发起任何网络请求。",
+  "ui_about_callout": "此 WebUI 在你的设备上运行；只有它的更新功能会联网，而且仅在你使用它们时。",
   "ui_about_sec_project": "项目",
   "ui_about_sec_see_also": "另请参阅",
   "ui_about_developer": "开发者",

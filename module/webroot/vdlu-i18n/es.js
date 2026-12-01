@@ -1,4 +1,4 @@
-/* Widget VDLU - traducción al español. Cárgalo ANTES de vdlu.js y pásalo en init. Las claves faltantes usan el valor en inglés (la fusión parcial está bien).
+/* Widget VDLU, traducción al español. Cárgalo ANTES de vdlu.js y pásalo en init. Las claves faltantes usan el valor en inglés (la fusión parcial está bien).
  *   <script src="i18n/es.js"></script>
  *   VDLU.init({ ..., i18n: window.VDLU_I18N_ES });
  */
@@ -28,6 +28,6 @@ window.VDLU_I18N_ES = {
   ahead: 'Más nueva que el feed', aheadSub: 'tu versión es más reciente que la actualización publicada', silentUpdate: 'Actualización silenciosa', silentUpdateSub: 'Aplica las actualizaciones en segundo plano sin mostrar la barra de reinicio.',
   deferred: 'Descarga aplazada', deferredSub: 'esperando la red permitida, se reanuda en la próxima comprobación',
   updateAvail: 'Actualización disponible', install: 'instalar', fileOne: 'archivo', fileMany: 'archivos',
-  requiresReboot: 'requiere reinicio', checkFail: 'Error al comprobar', ksuUnavailable: 'API de KSU no disponible',
+  requiresReboot: 'requiere reinicio', checkFail: 'Error al comprobar', offline: 'Sin conexión', busy: 'Ya hay una comprobación en curso', ksuUnavailable: 'API de KSU no disponible',
   pendingUpdate: 'Actualización pendiente', notNow: 'Ahora no', srcPlaceholder: 'https://…/&lt;módulo&gt;'
 };

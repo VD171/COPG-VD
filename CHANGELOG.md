@@ -1,4 +1,36 @@
+<!--
+  ======================================================================
+   COPG-VD  ::  global device spoofer
+   Spoof your device fingerprint and build.
+
+   Copyright (C) 2026  AlirezaParsi & VD171 (Fork by VD171)
+   SPDX-License-Identifier: AGPL-3.0-or-later
+
+   Licensed under the GNU AGPL v3.0 or later. You may obtain a copy at
+   https://www.gnu.org/licenses/agpl-3.0.html
+
+   Site           : https://vd171.ru
+   Site           : https://vd.priv8.ru
+   Source         : https://github.com/VD171/COPG-VD
+   GitHub         : @VD171 https://github.com/VD171
+   XDA-Developers : @VD171 https://xdaforums.com/m/vd171.4699873/
+   XDA thread     : https://xdaforums.com/t/COPG-VD.4807698/
+   Telegram       : @VD_Priv8 https://t.me/VD_Priv8
+   Channel        : @Priv8_VD https://t.me/Priv8_VD
+   Discord        : @VD.Priv8 https://discord.com/users/1296831918989639721
+   E-mail         : vd.priv8@pm.me
+  ======================================================================
+-->
+
 # Changelog
+
+## v6.20-vd
+
+- The VDLU self-updater moves to engine v9, in step with the rest of the fleet. An update check now always returns promptly with a clear state (up to date, busy, offline, or failed) instead of ever stalling on an empty response, and a per-ABI install trims to the files that ABI needs rather than refetching the whole package.
+- Security: the bundled build-provenance metadata no longer names specific test devices; it records only the tested architecture.
+- The upstream project's Apache-2.0 license text now ships as LICENSE-APACHE. COPG-VD forks the upstream COPG under the GNU AGPL-3.0-or-later, and the bundled upstream code keeps its original Apache-2.0 license.
+- Documentation: the WebUI's network behavior is now described accurately across the README, the docs and the About tab. The module runs on your device, and only its update features reach the internet, and only when you use them. No functionality changed.
+- Housekeeping: refreshed the bundled update widget and its translations, code comments and project metadata to the shared fleet conventions.
 
 ## v6.19-vd
 
@@ -96,7 +128,7 @@ _A changed profile reaches a process the next time it starts: Play Services and 
 ## v6.0.0-vd .. v6.6.5-vd
 
 Spoofing:
-- Scope modes: the spoof can target processes instead of the whole system - global, whitelist, blacklist or Google Play (the default). In a scoped mode the device identity is delivered per process instead of through the global properties.
+- Scope modes: the spoof can target processes instead of the whole system, global, whitelist, blacklist or Google Play (the default). In a scoped mode the device identity is delivered per process instead of through the global properties.
 - Three engines, each on/off: the Build fields (JNI), a property hook for the targeted processes, and resetprop. Resetprop is managed by group (identity, version, boot state, SELinux, adb/usb, anti-emulator and cleanup), each switchable.
 - Fields can be set, set empty or deleted, not only set: `"KEY": "value"` sets it, `"KEY": ""` sets it empty, a `COPG-VD-Delete` list removes it, and a missing key keeps the ROM's value. The Android version group is never deletable.
 - A DRM / Widevine engine, off by default: it reports a chosen Widevine security level, L1 or L3.

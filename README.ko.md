@@ -71,7 +71,7 @@
 - **항상 최신인 fingerprint:** Pixel 프로필이 기본 포함되어 있으며 부팅마다 한 번씩 Google의 최신 공장 이미지로부터 스스로 갱신됩니다, WebUI에서 다른 Pixel 프로필을 가져올 수도 있습니다. 절대 되돌아가지 않으며 다른 기기의 프로필은 거부합니다.
 - **안전한 Android 버전 정책:** 어떤 정책에서도 SDK는 실제 프레임워크 위로 절대 올라가지 않습니다(올리면 폰이 softloop에 빠질 뿐입니다).
 - **Analyze:** 구성이 당신의 ROM 및 props와 맞는지 감사하고, 앱에 도달하기 전에 일관되지 않은 부분을 표시합니다.
-- **WebUI:** 모든 것을 조작하는 다섯 개의 탭, 네트워크 요청 없음, 구성 파일이 모든 설정을 담으므로 모듈 업데이트에도 살아남습니다.
+- **WebUI:** 모든 것을 조작하는 다섯 개의 탭, 로컬에서 실행되며 업데이트 기능만 사용할 때 인터넷에 접속합니다. 구성 파일이 모든 설정을 담으므로 모듈 업데이트에도 살아남습니다.
 - **증분 자체 업데이트(VDLU)** 및 **4-ABI** 네이티브 라이브러리(arm64-v8a, armeabi-v7a, x86, x86_64).
 
 ## AI 에이전트
@@ -84,7 +84,7 @@ KernelSU, APatch 또는 Magisk에서 zip을 플래시하고 재부팅하세요. 
 
 ## 보안
 
-스푸프는 사용자 측에서만 이루어집니다: COPG-VD는 SDK를 실제 프레임워크 위로 절대 올리지 않고, manufacturer를 프로필의 나머지와 일관되게 유지하며, 실제 버전을 자신이 위조하는 속성이 아니라 `/system/build.prop`에서 읽습니다. 자체 업데이터는 유효한 ed25519 서명을 요구하고 다운그레이드를 거부합니다, WebUI는 어떤 네트워크 요청도 하지 않습니다. 문제는 [SECURITY.md](docs/ko/SECURITY.md)에 따라 보고하세요.
+스푸프는 사용자 측에서만 이루어집니다: COPG-VD는 SDK를 실제 프레임워크 위로 절대 올리지 않고, manufacturer를 프로필의 나머지와 일관되게 유지하며, 실제 버전을 자신이 위조하는 속성이 아니라 `/system/build.prop`에서 읽습니다. 자체 업데이터는 유효한 ed25519 서명을 요구하고 다운그레이드를 거부합니다. 그 선택적 업데이트 가져오기를 제외하면, WebUI는 어떤 네트워크 요청도 하지 않습니다. 문제는 [SECURITY.md](docs/ko/SECURITY.md)에 따라 보고하세요.
 
 ## 빌드
 
@@ -183,7 +183,7 @@ KernelSU, APatch 또는 Magisk에서 zip을 플래시하고 재부팅하세요. 
 WebUI의 **Analyze**(또는 `fingerprint-update.sh analyze`)는 현재 상태의 설정을 감사합니다: ROM 대비 버전, 파일이 여전히 파싱되는지(깨진 파일은 모듈이 **아무것도** 스푸핑하지 못하게 하며, logcat만 알려줍니다), fingerprint가 주변 필드와 일치하는지, 모듈이 읽지 않는 키, 날짜, 그리고 props가 이미 설정이 요구하는 것을 담고 있는지.  
 
 ### WebUI
-WebUI는 선택 사항입니다 (모든 것은 JSON 설정에서 직접 편집할 수 있습니다) 하지만 모듈을 다루는 쉬운 방법입니다. 다섯 개의 탭이 있습니다: **About**, **Device**(모든 필드를 상태별로 설정하고 카테고리별로 그룹화), **Spoofing**(범위와 엔진), **System**(resetprop 그룹), 그리고 **Tools**(Analyze, Check Update, Update Now, Backup/Restore, 그리고 부팅 시 자동 업데이트). 네트워크 요청을 전혀 하지 않습니다, 필요한 모든 것이 모듈 안에 포함되어 있습니다.  
+WebUI는 선택 사항입니다 (모든 것은 JSON 설정에서 직접 편집할 수 있습니다) 하지만 모듈을 다루는 쉬운 방법입니다. 다섯 개의 탭이 있습니다: **About**, **Device**(모든 필드를 상태별로 설정하고 카테고리별로 그룹화), **Spoofing**(범위와 엔진), **System**(resetprop 그룹), 그리고 **Tools**(Analyze, Check Update, Update Now, Backup/Restore, 그리고 부팅 시 자동 업데이트). 필요한 모든 것이 모듈 안에 포함되어 있으며, 업데이트 기능만 사용할 때 인터넷에 접속합니다.  
 Magisk 사용자라면 KOW의 KsuWebUI를 사용하세요(https://github.com/KOWX712/KsuWebUIStandalone/releases). MMRL의 WebUI-X Portable을 사용할 수도 있습니다(https://github.com/MMRLApp/WebUI-X-Portable/releases) 또는 KsuWebUI-SN (https://github.com/dnascorpionofficial/KsuWebUI-SN/releases).  
 
 ### 설정 안의 설정

@@ -71,7 +71,7 @@
 - **常に最新の fingerprint:** Pixel プロファイルが同梱され、最新の Google 工場出荷イメージから起動ごとに一度自身を更新します。WebUI から別の Pixel プロファイルを取得することもできます。決してダウングレードせず、別のデバイス向けのプロファイルは拒否します。
 - **安全な Android バージョンポリシー:** どのポリシーでも、SDK が実際の framework より上に引き上げられることはありません(引き上げると端末が softloop するだけです)。
 - **Analyze:** 設定を ROM と props に照らして監査し、アプリに届く前に不整合を指摘します。
-- **WebUI:** すべてを操作する 5 つのタブがあり、ネットワークリクエストは一切ありません。設定ファイルがすべての設定を保持するため、モジュールの更新後も残ります。
+- **WebUI:** すべてを操作する 5 つのタブがあり、ローカルで動作し、アップデート機能だけが使用したときにインターネットに接続します。設定ファイルがすべての設定を保持するため、モジュールの更新後も残ります。
 - **増分的な自己更新(VDLU)** と **4 ABI** のネイティブライブラリ(arm64-v8a, armeabi-v7a, x86, x86_64)。
 
 ## AIエージェント
@@ -84,7 +84,7 @@ KernelSU、APatch、または Magisk で zip をフラッシュして再起動�
 
 ## セキュリティ
 
-スプーフはユーザー側のみです。COPG-VD は SDK を実際の framework より上に引き上げることは決してなく、製造元をプロファイルの残りの部分と一貫させ、実際のバージョンを `/system/build.prop` から読み取ります。偽装するプロパティからは決して読み取りません。自己アップデーターは有効な ed25519 署名を要求し、ダウングレードを拒否します。WebUI はネットワークリクエストを行いません。問題は [SECURITY.md](docs/ja/SECURITY.md) に従って報告してください。
+スプーフはユーザー側のみです。COPG-VD は SDK を実際の framework より上に引き上げることは決してなく、製造元をプロファイルの残りの部分と一貫させ、実際のバージョンを `/system/build.prop` から読み取ります。偽装するプロパティからは決して読み取りません。自己アップデーターは有効な ed25519 署名を要求し、ダウングレードを拒否します。それらの任意のアップデート取得を除けば、WebUI はネットワークリクエストを行いません。問題は [SECURITY.md](docs/ja/SECURITY.md) に従って報告してください。
 
 ## ビルド
 
@@ -183,7 +183,7 @@ KernelSU、APatch、または Magisk で zip をフラッシュして再起動�
 WebUI の **Analyze** (または `fingerprint-update.sh analyze`) は、現状の設定を監査します: ROM に対するバージョン、ファイルがそもそもまだパースできるか (壊れていると、モジュールは**何も**スプーフィングせず、logcat だけがそれを伝えます)、fingerprint が周囲のフィールドと一致するか、モジュールが読まないキー、日付、そして props がすでに設定の要求する内容を保持しているか。  
 
 ### WebUI
-WebUI は任意です (すべては JSON 設定で直接編集できます) が、モジュールを操作する簡単な方法です。5 つのタブがあります: **About**、**Device** (すべてのフィールドを状態ごとに設定し、カテゴリごとにグループ化)、**Spoofing** (スコープとエンジン)、**System** (resetprop グループ)、**Tools** (Analyze、Check Update、Update Now、Backup/Restore、および起動時の自動更新)。ネットワークリクエストは一切行いません。必要なものはすべてモジュール内に同梱されています。  
+WebUI は任意です (すべては JSON 設定で直接編集できます) が、モジュールを操作する簡単な方法です。5 つのタブがあります: **About**、**Device** (すべてのフィールドを状態ごとに設定し、カテゴリごとにグループ化)、**Spoofing** (スコープとエンジン)、**System** (resetprop グループ)、**Tools** (Analyze、Check Update、Update Now、Backup/Restore、および起動時の自動更新)。必要なものはすべてモジュール内に同梱されており、アップデート機能だけが使用したときにインターネットに接続します。  
 Magisk ユーザーの場合は、KOW による KsuWebUI を使用してください (https://github.com/KOWX712/KsuWebUIStandalone/releases)。 WebUI-X Portable（MMRL 製）を使用することもできます (https://github.com/MMRLApp/WebUI-X-Portable/releases) または KsuWebUI-SN (https://github.com/dnascorpionofficial/KsuWebUI-SN/releases)。  
 
 ### 設定内の設定項目
@@ -248,4 +248,4 @@ COPG-VD は独立した非公式プロジェクトです。Google LLC とは提�
 
 ---
 
-📣 **更新はチャンネルに参加してください:** @Priv8_VD https://t.me/Priv8_VD
+📣 **更新はチャンネルに参加してください：** @Priv8_VD https://t.me/Priv8_VD

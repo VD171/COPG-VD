@@ -3,7 +3,7 @@
 #  COPG-VD  ::  global device spoofer
 #  Spoof your device fingerprint and build: Zygisk, KernelSU/APatch/Magisk.
 #
-#  Copyright (C) 2026  VD171
+#  Copyright (C) 2026  AlirezaParsi & VD171
 #  SPDX-License-Identifier: AGPL-3.0-or-later
 #  Fork by VD171.
 #
@@ -267,7 +267,7 @@ write_home() {   # <code>
 write_home en
 for _c in $NAV_LANGS; do write_home "$_c"; done
 
-# home-note mode: the Claude attribution footer lands on the generated Home pages here (every
+# home-note mode: the documentation attribution footer lands on the generated Home pages here (every
 # other page carries it from its docs/ source). append-all mode already did Home inside write_home
 # and does the doc pages in the prepend_nav loop below.
 if [ "$WIKI_FOOTER_MODE" = home-note ]; then

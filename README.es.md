@@ -71,7 +71,7 @@ Cada vez más apps se niegan a ejecutarse, o degradan en silencio, cuando el dis
 - **Fingerprint siempre fresco:** un perfil Pixel viene incluido y se actualiza solo una vez por arranque desde la imagen de fábrica de Google más reciente, también puedes obtener otro perfil Pixel desde la WebUI. Nunca retrocede y rechaza un perfil de otro dispositivo.
 - **Política segura de versión de Android:** el SDK nunca se sube por encima de tu framework real (subirlo solo provoca un softloop en el teléfono), bajo cualquier política.
 - **Analyze:** audita la configuración frente a tu ROM y tus props y señala cualquier incoherencia antes de que llegue a las apps.
-- **WebUI:** cinco pestañas para manejarlo todo, sin ninguna petición de red, el archivo de configuración lleva todos los ajustes, así que sobreviven a una actualización del módulo.
+- **WebUI:** cinco pestañas para manejarlo todo; se ejecutan localmente, y solo las funciones de actualización acceden a internet cuando las usas, el archivo de configuración lleva todos los ajustes, así que sobreviven a una actualización del módulo.
 - **Autoactualización incremental (VDLU)** y una biblioteca nativa de **cuatro ABIs** (arm64-v8a, armeabi-v7a, x86, x86_64).
 
 ## Agentes de IA
@@ -84,7 +84,7 @@ Flashea el zip en KernelSU, APatch o Magisk y reinicia. El perfil Pixel incluido
 
 ## Seguridad
 
-El spoofing es solo del lado del usuario: COPG-VD nunca sube el SDK por encima de tu framework real, mantiene el fabricante coherente con el resto del perfil, y lee la versión real de `/system/build.prop`, nunca de las propiedades que falsifica. El autoactualizador exige una firma ed25519 válida y rechaza los downgrades, la WebUI no hace ninguna petición de red. Reporta problemas según [SECURITY.md](docs/es/SECURITY.md).
+El spoofing es solo del lado del usuario: COPG-VD nunca sube el SDK por encima de tu framework real, mantiene el fabricante coherente con el resto del perfil, y lee la versión real de `/system/build.prop`, nunca de las propiedades que falsifica. El autoactualizador exige una firma ed25519 válida y rechaza los downgrades; más allá de esas obtenciones de actualización opcionales, la WebUI no hace ninguna petición de red. Reporta problemas según [SECURITY.md](docs/es/SECURITY.md).
 
 ## Compilación
 
@@ -183,7 +183,7 @@ El bloque de arriba y `module/COPG-VD.json.example` se actualizan a diario media
 **Analyze** en la WebUI (o `fingerprint-update.sh analyze`) audita la configuración tal como está: la versión frente a la ROM, si el archivo todavía se puede parsear (uno roto hace que el módulo no spoofee **nada**, y solo logcat lo dice), si el fingerprint concuerda con los campos que lo rodean, claves que el módulo no lee, fechas, y si las props ya contienen lo que la configuración pide.  
 
 ### WebUI
-La WebUI es opcional (todo se puede editar directamente en la configuración JSON) pero es la forma fácil de manejar el módulo. Tiene cinco pestañas: **About**, **Device** (cada campo, establecido por estado, agrupado por categoría), **Spoofing** (scope y engines), **System** (los grupos de resetprop) y **Tools** (Analyze, Check Update, Update Now, Backup/Restore y el auto-update en el arranque). No hace ninguna petición de red, todo lo que necesita viene dentro del módulo.  
+La WebUI es opcional (todo se puede editar directamente en la configuración JSON) pero es la forma fácil de manejar el módulo. Tiene cinco pestañas: **About**, **Device** (cada campo, establecido por estado, agrupado por categoría), **Spoofing** (scope y engines), **System** (los grupos de resetprop) y **Tools** (Analyze, Check Update, Update Now, Backup/Restore y el auto-update en el arranque). Todo lo que necesita viene dentro del módulo; solo sus funciones de actualización acceden a internet cuando las usas.  
 Si eres usuario de Magisk, usa KsuWebUI de KOW (https://github.com/KOWX712/KsuWebUIStandalone/releases). También puedes usar WebUI-X Portable de MMRL (https://github.com/MMRLApp/WebUI-X-Portable/releases) o KsuWebUI-SN (https://github.com/dnascorpionofficial/KsuWebUI-SN/releases).  
 
 ### Ajustes en la configuración

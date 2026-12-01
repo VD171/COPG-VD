@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
 # ======================================================================
-#  VD-ModuleKit  ::  version.sh
-#  Canonical version bumper for VD root modules: rewrites module/module.prop +
-#  module/update.json, preserving the module's own zipUrl + changelog and
-#  substituting only the version token (generic across modules).
+#  COPG-VD  ::  global device spoofer
+#  Spoof your device fingerprint and build: Zygisk, KernelSU/APatch/Magisk.
 #
-#  Copyright (C) 2026  VD171
-#  SPDX-License-Identifier: Apache-2.0
+#  Copyright (C) 2026  AlirezaParsi & VD171
+#  SPDX-License-Identifier: AGPL-3.0-or-later
+#  Fork by VD171.
 #
-#  Licensed under the Apache License, Version 2.0; you may obtain a copy at
-#  http://www.apache.org/licenses/LICENSE-2.0
+#  Free software under the GNU AGPL v3 or later. NETWORK COPYLEFT: run a
+#  modified version, even as a service, and you MUST offer its source.
 #
 #  Site           : https://vd171.ru
 #  Site           : https://vd.priv8.ru
@@ -21,15 +20,13 @@
 #  Channel        : @Priv8_VD https://t.me/Priv8_VD
 #  Discord        : @VD.Priv8 https://discord.com/users/1296831918989639721
 #  E-mail         : vd.priv8@pm.me
-#  Vendored from VD-ModuleKit; the host module fills the contact chain and keeps
-#  its own license and product banner.
 # ======================================================================
 #
 #  Version scheme (owner-defined): fleet (default) or per-module via the SCHEME env var.
-#     fleet  versionName v<major>.<counter>[.<patch>]  versionCode = major*10000 + counter*100 + patch
-#            v1.0=10000, v1.01=10100, v1.01.1=10101, v1.02=10200, v2.0=20000  (.patch = binary refresh)
-#     minor  versionName v<major>.<minor>              versionCode = major*10000 + minor
-#            v1.09=10009, v1.10=10010, v2.00=20000      (no patch digit)      -> set SCHEME=minor
+#     fleet  versionName v<major>.<counter>[.<patch>]  versionCode = major*100000 + counter*100 + patch
+#            v1.00=100000, v1.01=100100, v1.01.1=100101, v1.02=100200, v2.00=200000  (.patch = binary refresh)
+#     minor  versionName v<major>.<minor>              versionCode = major*100000 + minor  (dead hook)
+#            v1.09=100009, v1.10=100010                 (no patch digit)      -> set SCHEME=minor
 #
 #  Usage: [SCHEME=fleet|minor] [SUFFIX=-tag] version.sh read | bump | major | patch
 #    SUFFIX  optional fork tag kept on the versionName (e.g. -vd); stripped before parsing and
@@ -91,16 +88,16 @@ if [ "$SCHEME" = minor ]; then
 else
   counter="$((10#${tail%%.*}))"
   case "$tail" in *.*) patch="$((10#${tail#*.}))" ;; *) patch=0 ;; esac
-  fmt() {  # fmt <major> <counter> <patch>
-    if [ "$2" -eq 0 ]; then set -- "$1" "0.0" "$3"; _base="v$1.0"; else _base="$(printf 'v%s.%02d' "$1" "$2")"; fi
+  fmt() {  # fmt <major> <counter> <patch>  (minor sempre 2 digitos: v1.00, v1.01)
+    _base="$(printf 'v%s.%02d' "$1" "$2")"
     if [ "$3" -gt 0 ]; then printf '%s.%d' "$_base" "$3"; else printf '%s' "$_base"; fi
   }
-  code() { printf '%d' "$(( $1*10000 + $2*100 + $3 ))"; }
+  code() { printf '%d' "$(( $1*100000 + $2*100 + $3 ))"; }   # base 100000 (owner X.999.99, 30/11), era 10000
   case "$verb" in
     read) : ;;
-    bump)  counter=$((counter+1)); patch=0; if [ "$counter" -ge 100 ]; then major=$((major+1)); counter=0; fi ;;
+    bump)  counter=$((counter+1)); patch=0; if [ "$counter" -ge 1000 ]; then major=$((major+1)); counter=0; fi ;;
     major) major=$((major+1)); counter=0; patch=0 ;;
-    patch) patch=$((patch+1)); if [ "$patch" -ge 100 ]; then counter=$((counter+1)); patch=0; if [ "$counter" -ge 100 ]; then major=$((major+1)); counter=0; fi; fi ;;   # patch rolls into counter at 100 so versionCode never collides
+    patch) patch=$((patch+1)); if [ "$patch" -ge 100 ]; then counter=$((counter+1)); patch=0; if [ "$counter" -ge 1000 ]; then major=$((major+1)); counter=0; fi; fi ;;   # X.999.99: patch rola em 100, counter rola em 1000, versionCode nunca colide
     *) echo "usage: version.sh read|bump|major|patch" >&2; exit 2 ;;
   esac
   NAME="$(fmt "$major" "$counter" "$patch")${SUFFIX}"

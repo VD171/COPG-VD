@@ -164,7 +164,7 @@ window.__I18N_EN = {
   "ui_fldsub_codename": "Release codename (REL on final builds)",
   "ui_fldsub_first_api_level": "API level the device first launched with",
   "ui_tab_about": "About",
-  "ui_about_callout": "This WebUI runs entirely on your device and makes no network request.",
+  "ui_about_callout": "This WebUI runs on your device; only its update features reach the internet, and only when you use them.",
   "ui_about_sec_project": "Project",
   "ui_about_sec_see_also": "See also",
   "ui_about_developer": "Developer",

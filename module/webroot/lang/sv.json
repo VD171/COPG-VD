@@ -182,7 +182,7 @@
   "msg_fetch_noindex": "Enhetsindex inte tillgängligt ännu",
   "ui_toolsd_autoupdate": "Uppdaterar profilen till den senaste matchande avbilden automatiskt vid varje start.",
   "ui_tab_about": "Om",
-  "ui_about_callout": "Denna WebUI körs helt på din enhet och gör inga nätverksanrop.",
+  "ui_about_callout": "Denna WebUI körs på din enhet; bara dess uppdateringsfunktioner når internet, och bara när du använder dem.",
   "ui_about_sec_project": "Projekt",
   "ui_about_sec_see_also": "Se även",
   "ui_about_developer": "Utvecklare",

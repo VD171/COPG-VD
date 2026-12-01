@@ -1,4 +1,4 @@
-/* Widget VDLU - bản dịch tiếng Việt. Tải TRƯỚC vdlu.js và truyền vào init. Khóa thiếu sẽ dùng mặc định tiếng Anh (gộp một phần cũng được).
+/* Widget VDLU, bản dịch tiếng Việt. Tải TRƯỚC vdlu.js và truyền vào init. Khóa thiếu sẽ dùng mặc định tiếng Anh (gộp một phần cũng được).
  *   <script src="i18n/vi.js"></script>
  *   VDLU.init({ ..., i18n: window.VDLU_I18N_VI });
  */
@@ -28,6 +28,6 @@ window.VDLU_I18N_VI = {
   ahead: 'Mới hơn nguồn cấp', aheadSub: 'phiên bản của bạn mới hơn bản cập nhật đã phát hành', silentUpdate: 'Cập nhật im lặng', silentUpdateSub: 'Áp dụng bản cập nhật ở chế độ nền mà không hiển thị thanh khởi động lại.',
   deferred: 'Đã hoãn tải xuống', deferredSub: 'đang chờ mạng được phép, tiếp tục ở lần kiểm tra sau',
   updateAvail: 'Có bản cập nhật', install: 'cài đặt', fileOne: 'tệp', fileMany: 'tệp',
-  requiresReboot: 'cần khởi động lại', checkFail: 'Kiểm tra thất bại', ksuUnavailable: 'API KSU không khả dụng',
+  requiresReboot: 'cần khởi động lại', checkFail: 'Kiểm tra thất bại', offline: 'Ngoại tuyến', busy: 'Đã có một lượt kiểm tra đang chạy', ksuUnavailable: 'API KSU không khả dụng',
   pendingUpdate: 'Cập nhật đang chờ', notNow: 'Để sau', srcPlaceholder: 'https://…/&lt;mô-đun&gt;'
 };

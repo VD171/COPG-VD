@@ -182,7 +182,7 @@
   "msg_fetch_noindex": "Geräteindex noch nicht verfügbar",
   "ui_toolsd_autoupdate": "Das Profil bei jedem Start automatisch auf das neueste passende Image aktualisieren.",
   "ui_tab_about": "Info",
-  "ui_about_callout": "Diese WebUI läuft vollständig auf deinem Gerät und sendet keine Netzwerkanfrage.",
+  "ui_about_callout": "Diese WebUI läuft auf deinem Gerät; nur ihre Update-Funktionen gehen ins Internet, und nur wenn du sie nutzt.",
   "ui_about_sec_project": "Projekt",
   "ui_about_sec_see_also": "Siehe auch",
   "ui_about_developer": "Entwickler",

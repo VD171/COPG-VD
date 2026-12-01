@@ -182,7 +182,7 @@
   "msg_fetch_noindex": "Chỉ mục thiết bị chưa khả dụng",
   "ui_toolsd_autoupdate": "Khi khởi động, tự động làm mới hồ sơ lên factory image phù hợp mới nhất.",
   "ui_tab_about": "Giới thiệu",
-  "ui_about_callout": "WebUI này chạy hoàn toàn trên thiết bị của bạn và không thực hiện yêu cầu mạng nào.",
+  "ui_about_callout": "WebUI này chạy trên thiết bị của bạn; chỉ các tính năng cập nhật của nó truy cập internet, và chỉ khi bạn sử dụng chúng.",
   "ui_about_sec_project": "Dự án",
   "ui_about_sec_see_also": "Xem thêm",
   "ui_about_developer": "Nhà phát triển",

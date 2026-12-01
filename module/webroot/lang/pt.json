@@ -184,7 +184,7 @@
   "ui_autoupdate_failed": "a última atualização automática não alcançou a fonte",
   "ui_autoupdate_ok": "última atualização automática ok",
   "ui_tab_about": "Sobre",
-  "ui_about_callout": "Esta WebUI roda inteiramente no seu aparelho e não faz nenhuma requisição de rede.",
+  "ui_about_callout": "Esta WebUI roda no seu aparelho; só as funções de atualização acessam a internet, e só quando você as usa.",
   "ui_about_sec_project": "Projeto",
   "ui_about_sec_see_also": "Veja também",
   "ui_about_developer": "Desenvolvedor",

@@ -71,7 +71,7 @@ Stále více aplikací odmítá běžet, nebo se tiše přepne do omezeného re�
 - **Vždy čerstvý fingerprint:** profil Pixelu je součástí balení a jednou za boot se sám aktualizuje z nejnovějšího továrního image Google, přes WebUI si můžeš stáhnout i jiný profil Pixelu. Nikdy nejde zpět a odmítne profil pro jiné zařízení.
 - **Bezpečná politika verze Androidu:** SDK se pod žádnou politikou nezvyšuje nad tvůj skutečný framework (jeho zvýšení telefon jen softloopuje).
 - **Analyze:** prověří konfiguraci proti tvé ROM a props a označí jakoukoli nekoherenci dřív, než se dostane k aplikacím.
-- **WebUI:** pět záložek k ovládání všeho, bez jediného síťového požadavku, konfigurační soubor nese všechna nastavení, takže přežijí aktualizaci modulu.
+- **WebUI:** pět záložek k ovládání všeho; běží lokálně a na internet sahají jen aktualizační funkce, když je používáš, konfigurační soubor nese všechna nastavení, takže přežijí aktualizaci modulu.
 - **Přírůstková samoaktualizace (VDLU)** a nativní knihovna se **čtyřmi ABI** (arm64-v8a, armeabi-v7a, x86, x86_64).
 
 ## AI agenti
@@ -84,7 +84,7 @@ Flashni zip v KernelSU, APatch nebo Magisku a restartuj. Dodávaný profil Pixel
 
 ## Zabezpečení
 
-Spoofing je čistě na straně uživatele: COPG-VD nikdy nezvedne SDK nad tvůj skutečný framework, udržuje výrobce koherentní se zbytkem profilu a čte skutečnou verzi z `/system/build.prop`, nikdy z properties, které falšuje. Samoaktualizátor vyžaduje platný podpis ed25519 a odmítá downgrady, WebUI nedělá žádný síťový požadavek. Problémy nahlas podle [SECURITY.md](docs/cs/SECURITY.md).
+Spoofing je čistě na straně uživatele: COPG-VD nikdy nezvedne SDK nad tvůj skutečný framework, udržuje výrobce koherentní se zbytkem profilu a čte skutečnou verzi z `/system/build.prop`, nikdy z properties, které falšuje. Samoaktualizátor vyžaduje platný podpis ed25519 a odmítá downgrady; kromě těchto volitelných stažení aktualizací WebUI nedělá žádný síťový požadavek. Problémy nahlas podle [SECURITY.md](docs/cs/SECURITY.md).
 
 ## Sestavení
 
@@ -183,7 +183,7 @@ Blok výše a `module/COPG-VD.json.example` jsou denně aktualizovány workflow 
 **Analyze** ve WebUI (nebo `fingerprint-update.sh analyze`) prověří konfiguraci v aktuálním stavu: verzi proti ROM, zda se soubor vůbec ještě dá naparsovat (poškozený způsobí, že modul nespoofuje **nic**, a řekne to jen logcat), zda fingerprint souhlasí s poli kolem něj, klíče, které modul nečte, data, a zda props už nesou to, co konfigurace požaduje.  
 
 ### WebUI
-WebUI je volitelné (vše lze upravovat přímo v JSON konfiguraci) ale je to snadný způsob, jak modul ovládat. Má pět záložek: **About**, **Device** (každé pole, nastavené po stavech, seskupené podle kategorie), **Spoofing** (scope a engines), **System** (skupiny resetprop) a **Tools** (Analyze, Check Update, Update Now, Backup/Restore a auto-update při bootu). Neposílá žádný síťový požadavek, vše, co potřebuje, je součástí modulu.  
+WebUI je volitelné (vše lze upravovat přímo v JSON konfiguraci) ale je to snadný způsob, jak modul ovládat. Má pět záložek: **About**, **Device** (každé pole, nastavené po stavech, seskupené podle kategorie), **Spoofing** (scope a engines), **System** (skupiny resetprop) a **Tools** (Analyze, Check Update, Update Now, Backup/Restore a auto-update při bootu). Vše, co potřebuje, je součástí modulu; na internet sahají jen jeho aktualizační funkce, když je používáš.  
 Pokud jsi uživatel Magisku, použij KsuWebUI od KOW (https://github.com/KOWX712/KsuWebUIStandalone/releases). Můžeš také použít WebUI-X Portable od MMRL (https://github.com/MMRLApp/WebUI-X-Portable/releases) nebo KsuWebUI-SN (https://github.com/dnascorpionofficial/KsuWebUI-SN/releases).  
 
 ### Nastavení v konfiguraci

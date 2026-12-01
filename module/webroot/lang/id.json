@@ -182,7 +182,7 @@
   "msg_fetch_noindex": "Indeks perangkat belum tersedia",
   "ui_toolsd_autoupdate": "Segarkan profil ke image cocok terbaru secara otomatis setiap boot.",
   "ui_tab_about": "Tentang",
-  "ui_about_callout": "WebUI ini berjalan sepenuhnya di perangkat Anda dan tidak membuat permintaan jaringan.",
+  "ui_about_callout": "WebUI ini berjalan di perangkat Anda; hanya fitur pembaruannya yang mengakses internet, dan hanya saat Anda menggunakannya.",
   "ui_about_sec_project": "Proyek",
   "ui_about_sec_see_also": "Lihat juga",
   "ui_about_developer": "Pengembang",

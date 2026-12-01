@@ -1,4 +1,4 @@
-/* VDLU 小部件 - 简体中文翻译。在 vdlu.js 之前加载并在 init 中传入。缺失的键回退到英文默认值（部分合并没问题）。
+/* VDLU 小部件, 简体中文翻译。在 vdlu.js 之前加载并在 init 中传入。缺失的键回退到英文默认值（部分合并没问题）。
  *   <script src="i18n/zh.js"></script>
  *   VDLU.init({ ..., i18n: window.VDLU_I18N_ZH });
  */
@@ -28,6 +28,6 @@ window.VDLU_I18N_ZH = {
   ahead: '比订阅源更新', aheadSub: '你的版本比已发布的更新更新', silentUpdate: '静默更新', silentUpdateSub: '在后台应用更新，不显示重启栏。',
   deferred: '已推迟下载', deferredSub: '正在等待允许的网络，将在下次检查时恢复',
   updateAvail: '有可用更新', install: '安装', fileOne: '个文件', fileMany: '个文件',
-  requiresReboot: '需要重启', checkFail: '检查失败', ksuUnavailable: 'KSU API 不可用',
+  requiresReboot: '需要重启', checkFail: '检查失败', offline: '离线', busy: '检查已在进行中', ksuUnavailable: 'KSU API 不可用',
   pendingUpdate: '待处理的更新', notNow: '暂不', srcPlaceholder: 'https://…/&lt;模块&gt;'
 };

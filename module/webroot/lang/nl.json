@@ -182,7 +182,7 @@
   "msg_fetch_noindex": "Apparaatindex nog niet beschikbaar",
   "ui_toolsd_autoupdate": "Werk het profiel bij elke keer opstarten automatisch bij naar de nieuwste passende image.",
   "ui_tab_about": "Over",
-  "ui_about_callout": "Deze WebUI draait volledig op je apparaat en doet geen enkele netwerkaanvraag.",
+  "ui_about_callout": "Deze WebUI draait op je apparaat; alleen de update-functies bereiken het internet, en alleen wanneer je ze gebruikt.",
   "ui_about_sec_project": "Project",
   "ui_about_sec_see_also": "Zie ook",
   "ui_about_developer": "Ontwikkelaar",
