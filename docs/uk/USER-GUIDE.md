@@ -11,6 +11,7 @@
 
    Site           : https://vd171.ru
    Site           : https://vd.priv8.ru
+   Site           : https://vd171.github.io/VD-Modules/
    Source         : https://github.com/VD171/COPG-VD
    GitHub         : @VD171 https://github.com/VD171
    XDA-Developers : @VD171 https://xdaforums.com/m/vd171.4699873/
@@ -42,7 +43,7 @@ COPG-VD переписує fingerprint і build пристрою, щоб виб�
    GooglePhotosUnlimited.
 
 Відкрийте WebUI зі свого root-менеджера, щоб керувати модулем. Користувачі Magisk відкривають його за допомогою
-[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) або [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) або [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases). Усе
+[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) або [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) або [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases). Усе
 також можна редагувати безпосередньо у `/data/adb/COPG-VD/COPG-VD.json`.
 
 ## Хто бачить підміну (область)
@@ -168,7 +169,7 @@ Fingerprint старіє: Google ротує заводські образи, і 
 - **Телефон softloop'иться після увімкнення підміни версії (на версіях до v6.19).** Це пастка версії
   Android вище: поверніть `spoof_version` на `never` або оновіться до v6.19+, яка обмежує SDK значенням
   справжнього фреймворку в усіх політиках (включно з Force), тож цього не може статися.
-- **WebUI не відкривається на Magisk.** Використайте [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) або [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) або [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases).
+- **WebUI не відкривається на Magisk.** Використайте [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) або [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) або [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases).
 
 <!-- doc-footer -->
 

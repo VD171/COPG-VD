@@ -11,6 +11,7 @@
 
    Site           : https://vd171.ru
    Site           : https://vd.priv8.ru
+   Site           : https://vd171.github.io/VD-Modules/
    Source         : https://github.com/VD171/COPG-VD
    GitHub         : @VD171 https://github.com/VD171
    XDA-Developers : @VD171 https://xdaforums.com/m/vd171.4699873/
@@ -181,7 +182,7 @@ Blocket ovan och `module/COPG-VD.json.example` uppdateras dagligen av arbetsflö
 
 ### WebUI
 WebUI är valfritt (allt kan redigeras direkt i JSON-konfigurationen) men det är det enkla sättet att styra modulen. Det har fem flikar: **About**, **Device** (varje fält, satt per tillstånd, grupperat efter kategori), **Spoofing** (omfattning och motorer), **System** (resetprop-grupperna) och **Tools** (Analyze, Check Update, Update Now, Backup/Restore och auto-uppdateringen vid start). Allt det behöver ingår i modulen; bara dess uppdateringsfunktioner når internet när du använder dem.  
-Om du är Magisk-användare, använd KsuWebUI av KOW (https://github.com/KOWX712/KsuWebUIStandalone/releases). Du kan också använda WebUI-X Portable av MMRL (https://github.com/MMRLApp/WebUI-X-Portable/releases) eller KsuWebUI-SN (https://github.com/dnascorpionofficial/KsuWebUI-SN/releases).  
+Om du är Magisk-användare, använd KsuWebUI av KOW (https://github.com/KOWX712/KsuWebUIStandalone/releases). Du kan också använda WebUI-X Portable av MMRL (https://github.com/MMRLApp/WebUI-X-Portable/releases) eller STingerLab-SN (https://github.com/dnascorpionofficial/STingerLab-Store/releases).  
 
 ### Inställningar i konfigurationen
 `COPG-VD.json` bär sina inställningar bredvid profilen, så dina val följer med en säkerhetskopia och kan redigeras för hand: `scope_mode`, motor-brytarna, resetprop-grupperna, `global_fields` och ett `COPG-VD-Settings`-objekt (`resetprop`, `autoupdate`, `spoof_version`). Allt finns i denna enda fil: startskripten och WebUI läser inställningarna direkt från den, så dina val överlever en moduluppdatering. `"spoof_version": "force"` avvisas från filen och nedgraderas: att återställa en gammal säkerhetskopia får inte återaktivera det bakom din rygg.  
@@ -215,7 +216,7 @@ COPG-VD levereras med motorn **[VDLiveUpdate](https://github.com/VD171/VDLiveUpd
 - **[VDInstaller](https://github.com/VD171/VD-Installer)**: en friktionsfri root-sideload-installerare för enskilda, batch- och split-APK:er, med en växel för Play Protect-verifieraren och förfalskning av installationskällan.
 - **[VDInfos](https://github.com/VD171/VD-Infos)**: en enhetsmetod-debugger som läser varje objekt genom varje metod som kan läsa det och jämför dem sida vid sida.
 - **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate)**: en flashfri, inkrementell självuppdateringsmotor, inbäddad i KernelSU/APatch/Magisk-moduler.
-- **[VD-Modules](https://github.com/VD171/VD-Modules)**: vårt modulförråd för MMRL/WebUI-X (installera alla dessa från din root-hanterare).
+- **[VD-Modules](https://github.com/VD171/VD-Modules)**: hemmet och katalogen för VD171:s Android-ekosystem.
 - **[@VictorGabriel7Dev/build.prop](https://github.com/VictorGabriel7Dev/build.prop)**: en datamängd med `build.prop`-fingeravtryck för Pixel (fork av @T3SL4).
 - **[@VictorGabriel7Dev/mtproto-store](https://github.com/VictorGabriel7Dev/mtproto-store)**: använd Telegram som objektlagring från en liten Go-CLI.
 
@@ -223,6 +224,7 @@ COPG-VD levereras med motorn **[VDLiveUpdate](https://github.com/VD171/VDLiveUpd
 
 - https://vd171.ru
 - https://vd.priv8.ru
+- https://vd171.github.io/VD-Modules/
 - **Telegram:** @VD_Priv8 https://t.me/VD_Priv8
 - **Channel:** @Priv8_VD https://t.me/Priv8_VD
 - **Discord:** @VD.Priv8 https://discord.com/users/1296831918989639721

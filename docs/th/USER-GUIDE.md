@@ -11,6 +11,7 @@
 
    Site           : https://vd171.ru
    Site           : https://vd.priv8.ru
+   Site           : https://vd171.github.io/VD-Modules/
    Source         : https://github.com/VD171/COPG-VD
    GitHub         : @VD171 https://github.com/VD171
    XDA-Developers : @VD171 https://xdaforums.com/m/vd171.4699873/
@@ -42,7 +43,7 @@ COPG-VD เขียนทับลายนิ้วมือ (fingerprint) แ
    GooglePhotosUnlimited
 
 เปิด WebUI จากตัวจัดการ root ของคุณเพื่อควบคุมโมดูล ผู้ใช้ Magisk เปิดด้วย
-[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) หรือ [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) หรือ [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases) ทุกอย่าง
+[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) หรือ [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) หรือ [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases) ทุกอย่าง
 ยังสามารถแก้ไขได้โดยตรงใน `/data/adb/COPG-VD/COPG-VD.json`
 
 ## ใครเห็นการปลอม (ขอบเขต)
@@ -168,7 +169,7 @@ Android version** (`COPG-VD-Settings.spoof_version`) ตัดสินว่า
 - **โทรศัพท์ softloop หลังเปิดการปลอมเวอร์ชัน (บนเวอร์ชันก่อน v6.19)** นั่นคือกับดักเวอร์ชัน Android
   ด้านบน: ตั้ง `spoof_version` กลับเป็น `never` หรืออัปเดตเป็น v6.19+ ซึ่งจำกัด SDK
   ไว้ที่ค่าเฟรมเวิร์กจริงภายใต้ทุกนโยบาย (รวมถึง Force) เพื่อไม่ให้สิ่งนี้เกิดขึ้น
-- **WebUI ไม่เปิดบน Magisk** ใช้ [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) หรือ [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) หรือ [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases)
+- **WebUI ไม่เปิดบน Magisk** ใช้ [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) หรือ [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) หรือ [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases)
 
 <!-- doc-footer -->
 

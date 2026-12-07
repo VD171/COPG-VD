@@ -11,6 +11,7 @@
 
    Site           : https://vd171.ru
    Site           : https://vd.priv8.ru
+   Site           : https://vd171.github.io/VD-Modules/
    Source         : https://github.com/VD171/COPG-VD
    GitHub         : @VD171 https://github.com/VD171
    XDA-Developers : @VD171 https://xdaforums.com/m/vd171.4699873/
@@ -42,7 +43,7 @@ COPG-VD переписывает отпечаток (fingerprint) и build ус�
    GooglePhotosUnlimited.
 
 Откройте WebUI из вашего root-менеджера, чтобы управлять модулем. Пользователи Magisk открывают его через
-[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) или [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) или [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases). Всё
+[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) или [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) или [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases). Всё
 можно также редактировать напрямую в `/data/adb/COPG-VD/COPG-VD.json`.
 
 ## Кто видит подмену (область действия)
@@ -168,7 +169,7 @@ Android version** (`COPG-VD-Settings.spoof_version`) решает, примен�
 - **Телефон уходит в softloop после включения подмены версии (на версиях до v6.19).** Это ловушка версии Android,
   описанная выше: верните `spoof_version` обратно в `never` или обновитесь до v6.19+, которая ограничивает SDK
   реальным значением фреймворка при любой политике (включая Force), так что этого не может произойти.
-- **WebUI не открывается на Magisk.** Используйте [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) или [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) или [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases).
+- **WebUI не открывается на Magisk.** Используйте [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) или [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) или [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases).
 
 <!-- doc-footer -->
 

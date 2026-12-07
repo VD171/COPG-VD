@@ -11,6 +11,7 @@
 
    Site           : https://vd171.ru
    Site           : https://vd.priv8.ru
+   Site           : https://vd171.github.io/VD-Modules/
    Source         : https://github.com/VD171/COPG-VD
    GitHub         : @VD171 https://github.com/VD171
    XDA-Developers : @VD171 https://xdaforums.com/m/vd171.4699873/
@@ -43,7 +44,7 @@ COPG-VD डिवाइस fingerprint और build को फिर से ल�
    GooglePhotosUnlimited की आवश्यकता नहीं है।
 
 मॉड्यूल को चलाने के लिए अपने root मैनेजर से WebUI खोलें। Magisk उपयोगकर्ता इसे
-[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) या [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) या [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases) के साथ खोलते हैं।
+[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) या [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) या [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases) के साथ खोलते हैं।
 सब कुछ `/data/adb/COPG-VD/COPG-VD.json` में सीधे भी संपादित किया जा सकता है।
 
 ## spoof को कौन देखता है (scope)
@@ -167,7 +168,7 @@ WebUI में **Analyze** (या `fingerprint-update.sh analyze`) config क�
   services को kill करें ताकि यह फिर से attest करे।
 - **संस्करण spoofing सक्षम करने के बाद फ़ोन softloop करता है (v6.19 से पहले के संस्करणों पर)।** यह ऊपर वाला Android संस्करण जाल
   है: `spoof_version` को वापस `never` पर सेट करें, या v6.19+ पर अपडेट करें, जो हर नीति (Force सहित) के अंतर्गत SDK को वास्तविक framework मान पर सीमित कर देता है ताकि ऐसा न हो सके।
-- **Magisk पर WebUI नहीं खुलती।** [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) या [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) या [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases) का उपयोग करें।
+- **Magisk पर WebUI नहीं खुलती।** [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) या [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) या [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases) का उपयोग करें।
 
 <!-- doc-footer -->
 

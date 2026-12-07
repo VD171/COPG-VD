@@ -11,6 +11,7 @@
 
    Site           : https://vd171.ru
    Site           : https://vd.priv8.ru
+   Site           : https://vd171.github.io/VD-Modules/
    Source         : https://github.com/VD171/COPG-VD
    GitHub         : @VD171 https://github.com/VD171
    XDA-Developers : @VD171 https://xdaforums.com/m/vd171.4699873/
@@ -41,7 +42,7 @@ COPG-VD 会重写设备指纹（fingerprint）和 build 信息，使你选择的
    可用的指纹，你就不需要 PlayIntegrityFix 或 GooglePhotosUnlimited。
 
 从你的 root 管理器打开 WebUI 来驱动该模块。Magisk 用户用
-[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) 或 [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) 或 [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases) 打开它。一切
+[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) 或 [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) 或 [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases) 打开它。一切
 也都可以直接在 `/data/adb/COPG-VD/COPG-VD.json` 中编辑。
 
 ## 谁看到伪装（作用范围）
@@ -153,7 +154,7 @@ WebUI 中的 **Analyze**（或 `fingerprint-update.sh analyze`）会审查当前
 - **启用版本伪装后手机软循环（在 v6.19 之前的版本上）。** 那就是上面的 Android 版本陷阱: 把
   `spoof_version` 改回 `never`，或更新到 v6.19+，该版本在所有策略下（包括 Force）都把 SDK 限制在真实
   框架的值，因此这不会再发生。
-- **WebUI 在 Magisk 上打不开。** 使用 [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) 或 [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) 或 [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases)。
+- **WebUI 在 Magisk 上打不开。** 使用 [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) 或 [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) 或 [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases)。
 
 <!-- doc-footer -->
 

@@ -11,6 +11,7 @@
 
    Site           : https://vd171.ru
    Site           : https://vd.priv8.ru
+   Site           : https://vd171.github.io/VD-Modules/
    Source         : https://github.com/VD171/COPG-VD
    GitHub         : @VD171 https://github.com/VD171
    XDA-Developers : @VD171 https://xdaforums.com/m/vd171.4699873/
@@ -42,7 +43,7 @@ COPG-VD شناسه دستگاه (fingerprint) و build را بازنویسی م�
    GooglePhotosUnlimited ندارید.
 
 WebUI را از مدیر روت خود باز کنید تا ماژول را هدایت کنید. کاربران Magisk آن را با
-[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) یا [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) یا [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases) باز می‌کنند. همه چیز
+[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) یا [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) یا [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases) باز می‌کنند. همه چیز
 همچنین مستقیماً در `/data/adb/COPG-VD/COPG-VD.json` قابل ویرایش است.
 
 ## چه کسی spoof را می‌بیند (scope)
@@ -169,7 +170,7 @@ Android version** (`COPG-VD-Settings.spoof_version`) تعیین می‌کند ک
 - **تلفن پس از فعال کردن version spoofing دچار softloop می‌شود (در نسخه‌های پیش از v6.19).** این همان تله نسخه اندروید
   بالاست: `spoof_version` را به `never` برگردانید، یا به v6.19+ به‌روزرسانی کنید که SDK را در هر
   policy (از جمله Force) به مقدار framework واقعی محدود می‌کند تا این اتفاق نیفتد.
-- **WebUI روی Magisk باز نمی‌شود.** از [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) یا [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) یا [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases) استفاده کنید.
+- **WebUI روی Magisk باز نمی‌شود.** از [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) یا [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) یا [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases) استفاده کنید.
 
 <!-- doc-footer -->
 

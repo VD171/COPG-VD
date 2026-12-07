@@ -11,6 +11,7 @@
 
    Site           : https://vd171.ru
    Site           : https://vd.priv8.ru
+   Site           : https://vd171.github.io/VD-Modules/
    Source         : https://github.com/VD171/COPG-VD
    GitHub         : @VD171 https://github.com/VD171
    XDA-Developers : @VD171 https://xdaforums.com/m/vd171.4699873/
@@ -42,7 +43,7 @@ Wert siehe [CONFIGURATION.md](CONFIGURATION.md), wie es intern funktioniert, sie
    PlayIntegrityFix noch GooglePhotosUnlimited.
 
 Öffne die WebUI aus deinem Root-Manager, um das Modul zu steuern. Magisk-Nutzer öffnen sie mit
-[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) oder [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) oder [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases). Alles lässt sich
+[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) oder [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) oder [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases). Alles lässt sich
 auch direkt in `/data/adb/COPG-VD/COPG-VD.json` bearbeiten.
 
 ## Wer die Täuschung sieht (Scope)
@@ -169,7 +170,7 @@ Alles, was es braucht, wird im Modul mitgeliefert; nur seine Update-Funktionen g
 - **Das Telefon geht nach dem Aktivieren des Versions-Spoofings in einen Softloop (auf Versionen vor v6.19).** Das ist die
   Android-Versions-Falle oben: setze `spoof_version` zurück auf `never`, oder aktualisiere auf v6.19+, das
   das SDK unter jeder Policy (Force inbegriffen) auf den Wert des echten Frameworks begrenzt, sodass das nicht passieren kann.
-- **Die WebUI öffnet sich auf Magisk nicht.** Nutze [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) oder [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) oder [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases).
+- **Die WebUI öffnet sich auf Magisk nicht.** Nutze [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) oder [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) oder [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases).
 
 <!-- doc-footer -->
 

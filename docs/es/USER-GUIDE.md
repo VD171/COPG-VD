@@ -11,6 +11,7 @@
 
    Site           : https://vd171.ru
    Site           : https://vd.priv8.ru
+   Site           : https://vd171.github.io/VD-Modules/
    Source         : https://github.com/VD171/COPG-VD
    GitHub         : @VD171 https://github.com/VD171
    XDA-Developers : @VD171 https://xdaforums.com/m/vd171.4699873/
@@ -43,7 +44,7 @@ consulta [CONFIGURATION.md](CONFIGURATION.md), para saber cómo funciona por den
    GooglePhotosUnlimited.
 
 Abre la WebUI desde tu gestor de root para controlar el módulo. Los usuarios de Magisk la
-abren con [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) o [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) o [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases). Todo
+abren con [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) o [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) o [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases). Todo
 también puede editarse directamente en `/data/adb/COPG-VD/COPG-VD.json`.
 
 ## Quién ve el spoof (alcance)
@@ -177,7 +178,7 @@ Todo lo que necesita viene dentro del módulo; solo sus funciones de actualizaci
 - **El teléfono entra en softloop tras activar el spoof de versión (en versiones anteriores a v6.19).** Esa es la trampa de la
   versión de Android de arriba: vuelve a poner `spoof_version` en `never`, o actualiza a v6.19+, que limita
   el SDK al valor del framework real en todas las políticas (Force incluido), de modo que esto no puede pasar.
-- **La WebUI no se abre en Magisk.** Usa [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) o [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) o [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases).
+- **La WebUI no se abre en Magisk.** Usa [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) o [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) o [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases).
 
 <!-- doc-footer -->
 

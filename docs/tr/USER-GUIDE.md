@@ -11,6 +11,7 @@
 
    Site           : https://vd171.ru
    Site           : https://vd.priv8.ru
+   Site           : https://vd171.github.io/VD-Modules/
    Source         : https://github.com/VD171/COPG-VD
    GitHub         : @VD171 https://github.com/VD171
    XDA-Developers : @VD171 https://xdaforums.com/m/vd171.4699873/
@@ -44,7 +45,7 @@ değer için [CONFIGURATION.md](CONFIGURATION.md) bölümüne, iç işleyişi i�
    GooglePhotosUnlimited'e ihtiyacınız yoktur.
 
 Modülü yönetmek için root yöneticinizden WebUI'yi açın. Magisk kullanıcıları onu
-[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) veya [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) veya [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases) ile açar. Her
+[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) veya [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) veya [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases) ile açar. Her
 şey ayrıca doğrudan `/data/adb/COPG-VD/COPG-VD.json` içinde de düzenlenebilir.
 
 ## Sahteleme kimi etkiler (kapsam)
@@ -174,7 +175,7 @@ Yapılandırmayı elle her düzenlediğinizde çalıştırın.
 - **Sürüm sahtelemesini etkinleştirdikten sonra telefon softloop yapıyor (v6.19 öncesi sürümlerde).** Bu, yukarıdaki
   Android sürümü tuzağıdır: `spoof_version`'ı tekrar `never` yapın veya SDK'yı her politika altında (Force dahil)
   gerçek framework değerinde sınırlayan v6.19+'a güncelleyin, böylece bu yaşanamaz.
-- **WebUI Magisk'te açılmıyor.** [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) veya [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) veya [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases)'u kullanın.
+- **WebUI Magisk'te açılmıyor.** [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) veya [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) veya [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases)'u kullanın.
 
 <!-- doc-footer -->
 

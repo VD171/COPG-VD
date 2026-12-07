@@ -11,6 +11,7 @@
 
    Site           : https://vd171.ru
    Site           : https://vd.priv8.ru
+   Site           : https://vd171.github.io/VD-Modules/
    Source         : https://github.com/VD171/COPG-VD
    GitHub         : @VD171 https://github.com/VD171
    XDA-Developers : @VD171 https://xdaforums.com/m/vd171.4699873/
@@ -42,7 +43,7 @@ jak to funguje uvnitř, viz [ARCHITECTURE.md](ARCHITECTURE.md).
    GooglePhotosUnlimited.
 
 Otevřete WebUI ze svého root manageru pro ovládání modulu. Uživatelé Magisku ji otevřou
-pomocí [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) nebo [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) nebo [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases). Vše
+pomocí [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) nebo [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) nebo [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases). Vše
 lze také upravovat přímo v `/data/adb/COPG-VD/COPG-VD.json`.
 
 ## Kdo vidí spoof (rozsah)
@@ -167,7 +168,7 @@ Vše, co potřebuje, přichází uvnitř modulu; na internet sahají jen jeho ak
 - **Telefon se po zapnutí spoofu verze dostane do softloopu (na verzích před v6.19).** To je past na verzi
   Androidu výše: nastavte `spoof_version` zpět na `never`, nebo aktualizujte na v6.19+, které omezuje
   SDK na hodnotu skutečného frameworku pod každou politikou (včetně Force), takže k tomu nemůže dojít.
-- **WebUI se na Magisku neotevře.** Použijte [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) nebo [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) nebo [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases).
+- **WebUI se na Magisku neotevře.** Použijte [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) nebo [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) nebo [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases).
 
 <!-- doc-footer -->
 

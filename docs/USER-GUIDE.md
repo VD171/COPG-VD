@@ -11,6 +11,7 @@
 
    Site           : https://vd171.ru
    Site           : https://vd.priv8.ru
+   Site           : https://vd171.github.io/VD-Modules/
    Source         : https://github.com/VD171/COPG-VD
    GitHub         : @VD171 https://github.com/VD171
    XDA-Developers : @VD171 https://xdaforums.com/m/vd171.4699873/
@@ -42,7 +43,7 @@ for how it works inside, see [ARCHITECTURE.md](ARCHITECTURE.md).
    GooglePhotosUnlimited.
 
 Open the WebUI from your root manager to drive the module. Magisk users open it with
-[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) or [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) or [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases). Everything
+[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) or [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) or [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases). Everything
 can also be edited directly in `/data/adb/COPG-VD/COPG-VD.json`.
 
 ## Who sees the spoof (scope)
@@ -168,7 +169,7 @@ Everything it needs ships inside the module; only its update features reach the 
 - **The phone softloops after enabling version spoofing (on versions before v6.19).** That is the
   Android version trap above: set `spoof_version` back to `never`, or update to v6.19+, which caps
   the SDK at the real framework value under every policy (Force included) so this cannot happen.
-- **The WebUI will not open on Magisk.** Use [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) or [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) or [KsuWebUI-SN](https://github.com/dnascorpionofficial/KsuWebUI-SN/releases).
+- **The WebUI will not open on Magisk.** Use [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) or [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) or [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases).
 
 <!-- doc-footer -->
 
