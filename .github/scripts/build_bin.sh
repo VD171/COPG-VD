@@ -35,7 +35,7 @@
 #  copy the wanted binaries, then copy ONLY the shared-library closure each
 #  binary needs (resolved with readelf) into bin/<abi>/lib.
 #
-#  Requirements (CI/ubuntu, or Fedora): curl, ar (binutils), tar, xz, zstd, readelf.
+#  Requirements (any Linux): curl, ar (binutils), tar, xz, zstd, readelf.
 #  Runs unprivileged; no NDK, no toolchain.
 
 set -euo pipefail

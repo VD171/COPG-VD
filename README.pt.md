@@ -72,7 +72,7 @@ Cada vez mais apps se recusam a rodar, ou silenciosamente se degradam, quando o 
 - **Fingerprint sempre atual:** um perfil Pixel vem incluído e se atualiza uma vez por boot a partir da imagem de fábrica mais recente do Google, você também pode buscar outro perfil Pixel pela WebUI. Ele nunca retrocede e recusa um perfil de outro dispositivo.
 - **Política segura de versão do Android:** o SDK nunca é elevado acima do seu framework real (elevá-lo só causa softloop no telefone), sob qualquer política.
 - **Analyze:** audita a config em relação à sua ROM e às props e sinaliza qualquer incoerência antes que ela chegue aos apps.
-- **WebUI:** cinco abas para operar tudo; elas rodam localmente, e só as funções de atualização acessam a internet quando você as usa. O arquivo de configuração carrega todas as configurações, então elas sobrevivem a uma atualização do módulo.
+- **WebUI:** cinco abas para operar tudo, elas rodam localmente, e só as funções de atualização acessam a internet quando você as usa. O arquivo de configuração carrega todas as configurações, então elas sobrevivem a uma atualização do módulo.
 - **Auto-atualização incremental (VDLU)** e uma biblioteca nativa de **quatro ABIs** (arm64-v8a, armeabi-v7a, x86, x86_64).
 
 ## Agentes de IA
@@ -85,7 +85,7 @@ Faça o flash do zip no KernelSU, APatch ou Magisk e reinicie. O perfil Pixel in
 
 ## Segurança
 
-O spoof é apenas do lado do usuário: o COPG-VD nunca eleva o SDK acima do seu framework real, mantém o manufacturer coerente com o resto do perfil e lê a versão real de `/system/build.prop`, nunca das propriedades que ele falsifica. O auto-atualizador exige uma assinatura ed25519 válida e recusa downgrades; além dessas buscas de atualização opcionais, a WebUI não faz nenhuma requisição de rede. Reporte problemas conforme o [SECURITY.md](docs/pt/SECURITY.md).
+O spoof é apenas do lado do usuário: o COPG-VD nunca eleva o SDK acima do seu framework real, mantém o manufacturer coerente com o resto do perfil e lê a versão real de `/system/build.prop`, nunca das propriedades que ele falsifica. O auto-atualizador exige uma assinatura ed25519 válida e recusa downgrades, além dessas buscas de atualização opcionais, a WebUI não faz nenhuma requisição de rede. Reporte problemas conforme o [SECURITY.md](docs/pt/SECURITY.md).
 
 ## Compilação
 
@@ -181,7 +181,7 @@ O bloco acima e `module/COPG-VD.json.example` são atualizados diariamente pelo 
 **Analyze** na WebUI (ou `fingerprint-update.sh analyze`) audita a configuração como ela está: a versão em relação à ROM, se o arquivo ainda é interpretável (um arquivo quebrado faz o módulo não spoofar **nada**, e só o logcat avisa), se o fingerprint concorda com os campos ao redor, chaves que o módulo não lê, datas, e se as props já carregam o que a configuração pede.  
 
 ### WebUI
-A WebUI é opcional (tudo pode ser editado diretamente na configuração JSON) mas é o jeito fácil de operar o módulo. Ela tem cinco abas: **About**, **Device** (todos os campos, definidos por estado, agrupados por categoria), **Spoofing** (escopo e engines), **System** (os grupos do resetprop) e **Tools** (Analyze, Check Update, Update Now, Backup/Restore e o auto-update de boot). Tudo o que ela precisa vem dentro do módulo; só as funções de atualização acessam a internet quando você as usa.  
+A WebUI é opcional (tudo pode ser editado diretamente na configuração JSON) mas é o jeito fácil de operar o módulo. Ela tem cinco abas: **About**, **Device** (todos os campos, definidos por estado, agrupados por categoria), **Spoofing** (escopo e engines), **System** (os grupos do resetprop) e **Tools** (Analyze, Check Update, Update Now, Backup/Restore e o auto-update de boot). Tudo o que ela precisa vem dentro do módulo, só as funções de atualização acessam a internet quando você as usa.  
 Se você é usuário de Magisk, use o KsuWebUI do KOW (https://github.com/KOWX712/KsuWebUIStandalone/releases). Você também pode usar o WebUI-X Portable do MMRL (https://github.com/MMRLApp/WebUI-X-Portable/releases) ou STingerLab-SN (https://github.com/dnascorpionofficial/STingerLab-Store/releases).  
 
 ### Configurações na config

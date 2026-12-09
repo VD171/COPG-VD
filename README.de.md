@@ -72,7 +72,7 @@ Immer mehr Apps verweigern den Start oder schalten still auf eine abgespeckte Va
 - **Stets frischer Fingerprint:** Ein Pixel-Profil ist im Lieferumfang enthalten und aktualisiert sich einmal pro Boot aus dem neuesten Google-Factory-Image selbst, du kannst über die WebUI auch ein anderes Pixel-Profil holen. Es stuft nie herunter und lehnt ein Profil für ein anderes Gerät ab.
 - **Sichere Android-Versions-Policy:** Das SDK wird unter keiner Policy über dein echtes Framework angehoben (es anzuheben, softloopt das Telefon nur).
 - **Analyze:** Prüft die Konfiguration gegen deine ROM und die Props und meldet alles Inkohärente, bevor es die Apps erreicht.
-- **WebUI:** Fünf Tabs, um alles zu steuern; sie laufen lokal, und nur die Update-Funktionen gehen ins Internet, wenn du sie nutzt, die Konfigurationsdatei trägt alle Einstellungen, sodass sie ein Modul-Update überleben.
+- **WebUI:** Fünf Tabs, um alles zu steuern, sie laufen lokal, und nur die Update-Funktionen gehen ins Internet, wenn du sie nutzt, die Konfigurationsdatei trägt alle Einstellungen, sodass sie ein Modul-Update überleben.
 - **Inkrementelles Selbst-Update (VDLU)** und eine native Bibliothek mit **vier ABIs** (arm64-v8a, armeabi-v7a, x86, x86_64).
 
 ## KI-Agenten
@@ -85,7 +85,7 @@ Flashe das Zip in KernelSU, APatch oder Magisk und reboote. Das mitgelieferte Pi
 
 ## Sicherheit
 
-Das Spoofing ist rein user-seitig: COPG-VD hebt das SDK nie über dein echtes Framework an, hält den Hersteller kohärent mit dem Rest des Profils und liest die echte Version aus `/system/build.prop`, niemals aus den Properties, die es fälscht. Der Selbst-Updater verlangt eine gültige ed25519-Signatur und lehnt Downgrades ab; abgesehen von diesen optionalen Update-Abrufen stellt die WebUI keine Netzwerkanfrage. Melde Probleme gemäß [SECURITY.md](docs/de/SECURITY.md).
+Das Spoofing ist rein user-seitig: COPG-VD hebt das SDK nie über dein echtes Framework an, hält den Hersteller kohärent mit dem Rest des Profils und liest die echte Version aus `/system/build.prop`, niemals aus den Properties, die es fälscht. Der Selbst-Updater verlangt eine gültige ed25519-Signatur und lehnt Downgrades ab, abgesehen von diesen optionalen Update-Abrufen stellt die WebUI keine Netzwerkanfrage. Melde Probleme gemäß [SECURITY.md](docs/de/SECURITY.md).
 
 ## Build
 
@@ -184,7 +184,7 @@ Der Block oben und `module/COPG-VD.json.example` werden täglich durch den Workf
 **Analyze** in der WebUI (oder `fingerprint-update.sh analyze`) prüft die Konfiguration im aktuellen Zustand: Version gegen die ROM, ob die Datei überhaupt noch geparst werden kann (eine kaputte bewirkt, dass das Modul **nichts** spooft, und nur logcat sagt es), ob der Fingerprint zu den umgebenden Feldern passt, Schlüssel, die das Modul nicht liest, Datumsangaben und ob die Props bereits das enthalten, was die Konfiguration verlangt.  
 
 ### WebUI
-Die WebUI ist optional (alles kann direkt in der JSON-Konfiguration bearbeitet werden) aber sie ist der einfache Weg, das Modul zu steuern. Sie hat fünf Tabs: **About**, **Device** (jedes Feld, pro Zustand gesetzt, nach Kategorie gruppiert), **Spoofing** (Scope und Engines), **System** (die resetprop-Gruppen) und **Tools** (Analyze, Check Update, Update Now, Backup/Restore und das Auto-Update beim Boot). Alles, was sie braucht, ist im Modul enthalten; nur ihre Update-Funktionen gehen ins Internet, wenn du sie nutzt.  
+Die WebUI ist optional (alles kann direkt in der JSON-Konfiguration bearbeitet werden) aber sie ist der einfache Weg, das Modul zu steuern. Sie hat fünf Tabs: **About**, **Device** (jedes Feld, pro Zustand gesetzt, nach Kategorie gruppiert), **Spoofing** (Scope und Engines), **System** (die resetprop-Gruppen) und **Tools** (Analyze, Check Update, Update Now, Backup/Restore und das Auto-Update beim Boot). Alles, was sie braucht, ist im Modul enthalten, nur ihre Update-Funktionen gehen ins Internet, wenn du sie nutzt.  
 Wenn du Magisk-Nutzer bist, verwende KsuWebUI von KOW (https://github.com/KOWX712/KsuWebUIStandalone/releases). Du kannst auch WebUI-X Portable von MMRL verwenden (https://github.com/MMRLApp/WebUI-X-Portable/releases) oder STingerLab-SN (https://github.com/dnascorpionofficial/STingerLab-Store/releases).  
 
 ### Einstellungen in der Konfiguration

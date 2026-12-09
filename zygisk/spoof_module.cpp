@@ -449,9 +449,20 @@ private:
     bool scoped_mode = false;
     bool keep_resident = false;
     bool restrict_global = false;
+    // Version policy + ROM version resolved ONCE in a readable context (zygote onLoad /
+    // config reload) and cached: spoofDevice() runs in postAppSpecialize (app domain) where
+    // /data/adb is unreadable, so re-reading there yields Never and silently drops the version
+    // spoof in scoped mode (and leaves an avc denial tell).
+    RomVersion cached_rom;
+    VersionPolicy cached_policy = VersionPolicy::Never;
     bool isGlobalField(const char* key) const {
         for (const auto& k : scope_cfg.global_fields) if (k == key) return true;
         return false;
+    }
+
+    void refreshVersionCache() {
+        cached_rom = readRomVersion();
+        cached_policy = readVersionPolicy();
     }
 
     void reloadConfigIfChanged() {
@@ -468,6 +479,7 @@ private:
             cfg_ok = true;
         }
         cfg_mtime = st.st_mtime;
+        refreshVersionCache();
     }
 
     void spoofDevice() {
@@ -543,8 +555,8 @@ private:
                     if (parseInt(get(device, "TIMESTAMP"), ts)) spoof_info.time = ts * 1000;
                 }
 
-                const RomVersion rom = readRomVersion();
-                const VersionPolicy policy = readVersionPolicy();
+                const RomVersion& rom = cached_rom;
+                const VersionPolicy policy = cached_policy;
                 auto allowed = [&rom, policy](const char* field, const std::string& value) {
                     if (policy == VersionPolicy::Never) return false;
                     const std::string f(field);
@@ -788,6 +800,7 @@ public:
               (mfd >= 0 && fstatat(mfd, "COPG-VD.json", &st0, 0) == 0))
               cfg_mtime = st0.st_mtime; }
         if (mfd >= 0) close(mfd);
+        refreshVersionCache();
         g_verbose = scope_cfg.verbose_logs;
         LOGV("onLoad: cfg_ok=%d mode=%s jni=%d prop_hook=%s drm=%d fields=%zu overrides=%zu",
              cfg_ok, scope_cfg.mode.c_str(), scope_cfg.motor_jni,

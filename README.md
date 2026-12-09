@@ -72,7 +72,7 @@ Apps increasingly refuse to run, or quietly downgrade, when the device they see 
 - **Always-fresh fingerprint:** a Pixel profile ships in the box and refreshes itself once per boot from the newest Google factory image, you can also fetch another Pixel profile from the WebUI. It never downgrades and refuses a profile for a different device.
 - **Safe Android-version policy:** the SDK is never raised above your real framework (raising it only softloops the phone), under every policy.
 - **Analyze:** audits the config against your ROM and props and flags anything incoherent before it reaches apps.
-- **WebUI:** five tabs to drive everything; they run locally, and only the update features reach the internet when you use them. The config file carries all settings so they survive a module update.
+- **WebUI:** five tabs to drive everything, they run locally, and only the update features reach the internet when you use them. The config file carries all settings so they survive a module update.
 - **Incremental self-update (VDLU)** and a **four-ABI** native library (arm64-v8a, armeabi-v7a, x86, x86_64).
 
 ## AI agents
@@ -85,7 +85,7 @@ Flash the zip in KernelSU, APatch or Magisk and reboot. The shipped Pixel profil
 
 ## Security
 
-The spoof is user-side only: COPG-VD never raises the SDK above your real framework, keeps the manufacturer coherent with the rest of the profile, and reads the real version from `/system/build.prop`, never from the properties it falsifies. The self-updater requires a valid ed25519 signature and refuses downgrades; beyond those opt-in update fetches, the WebUI makes no network request. Report issues per [SECURITY.md](SECURITY.md).
+The spoof is user-side only: COPG-VD never raises the SDK above your real framework, keeps the manufacturer coherent with the rest of the profile, and reads the real version from `/system/build.prop`, never from the properties it falsifies. The self-updater requires a valid ed25519 signature and refuses downgrades, beyond those opt-in update fetches, the WebUI makes no network request. Report issues per [SECURITY.md](SECURITY.md).
 
 ## Build
 
@@ -184,7 +184,7 @@ The block above and `module/COPG-VD.json.example` are refreshed daily by the [Up
 **Analyze** in the WebUI (or `fingerprint-update.sh analyze`) audits the config as it stands: version against the ROM, whether the file still parses at all (a broken one makes the module spoof **nothing**, and only logcat says so), whether the fingerprint agrees with the fields around it, keys the module does not read, dates, and whether the props already carry what the config asks for.  
 
 ### WebUI
-The WebUI is optional (everything can be edited in the JSON config directly) but it is the easy way to drive the module. It has five tabs: **About**, **Device** (every field, set per state, grouped by category), **Spoofing** (scope and engines), **System** (the resetprop groups) and **Tools** (Analyze, Check Update, Update Now, Backup/Restore and the boot auto-update). Everything it needs ships inside the module; only its update features reach the internet when you use them.  
+The WebUI is optional (everything can be edited in the JSON config directly) but it is the easy way to drive the module. It has five tabs: **About**, **Device** (every field, set per state, grouped by category), **Spoofing** (scope and engines), **System** (the resetprop groups) and **Tools** (Analyze, Check Update, Update Now, Backup/Restore and the boot auto-update). Everything it needs ships inside the module, only its update features reach the internet when you use them.  
 If you are a Magisk user, use KsuWebUI by KOW (https://github.com/KOWX712/KsuWebUIStandalone/releases). You can also use WebUI-X Portable by MMRL (https://github.com/MMRLApp/WebUI-X-Portable/releases) or STingerLab-SN (https://github.com/dnascorpionofficial/STingerLab-Store/releases).  
 
 ### Settings in the config

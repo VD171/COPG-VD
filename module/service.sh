@@ -332,7 +332,7 @@ apply_props() {
       case " $DELETE_LIST " in *" FIRST_API_LEVEL "*) fal="" ;; esac
       if [ -n "$fal" ]; then
         propforce ro.product.first_api_level "$fal"
-        propforce ro.board.first_api_level "$fal"
+        propreset ro.board.first_api_level "$fal"
       fi
     fi
 

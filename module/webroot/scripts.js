@@ -1421,7 +1421,7 @@ async function saveConfig() {
         }
         const configStr = JSON.stringify(orderedConfig, null, 2);
         
-        await execCommand(`echo ${shq(configStr)} > ${shq(CONFIG_FILE)}`);
+        await execCommand(`printf '%s\\n' ${shq(configStr)} > ${shq(CONFIG_FILE)}`);
         await execCommand(`chmod 644 ${shq(CONFIG_FILE)}`);
 
         await execCommand(`kill -9 $(pidof com.android.vending com.google.android.gsf com.google.android.gms) 2>/dev/null || true`);
