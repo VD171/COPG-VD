@@ -92,7 +92,7 @@ antes de leer el contenido.
 
 ## Flujos típicos de agente
 
-- **Mantener el perfil fresco:** `check`; si `status: update-available`, `apply`; luego reinicia para que
+- **Mantener el perfil fresco:** `check`. Si `status: update-available`, `apply`. Luego reinicia para que
   los nuevos `Build.*` lleguen a las apps.
 - **Cambiar a otro perfil Pixel:** `fetch-index`, elige una ruta de dispositivo del índice, `fetch <path>`,
   ejecuta `analyze` para confirmar que la configuración es coherente, luego reinicia.

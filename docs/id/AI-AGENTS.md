@@ -91,7 +91,7 @@ sebelum konten dibaca.
 
 ## Alur agen umum
 
-- **Menjaga profil tetap segar:** `check`; jika `status: update-available`, `apply`; lalu reboot agar
+- **Menjaga profil tetap segar:** `check`. Jika `status: update-available`, `apply`. Lalu reboot agar
   `Build.*` baru menjangkau aplikasi.
 - **Beralih ke profil Pixel lain:** `fetch-index`, pilih path perangkat dari indeks, `fetch <path>`,
   jalankan `analyze` untuk memastikan config koheren, lalu reboot.

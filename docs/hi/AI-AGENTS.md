@@ -89,7 +89,7 @@ sh /data/adb/modules/COPG-VD/fingerprint-update.sh <verb> [arg]
 
 ## सामान्य एजेंट प्रवाह
 
-- **प्रोफ़ाइल को ताज़ा रखना:** `check`; यदि `status: update-available`, तो `apply`; फिर नए `Build.*` के ऐप्स
+- **प्रोफ़ाइल को ताज़ा रखना:** `check`. यदि `status: update-available`, तो `apply`. फिर नए `Build.*` के ऐप्स
   तक पहुँचने के लिए रीबूट करें।
 - **किसी दूसरी Pixel प्रोफ़ाइल पर स्विच करना:** `fetch-index`, इंडेक्स से एक डिवाइस पथ चुनें, `fetch <path>`,
   कॉन्फ़िग के सुसंगत होने की पुष्टि के लिए `analyze` चलाएँ, फिर रीबूट करें।

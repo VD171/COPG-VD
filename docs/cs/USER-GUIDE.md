@@ -155,7 +155,7 @@ Volitelné, ale snadný způsob, jak vše ovládat. Pět záložek:
   při bootu a report Diagnostics (jedno tlačítko pro přečtení a export všeho užitečného
   pro hlášení chyby).
 
-Vše, co potřebuje, přichází uvnitř modulu; na internet sahají jen jeho aktualizační funkce, když je používáš.
+Vše, co potřebuje, přichází uvnitř modulu. Na internet sahají jen jeho aktualizační funkce, když je používáš.
 
 ## Řešení potíží
 

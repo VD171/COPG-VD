@@ -156,7 +156,7 @@ Opcjonalne, ale łatwy sposób sterowania wszystkim. Pięć zakładek:
   oraz raport Diagnostics (jeden przycisk do odczytania i wyeksportowania wszystkiego przydatnego do zgłoszenia
   błędu).
 
-Wszystko, czego potrzebuje, jest dostarczane wewnątrz modułu; tylko jego funkcje aktualizacji łączą się z internetem, gdy ich używasz.
+Wszystko, czego potrzebuje, jest dostarczane wewnątrz modułu. Tylko jego funkcje aktualizacji łączą się z internetem, gdy ich używasz.
 
 ## Rozwiązywanie problemów
 

@@ -156,7 +156,7 @@ Opcional, mas a forma fácil de controlar tudo. Cinco abas:
   e o relatório de Diagnostics (um botão para ler e exportar tudo que é útil para um report de
   bug).
 
-Tudo de que ela precisa vem dentro do módulo; só as funções de atualização acessam a internet quando você as usa.
+Tudo de que ela precisa vem dentro do módulo. Só as funções de atualização acessam a internet quando você as usa.
 
 ## Solução de problemas
 

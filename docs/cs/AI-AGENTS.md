@@ -87,7 +87,7 @@ feedu i každá `.prop` nesou oddělený podpis ed25519, který se ověří dř�
 
 ## Typické postupy agenta
 
-- **Udržet profil čerstvý:** `check`; při `status: update-available` `apply`; pak restartuj, aby nové
+- **Udržet profil čerstvý:** `check`. Při `status: update-available` `apply`. Pak restartuj, aby nové
   `Build.*` dorazily k aplikacím.
 - **Přepnout na jiný profil Pixelu:** `fetch-index`, vyber cestu zařízení z indexu, `fetch <path>`, spusť
   `analyze` pro potvrzení, že je konfigurace koherentní, pak restartuj.

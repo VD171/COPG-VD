@@ -156,7 +156,7 @@ Opzionale, ma il modo semplice per pilotare tutto. Cinque schede:
   e il report Diagnostics (un pulsante per leggere ed esportare tutto ciò che è utile per un bug
   report).
 
-Tutto ciò di cui ha bisogno è incluso nel modulo; solo le sue funzioni di aggiornamento accedono a internet quando le usi.
+Tutto ciò di cui ha bisogno è incluso nel modulo. Solo le sue funzioni di aggiornamento accedono a internet quando le usi.
 
 ## Risoluzione dei problemi
 

@@ -164,7 +164,7 @@ Opcional, pero la forma fácil de controlar todo. Cinco pestañas:
   arranque, y el informe Diagnostics (un botón para leer y exportar todo lo útil para un
   reporte de error).
 
-Todo lo que necesita viene dentro del módulo; solo sus funciones de actualización acceden a internet cuando las usas.
+Todo lo que necesita viene dentro del módulo. Solo sus funciones de actualización acceden a internet cuando las usas.
 
 ## Solución de problemas
 

@@ -160,7 +160,7 @@ Opsional, tetapi cara mudah untuk mengendalikan segalanya. Lima tab:
   laporan Diagnostics (satu tombol untuk membaca dan mengekspor semua yang berguna untuk
   laporan bug).
 
-Semua yang dibutuhkannya disertakan di dalam modul; hanya fitur pembaruannya yang mengakses internet saat Anda menggunakannya.
+Semua yang dibutuhkannya disertakan di dalam modul. Hanya fitur pembaruannya yang mengakses internet saat Anda menggunakannya.
 
 ## Pemecahan masalah
 

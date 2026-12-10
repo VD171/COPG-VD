@@ -92,7 +92,7 @@ xác minh trước khi nội dung được đọc.
 
 ## Các luồng tác nhân điển hình
 
-- **Giữ hồ sơ luôn mới:** `check`; nếu `status: update-available`, `apply`; rồi khởi động lại để
+- **Giữ hồ sơ luôn mới:** `check`. Nếu `status: update-available`, `apply`. Rồi khởi động lại để
   `Build.*` mới đến được các ứng dụng.
 - **Chuyển sang một hồ sơ Pixel khác:** `fetch-index`, chọn một đường dẫn thiết bị từ chỉ mục, `fetch
   <path>`, chạy `analyze` để xác nhận cấu hình nhất quán, rồi khởi động lại.

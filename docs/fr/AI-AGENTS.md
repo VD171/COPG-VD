@@ -93,7 +93,7 @@ signature ed25519 détachée qui est vérifiée avant que le contenu ne soit lu.
 
 ## Flux d'agent typiques
 
-- **Garder le profil à jour :** `check`; si `status: update-available`, `apply`; puis redémarrez pour
+- **Garder le profil à jour :** `check` ; si `status: update-available`, `apply` ; puis redémarrez pour
   que les nouveaux `Build.*` atteignent les applications.
 - **Passer à un autre profil Pixel :** `fetch-index`, choisissez un chemin de dispositif dans l'index,
   `fetch <path>`, exécutez `analyze` pour confirmer que la config est cohérente, puis redémarrez.

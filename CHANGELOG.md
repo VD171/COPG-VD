@@ -27,7 +27,7 @@
 
 ## v6.21-vd
 
-- The Android version spoof now applies reliably in the scoped modes (Play Store, whitelist, blacklist). Before, in those modes the version policy was read from a place the app process cannot reach, so the version fields were silently left unspoofed and the attempt could leave a detectable trace; the policy is now resolved once up front, in a context that can read it, and reused.
+- The Android version spoof now applies reliably in the scoped modes (Play Store, whitelist, blacklist). Before, in those modes the version policy was read from a place the app process cannot reach, so the version fields were silently left unspoofed and the attempt could leave a detectable trace. The policy is now resolved once up front, in a context that can read it, and reused.
 - Coherence: in global mode the board-level first-API-level property is adjusted only when your device already exposes it, matching the many stock devices that do not (creating it where stock has none was itself a giveaway). The product-level first-API-level is still set as before.
 - The WebUI now saves configuration values that contain backslashes or other special characters without corrupting them on write.
 - The bundled example configuration shows process_overrides as an object, which is what the module reads (an array was silently ignored).
@@ -35,7 +35,7 @@
 ## v6.20-vd
 
 - The VDLU self-updater moves to engine v9, in step with the rest of the fleet. An update check now always returns promptly with a clear state (up to date, busy, offline, or failed) instead of ever stalling on an empty response, and a per-ABI install trims to the files that ABI needs rather than refetching the whole package.
-- Security: the bundled build-provenance metadata no longer names specific test devices; it records only the tested architecture.
+- Security: the bundled build-provenance metadata no longer names specific test devices. It records only the tested architecture.
 - The upstream project's Apache-2.0 license text now ships as LICENSE-APACHE. COPG-VD forks the upstream COPG under the GNU AGPL-3.0-or-later, and the bundled upstream code keeps its original Apache-2.0 license.
 - Documentation: the WebUI's network behavior is now described accurately across the README, the docs and the About tab. The module runs on your device, and only its update features reach the internet, and only when you use them. No functionality changed.
 - Housekeeping: refreshed the bundled update widget and its translations, code comments and project metadata to the shared fleet conventions.

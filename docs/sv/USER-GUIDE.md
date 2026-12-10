@@ -156,7 +156,7 @@ Valfritt, men det enkla sättet att styra allt. Fem flikar:
   och Diagnostics-rapporten (en knapp för att läsa och exportera allt användbart för en
   buggrapport).
 
-Allt det behöver levereras inuti modulen; bara dess uppdateringsfunktioner når internet när du använder dem.
+Allt det behöver levereras inuti modulen. Bara dess uppdateringsfunktioner når internet när du använder dem.
 
 ## Felsökning
 

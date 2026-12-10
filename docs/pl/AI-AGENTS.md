@@ -91,7 +91,7 @@ treść zostanie odczytana.
 
 ## Typowe przepływy agenta
 
-- **Utrzymywanie świeżego profilu:** `check`; jeśli `status: update-available`, `apply`; potem zrestartuj,
+- **Utrzymywanie świeżego profilu:** `check`. Jeśli `status: update-available`, `apply`. Potem zrestartuj,
   aby nowe `Build.*` dotarło do aplikacji.
 - **Przełączenie na inny profil Pixela:** `fetch-index`, wybierz ścieżkę urządzenia z indeksu, `fetch
   <path>`, uruchom `analyze`, aby potwierdzić spójność konfiguracji, a następnie zrestartuj.

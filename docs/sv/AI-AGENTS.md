@@ -91,7 +91,7 @@ innan innehållet läses.
 
 ## Typiska agentflöden
 
-- **Håll profilen färsk:** `check`; om `status: update-available`, `apply`; starta sedan om för att
+- **Håll profilen färsk:** `check`. Om `status: update-available`, `apply`. Starta sedan om för att
   den nya `Build.*` ska nå apparna.
 - **Byt till en annan Pixel-profil:** `fetch-index`, välj en enhetssökväg från indexet, `fetch
   <path>`, kör `analyze` för att bekräfta att konfigurationen är koherent, starta sedan om.

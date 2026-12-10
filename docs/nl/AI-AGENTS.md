@@ -93,7 +93,7 @@ geverifieerd voordat de inhoud wordt gelezen.
 
 ## Typische agentstromen
 
-- **Het profiel vers houden:** `check`; als `status: update-available`, `apply`; herstart dan zodat de nieuwe
+- **Het profiel vers houden:** `check`. Als `status: update-available`, `apply`. Herstart dan zodat de nieuwe
   `Build.*` apps bereikt.
 - **Overschakelen naar een ander Pixel-profiel:** `fetch-index`, kies een apparaatpad uit de index, `fetch
   <path>`, draai `analyze` om te bevestigen dat de config coherent is, en herstart dan.

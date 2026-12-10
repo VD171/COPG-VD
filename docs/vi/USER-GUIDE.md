@@ -160,7 +160,7 @@ Tùy chọn, nhưng là cách dễ dàng để điều khiển mọi thứ. Năm
 - **Tools**: Analyze, Check Update, Update Now, Backup / Restore, tự động cập nhật khi khởi
   động, và báo cáo Diagnostics (một nút để đọc và xuất mọi thứ hữu ích cho một báo cáo lỗi).
 
-Mọi thứ nó cần đều đi kèm bên trong mô-đun; chỉ các tính năng cập nhật của nó truy cập internet khi bạn sử dụng chúng.
+Mọi thứ nó cần đều đi kèm bên trong mô-đun. Chỉ các tính năng cập nhật của nó truy cập internet khi bạn sử dụng chúng.
 
 ## Khắc phục sự cố
 

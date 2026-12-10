@@ -161,7 +161,7 @@ Yapılandırmayı elle her düzenlediğinizde çalıştırın.
   güncellemesi ve Diagnostics raporu (bir hata raporu için yararlı olan her şeyi okumak ve
   dışa aktarmak için tek bir düğme).
 
-İhtiyacı olan her şey modülün içinde gelir; yalnızca güncelleme işlevleri, siz onları kullandığınızda internete erişir.
+İhtiyacı olan her şey modülün içinde gelir. Yalnızca güncelleme işlevleri, siz onları kullandığınızda internete erişir.
 
 ## Sorun giderme
 

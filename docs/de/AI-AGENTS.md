@@ -93,7 +93,7 @@ ed25519-Signatur, die verifiziert wird, bevor der Inhalt gelesen wird.
 
 ## Typische Agenten-Abläufe
 
-- **Das Profil frisch halten:** `check`; bei `status: update-available` `apply`; dann reboote, damit die
+- **Das Profil frisch halten:** `check`. Bei `status: update-available` `apply`. Dann reboote, damit die
   neuen `Build.*` die Apps erreichen.
 - **Zu einem anderen Pixel-Profil wechseln:** `fetch-index`, einen Gerätepfad aus dem Index wählen, `fetch
   <path>`, `analyze` ausführen, um zu bestätigen, dass die Konfiguration kohärent ist, dann reboote.

@@ -156,7 +156,7 @@ Optional, aber der einfache Weg, alles zu steuern. Fünf Tabs:
 - **Tools**: Analyze, Check Update, Update Now, Backup / Restore, das Auto-Update beim Boot
   und der Diagnostics-Bericht (ein Knopf, um alles für einen Fehlerbericht Nützliche zu lesen und zu exportieren).
 
-Alles, was es braucht, wird im Modul mitgeliefert; nur seine Update-Funktionen gehen ins Internet, wenn du sie nutzt.
+Alles, was es braucht, wird im Modul mitgeliefert. Nur seine Update-Funktionen gehen ins Internet, wenn du sie nutzt.
 
 ## Fehlerbehebung
 

@@ -156,7 +156,7 @@ Optioneel, maar de makkelijke manier om alles aan te sturen. Vijf tabbladen:
   en het Diagnostics-rapport (één knop om alles te lezen en exporteren dat nuttig is voor een bug-
   rapport).
 
-Alles wat het nodig heeft wordt in de module meegeleverd; alleen de update-functies bereiken het internet wanneer je ze gebruikt.
+Alles wat het nodig heeft wordt in de module meegeleverd. Alleen de update-functies bereiken het internet wanneer je ze gebruikt.
 
 ## Probleemoplossing
 

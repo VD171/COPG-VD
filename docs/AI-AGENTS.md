@@ -90,7 +90,7 @@ verified before the content is read.
 
 ## Typical agent flows
 
-- **Keep the profile fresh:** `check`; if `status: update-available`, `apply`; then reboot for the new
+- **Keep the profile fresh:** `check`. If `status: update-available`, `apply`. Then reboot for the new
   `Build.*` to reach apps.
 - **Switch to another Pixel profile:** `fetch-index`, pick a device path from the index, `fetch
   <path>`, run `analyze` to confirm the config is coherent, then reboot.

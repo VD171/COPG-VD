@@ -92,7 +92,7 @@ taşır.
 
 ## Tipik ajan akışları
 
-- **Profili taze tutun:** `check`; `status: update-available` ise `apply`; ardından yeni `Build.*`
+- **Profili taze tutun:** `check`. `status: update-available` ise `apply`. Ardından yeni `Build.*`
   değerlerinin uygulamalara ulaşması için yeniden başlatın.
 - **Başka bir Pixel profiline geçin:** `fetch-index`, dizinden bir cihaz yolu seçin, `fetch <path>`,
   yapılandırmanın tutarlı olduğunu doğrulamak için `analyze` çalıştırın, ardından yeniden başlatın.
