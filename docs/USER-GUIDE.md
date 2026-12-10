@@ -156,7 +156,7 @@ Optional, but the easy way to drive everything. Five tabs:
   and the Diagnostics report (one button to read and export everything useful for a bug
   report).
 
-Everything it needs ships inside the module; only its update features reach the internet when you use them.
+Everything it needs ships inside the module. Only its update features reach the internet when you use them.
 
 ## Troubleshooting
 
