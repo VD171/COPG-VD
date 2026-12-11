@@ -142,10 +142,11 @@ download_to() {
 # A fetched profile is applied only if it carries a valid signature from the release key. The signature
 # is base64(ed25519_sign(sha256_hex(content))) in "<key_id>:<sig>" form, verified with the embedded
 # ed25519-mini + keyring/<key_id>.pub (raw 32 bytes) - no openssl on-device. See the design doc.
-# REQUIRE_FEED_SIG is 0 until the feeds publish their .sig; the cutover flips it to 1 (fail-closed).
-# FEED_KEY_ID pins the feed to its OWN dedicated key - not the module-release key vd-2026, so a
-# compromise of one key never forges the other (separation of concerns).
-REQUIRE_FEED_SIG="${REQUIRE_FEED_SIG:-0}"
+# REQUIRE_FEED_SIG is 1 (fail-closed): the feeds publish a detached .sig and a fetch with no signature
+# or a bad one is refused, so a tampered fingerprint profile is never applied. FEED_KEY_ID pins the feed
+# to its OWN dedicated key - not the module-release key vd-2026, so a compromise of one key never forges
+# the other (separation of concerns).
+REQUIRE_FEED_SIG="${REQUIRE_FEED_SIG:-1}"
 FEED_KEY_ID="vd-fp-2026"
 
 find_mini() {

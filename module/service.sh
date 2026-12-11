@@ -200,8 +200,8 @@ apply_boot_state() {
     propreset ro.crypto.state encrypted
     propreset ro.boot.fmp_config 1
     propreset ro.boot.dp_fw_check 1
-    propforce vendor.boot.vbmeta.device_state locked
-    propforce vendor.boot.verifiedbootstate green
+    propreset vendor.boot.vbmeta.device_state locked
+    propreset vendor.boot.verifiedbootstate green
 }
 apply_selinux_bootmode() {
     propreset ro.boot.selinux enforcing
@@ -331,7 +331,7 @@ apply_props() {
       fal=$(printf '%s' "$json_flat" | grep -o '"FIRST_API_LEVEL"[[:space:]]*:[[:space:]]*"[^"]*"' | head -n 1 | sed 's/.*:[[:space:]]*"\(.*\)"/\1/')
       case " $DELETE_LIST " in *" FIRST_API_LEVEL "*) fal="" ;; esac
       if [ -n "$fal" ]; then
-        propforce ro.product.first_api_level "$fal"
+        propreset ro.product.first_api_level "$fal"
         propreset ro.board.first_api_level "$fal"
       fi
     fi

@@ -21,7 +21,7 @@
 # POSIX sh (mksh/busybox/toybox). Env in: VDLU_DIR, MODULE_DIR, MODID.
 # Contract: docs/INTERFACES.md (CLI/layout/JSON keys = immutable).
 
-ENGINE_VERSION=9             # 8->9: cmd_check ALWAYS returns parseable JSON on stdout (busy/offline/check_failed, exit 0) + a bounded manifest-fetch time, so the WebUI never JSON.parses an empty response and a concurrent check is not blocked; bumped 7->8 (ABI-aware plan reduction: a pruned/per-ABI install drops other-ABI adds instead of re-fetching the universal-full tree; pure REDUCTION, runs AFTER validate_plan, fail-safe when the ABI is unknown); 6->7 was: never revert a module ahead of the feed (installed versionCode floors FROMVER; boot self-heal of a stale downgrade plan); ANY engine logic change (verify/apply/path rules) bumps this, keep engine_min honest
+ENGINE_VERSION=10            # 9->10: clear_stale_journal also runs at the start of cmd_run/cmd_resume (not only cmd_boot), so a module reflashed to a higher versionCode cannot resume a stale target<=0 / downgrade plan when run/resume fires before a reboot (closes the pre-reboot revert-ahead-of-feed window); 8->9: cmd_check ALWAYS returns parseable JSON on stdout (busy/offline/check_failed, exit 0) + a bounded manifest-fetch time, so the WebUI never JSON.parses an empty response and a concurrent check is not blocked; bumped 7->8 (ABI-aware plan reduction: a pruned/per-ABI install drops other-ABI adds instead of re-fetching the universal-full tree; pure REDUCTION, runs AFTER validate_plan, fail-safe when the ABI is unknown); 6->7 was: never revert a module ahead of the feed (installed versionCode floors FROMVER; boot self-heal of a stale downgrade plan); ANY engine logic change (verify/apply/path rules) bumps this, keep engine_min honest
 MAX_FILE_BYTES=134217728     # 128 MiB per-file ceiling: anti decompression-bomb / disk DoS
 MAX_MANIFEST_BYTES=2097152   # 2 MiB manifest ceiling: anti OOM
 TAB=$(printf '\t')
@@ -1002,6 +1002,7 @@ cmd_check() {
 
 cmd_run() {
 	acquire_lock
+	clear_stale_journal    # self-heal a stale target<=0 / downgrade plan before resuming it (not only at boot)
 	if [ -f "$TARGET" ]; then
 		local s
 		s=$(journal_state)
@@ -1025,6 +1026,7 @@ cmd_run() {
 
 cmd_resume() {
 	acquire_lock
+	clear_stale_journal    # self-heal a stale target<=0 / downgrade plan before resuming it (not only at boot)
 	if [ -f "$TARGET" ]; then
 		run_pipeline 0; local rc=$?; release_lock; return $rc
 	fi

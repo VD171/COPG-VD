@@ -25,6 +25,14 @@
 
 # Changelog
 
+## v6.22-vd
+
+- The fingerprint auto-update is now signed end to end. The feed publishes a detached signature for every resource, and the module verifies it before applying anything, refusing an unsigned or tampered profile (fail-closed). The feed has its own signing key, separate from the module-release key, so a compromise of one never forges the other.
+- The WebUI moves to the shared look used across the modules: a three-way theme (automatic, dark or light) that can follow your system, self-hosted fonts, and a cleaner, consistent interface.
+- The "restart Play Services" action now also restarts the Play Store, matching what saving your configuration already did, so a fresh integrity check sees the current profile everywhere.
+- Coherence: the verified-boot state and API-level properties are adjusted only when your device already exposes them, mirroring a stock device instead of adding values stock would not have.
+- The self-updater is sturdier: it no longer resumes an outdated or downgrade update after you reflash a newer build, even before the next reboot.
+
 ## v6.21-vd
 
 - The Android version spoof now applies reliably in the scoped modes (Play Store, whitelist, blacklist). Before, in those modes the version policy was read from a place the app process cannot reach, so the version fields were silently left unspoofed and the attempt could leave a detectable trace. The policy is now resolved once up front, in a context that can read it, and reused.

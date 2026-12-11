@@ -23,54 +23,73 @@
  *  E-mail         : vd.priv8@pm.me
  * ======================================================================
  */
-(function () {
+
+(function (w) {
   "use strict";
+  var NS = w.__WEBUI_NS || "webui";
   var AVAILABLE = ["en", "ar", "cs", "de", "es", "fa", "fr", "hi", "id", "it", "ja",
                    "ko", "nl", "pl", "pt", "ru", "sv", "th", "tr", "uk", "vi", "zh"];
-  var dict = {}, fallback = (window.__I18N_EN || {});
+  var RTL = { ar: 1, fa: 1 };
+  var EN = w.__I18N_EN || {};
+  var strings = Object.assign({}, EN);
 
-  function pick() {
-    try { var s = localStorage.getItem("copgvd_lang"); if (s && AVAILABLE.indexOf(s) >= 0) return s; } catch (e) {}
-    var n = (navigator.language || "en").toLowerCase();
-    if (AVAILABLE.indexOf(n) >= 0) return n;
-    var base = n.split("-")[0];
-    if (base === "in") return "id";
-    if (base === "iw") return "he";
-    if (AVAILABLE.indexOf(base) >= 0) return base;
-    return "en";
-  }
-
-  async function fetchJson(path) {
-    try { var r = await fetch(path, { cache: "no-store" }); return r.ok ? await r.json() : {}; }
-    catch (e) { return {}; }
-  }
-
-  async function load(lang) {
-    if (lang === "en") { dict = fallback; return; }
-    var d = await fetchJson("lang/" + lang + ".json");
-    dict = Object.keys(d).length ? d : fallback;
-  }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
   function t(key, vars) {
-    var s = dict[key]; if (s == null) s = fallback[key]; if (s == null) s = key;
-    if (vars) for (var k in vars) if (Object.prototype.hasOwnProperty.call(vars, k)) s = s.split("${" + k + "}").join(vars[k]);
+    var s = strings[key] != null ? strings[key] : (EN[key] != null ? EN[key] : key);
+    if (vars) for (var k in vars) s = s.split("${" + k + "}").join(vars[k]);
     return s;
   }
 
   function apply(root) {
-    var r = root || document;
-    r.querySelectorAll("[data-i18n]").forEach(function (el) { el.textContent = t(el.getAttribute("data-i18n")); });
-    r.querySelectorAll("[data-i18n-ph]").forEach(function (el) { el.setAttribute("placeholder", t(el.getAttribute("data-i18n-ph"))); });
-    r.querySelectorAll("[data-i18n-title]").forEach(function (el) { el.setAttribute("title", t(el.getAttribute("data-i18n-title"))); });
+    root = root || document;
+    root.querySelectorAll("[data-i18n]").forEach(function (e) { e.textContent = t(e.getAttribute("data-i18n")); });
+    root.querySelectorAll("[data-i18n-ph]").forEach(function (e) { e.setAttribute("placeholder", t(e.getAttribute("data-i18n-ph"))); });
+    root.querySelectorAll("[data-i18n-title]").forEach(function (e) { e.setAttribute("title", t(e.getAttribute("data-i18n-title"))); });
   }
 
-  window.I18N = {
-    AVAILABLE: AVAILABLE,
-    current: "en",
-    t: t,
-    apply: apply,
-    async init() { this.current = pick(); await load(this.current); apply(document); },
-    async set(lang) { this.current = lang; try { localStorage.setItem("copgvd_lang", lang); } catch (e) {} await load(lang); apply(document); }
+  function setDir(code) {
+    var el = document.documentElement;
+    el.setAttribute("lang", code);
+    el.setAttribute("dir", RTL[code] ? "rtl" : "ltr");
+  }
+
+  function detect() {
+    var last = lsGet(NS + "_i18n_last");
+    if (last && (last === "en" || AVAILABLE.indexOf(last) >= 0)) return last;
+    var n = (navigator.language || "en").slice(0, 2).toLowerCase();
+    if (n === "in") n = "id";
+    if (n === "iw") n = "he";
+    return AVAILABLE.indexOf(n) >= 0 ? n : "en";
+  }
+
+  function set(code) {
+    if (code === "en" || AVAILABLE.indexOf(code) < 0) {
+      strings = Object.assign({}, EN); setDir("en"); lsSet(NS + "_i18n_last", "en"); apply();
+      return Promise.resolve();
+    }
+    var cached = lsGet(NS + "_i18n_" + code);
+    if (cached) { try { strings = Object.assign({}, EN, JSON.parse(cached)); setDir(code); apply(); } catch (e) {} }
+    return fetch("lang/" + code + ".json", { cache: "no-store" }).then(function (r) { return r.json(); })
+      .then(function (j) {
+        strings = Object.assign({}, EN, j); setDir(code);
+        lsSet(NS + "_i18n_" + code, JSON.stringify(j)); lsSet(NS + "_i18n_last", code); apply();
+      })
+      .catch(function () { if (!cached) { strings = Object.assign({}, EN); setDir("en"); apply(); } });
+  }
+
+  function primeFromCache() {
+    var last = lsGet(NS + "_i18n_last");
+    if (!last || last === "en" || AVAILABLE.indexOf(last) < 0) return;
+    var cached = lsGet(NS + "_i18n_" + last);
+    if (cached) { try { strings = Object.assign({}, EN, JSON.parse(cached)); setDir(last); apply(); } catch (e) {} }
+  }
+
+  function init(code) { return set(code || detect()); }
+
+  w.I18N = {
+    AVAILABLE: AVAILABLE, RTL: RTL,
+    t: t, apply: apply, set: set, init: init, primeFromCache: primeFromCache, detect: detect
   };
-  window.t = t;
-})();
+})(window);

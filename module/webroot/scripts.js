@@ -28,6 +28,11 @@ let currentConfig = {};
 let editingDevice = null;
 let logcatRunning = false;
 let activeOutput = null;
+
+// i18n: the shared engine (i18n.js) exposes window.I18N; provide a short t() (the
+// engine no longer sets a global t) and paint cached strings before the async refresh.
+function t(key, vars) { return window.I18N ? window.I18N.t(key, vars) : key; }
+if (window.I18N) { try { window.I18N.primeFromCache(); } catch (e) {} }
 let logcatOutput = null;
 let navFromPop = false;
 
@@ -154,6 +159,13 @@ async function execCommand(command) {
             reject("KSU API not available");
         }
     });
+}
+
+// Restart the Google stack (Play Store, GSF, Play Services + DroidGuard) so it re-reads
+// the spoof config. Centralized so every caller stays in sync; change the set here once.
+const GOOGLE_PACKAGES = 'com.android.vending com.google.android.gsf com.google.android.gms';
+async function restartGoogleStack() {
+    await execCommand(`kill -9 $(pidof ${GOOGLE_PACKAGES}) 2>/dev/null || true; for p in $(pgrep -f com.google.android.gms.unstable 2>/dev/null); do kill "$p" 2>/dev/null; done; true`);
 }
 
 function setupInfoPopup() {
@@ -759,11 +771,15 @@ async function showSaveLogPopup() {
     }
 }
 
+function themeIcon(mode) { return mode === 'light' ? '☀️' : mode === 'auto' ? '🌓' : '🌙'; }
+function updateThemeIcon() {
+    const el = document.getElementById('theme-icon');
+    if (el && window.Shell) el.textContent = themeIcon(window.Shell.getTheme());
+}
 function toggleTheme() {
-    document.body.classList.toggle('dark-theme');
-    const themeIcon = document.getElementById('theme-icon');
-    themeIcon.textContent = document.body.classList.contains('dark-theme') ? '🌙' : '☀️';
-    localStorage.setItem('theme', document.body.classList.contains('dark-theme') ? 'dark' : 'light');
+    if (!window.Shell) return;
+    window.Shell.cycleTheme();
+    updateThemeIcon();
 }
 
 function appendToOutput(content, type = 'info', target) {
@@ -1424,7 +1440,7 @@ async function saveConfig() {
         await execCommand(`printf '%s\\n' ${shq(configStr)} > ${shq(CONFIG_FILE)}`);
         await execCommand(`chmod 644 ${shq(CONFIG_FILE)}`);
 
-        await execCommand(`kill -9 $(pidof com.android.vending com.google.android.gsf com.google.android.gms) 2>/dev/null || true`);
+        await restartGoogleStack();
         
         try {
             await execCommand(`chcon u:object_r:system_file:s0 ${shq(CONFIG_FILE)}`);
@@ -1510,7 +1526,7 @@ async function rebootDevice() {
 
 async function restartPlayServices() {
     try {
-        await execCommand("for p in $(pgrep -f com.google.android.gms.unstable 2>/dev/null); do kill \"$p\" 2>/dev/null; done; true");
+        await restartGoogleStack();
         appendToOutput(t('msg_restart_gms'), 'info');
     } catch (e) {
         appendToOutput(t('msg_reboot_fail', {"error": e}), 'error');
@@ -2159,7 +2175,7 @@ async function setupVdlu() {
         module: 'COPG-VD',
         exec: execCommand
     };
-    const dict = await loadVdluI18n(window.I18N && window.I18N.current);
+    const dict = await loadVdluI18n(window.I18N && window.I18N.detect());
     if (dict) opts.i18n = dict;
     VDLU.init(opts);
     VDLU.onWebUIOpen();
@@ -2386,7 +2402,7 @@ function setupLanguageSelector() {
     if (!list || !window.I18N) return;
     const render = () => {
         list.innerHTML = '';
-        const cur = window.I18N.current;
+        const cur = window.I18N.detect();
         const ordered = [cur, ...window.I18N.AVAILABLE.filter((c) => c !== cur)];
         ordered.forEach((code) => {
             const item = document.createElement('button');
@@ -2435,15 +2451,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     setupInfoPopup();
     setupItemInfo();
 
-    const savedTheme = localStorage.getItem('theme');
-    if (!savedTheme || savedTheme === 'light') {
-        document.body.classList.remove('dark-theme');
-        document.getElementById('theme-icon').textContent = '☀️';
-        localStorage.setItem('theme', 'light');
-    } else {
-        document.body.classList.add('dark-theme');
-        document.getElementById('theme-icon').textContent = '🌙';
-    }
+    updateThemeIcon();   // theme is applied pre-paint by boot.js (html[data-theme]); just sync the icon
         
     appendToOutput(t('msg_102'), 'success');
     await loadVersion();

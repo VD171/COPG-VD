@@ -6,6 +6,7 @@ zygisk/build/
 /COPG-VD-*.zip
 /module/zygisk/
 /module/webroot/LICENSE
+/module/webroot/LICENSE-APACHE
 /module/webroot/README.md
 # scope-helper dex (javac+d8), rebuilt from dex/src by CI before packaging
 /module/etc/copgvd_scope.dex
