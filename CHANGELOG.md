@@ -25,6 +25,12 @@
 
 # Changelog
 
+## v6.23-vd
+
+- The WebUI now follows a language switch everywhere. The Updates panel and the live progress toast re-render in the language you pick, instead of staying on the one that was active when the panel opened.
+- New interface-scale control in the System tab, so you can size the WebUI to your screen.
+- The fingerprint auto-update is sturdier at boot. A process wedged elsewhere on the device can no longer stall the once-per-boot profile refresh, and the environment read it depends on is hardened against unusual values.
+
 ## v6.22-vd
 
 - The fingerprint auto-update is now signed end to end. The feed publishes a detached signature for every resource, and the module verifies it before applying anything, refusing an unsigned or tampered profile (fail-closed). The feed has its own signing key, separate from the module-release key, so a compromise of one never forges the other.

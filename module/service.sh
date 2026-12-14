@@ -172,10 +172,6 @@ group_on() {
     printf '%s' "$GRUPOS" | grep -qE "\"$1\"[[:space:]]*:[[:space:]]*false" && return 1
     return 0
 }
-propforce() {
-    [ -z "$1" ] && return 0
-    "$bin_resetprop" -n "$1" "$2" 2>/dev/null
-}
 delprop_re() {
     echo "$getprop_output" | sed -n 's/^\[\([^]]*\)\]:.*/\1/p' | grep -iE "$1" | while read -r p; do
         [ -n "$p" ] && "$bin_resetprop" --delete "$p" 2>/dev/null

@@ -25,6 +25,7 @@
  *
  * Public API (window.VDLU):
  *   init(opts)             configure the widget (see defaults + i18n below).
+ *   applyI18n(i18n)        runtime language switch: re-merge strings + re-render visible nodes (no re-init).
  *   onWebUIOpen()          call on host load: evaluates journal/banner + auto_on_webui_open.
  *   mountUpdatesPanel(el)  renders the "Updates" tab inside `el`.
  *   check()               -> Promise<{update,from,to,fetch,reboot}>  (update.sh check).
@@ -91,7 +92,7 @@
 
   var elToast = null, elBanner = null, panelEl = null;
   var pollTimer = null, cancelRequested = false, running = false;
-  var lastJournal = null, emptyTicks = 0, staleTicks = 0, lastSig = null, cfgCache = null;
+  var lastJournal = null, emptyTicks = 0, staleTicks = 0, lastSig = null, cfgCache = null, lastToast = null;
 
   function ex(cmd) {
     if (typeof C.exec === 'function') return C.exec(cmd);
@@ -241,7 +242,7 @@
 
     var ln = tr('ln');
     if (opts.line != null) {
-      ln.innerHTML = opts.line;
+      ln.innerHTML = (typeof opts.line === 'function') ? opts.line() : opts.line;   // a function line re-resolves T() on re-render (applyI18n)
     } else {
       var ph = phaseLabel(j && j.phase) || stateLabel(j && j.state) || (j && j.state) || T('processing');
       var cur = (j && j.current) ? ' · ' + esc(j.current) : '';
@@ -257,6 +258,7 @@
       el.textContent = b.label; el.addEventListener('click', b.on);
       ft.appendChild(el);
     });
+    lastToast = { j: j, opts: opts };   // remembered so applyI18n can re-render this toast on a language switch
     showToast();
     if (typeof C.onState === 'function') { try { C.onState(j, opts); } catch (e) {} }
   }
@@ -273,7 +275,7 @@
     var v = j && j.target != null ? j.target : (lastJournal && lastJournal.target);
     renderToast(j || lastJournal || {}, {
       kind: 'ok',
-      line: '<b>' + (v != null ? 'v' + esc(v) + ' ' + esc(T('appliedV')) : esc(T('updated'))) + '</b> · ' + esc(T('allVerified')),
+      line: function () { return '<b>' + (v != null ? 'v' + esc(v) + ' ' + esc(T('appliedV')) : esc(T('updated'))) + '</b> · ' + esc(T('allVerified')); },
       buttons: [{ label: T('ok'), cls: 'ghost', on: hideToast }]
     });
     hideBanner();
@@ -283,7 +285,7 @@
     var v = j && j.target != null ? j.target : null;
     renderToast(j, {
       kind: 'ok',
-      line: '<b>' + (v != null ? 'v' + esc(v) + ' ' + esc(T('appliedLive')) : esc(T('appliedShort'))) + '</b> · ' + T('needRebootSo'),
+      line: function () { return '<b>' + (v != null ? 'v' + esc(v) + ' ' + esc(T('appliedLive')) : esc(T('appliedShort'))) + '</b> · ' + T('needRebootSo'); },
       buttons: [{ label: T('ok'), cls: 'ghost', on: hideToast }]
     });
     showBanner(v);
@@ -293,7 +295,7 @@
     var err = (j && j.error) ? j.error : T('engineFail');
     renderToast(j || {}, {
       kind: 'err',
-      line: '<b>' + esc(T('error')) + '</b> · ' + esc(err),
+      line: function () { return '<b>' + esc(T('error')) + '</b> · ' + esc(err); },
       buttons: [
         { label: T('retry'), cls: 'ghost', on: function () { startUpdate(); } },
         { label: T('close'), cls: 'ghost', on: hideToast }
@@ -639,7 +641,7 @@
           // non-terminal transaction left by a previous session/boot: offer to resume
           renderToast(j, {
             kind: 'warn',
-            line: '<b>' + esc(T('pendingUpdate')) + '</b> · ' + (Number(j.done) || 0) + '/' + (Number(j.total) || '?') + ' · ' + esc(T('resumable')),
+            line: function () { return '<b>' + esc(T('pendingUpdate')) + '</b> · ' + (Number(j.done) || 0) + '/' + (Number(j.total) || '?') + ' · ' + esc(T('resumable')); },
             buttons: [{ label: T('resume'), cls: 'pri', on: function () { resume(); } }, { label: T('notNow'), cls: 'ghost', on: hideToast }]
           });
         }
@@ -647,6 +649,17 @@
         return j;
       });
     });
+  }
+
+  // Runtime language switch: the host shell/i18n calls this when the UI language changes. Re-merges the
+  // strings into the active table and RE-RENDERS every visible surface (config panel, reboot banner, live
+  // toast) so the widget follows the new language WITHOUT a re-init or a page reload. Idempotent.
+  function applyI18n(dict) {
+    if (dict) { Object.keys(dict).forEach(function (k) { if (dict[k] != null) I[k] = dict[k]; }); }
+    if (panelEl) mountUpdatesPanel(panelEl);                                                   // panel re-built with fresh T()
+    refreshBanner();                                                                           // reboot banner re-translated if shown
+    if (elToast && !elToast.hidden && lastToast) renderToast(lastToast.j, lastToast.opts);     // live toast re-rendered (function lines re-resolve T())
+    return window.VDLU;
   }
 
   function init(opts) {
@@ -660,6 +673,7 @@
 
   window.VDLU = {
     init: init,
+    applyI18n: applyI18n,
     onWebUIOpen: onWebUIOpen,
     mountUpdatesPanel: mountUpdatesPanel,
     check: check,

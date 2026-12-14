@@ -411,6 +411,13 @@
                     <div class="scroll-container">
                         <div class="list-wrapper">
                             <div class="settings-section">
+                                <div class="section-head" data-i18n="set_scale">Interface scale</div>
+                                <div class="toggle-group">
+                                    <div class="tg-col" style="flex:1 1 auto"><input type="range" id="scaleRange" min="0.85" max="1.2" step="0.05" value="1" style="width:100%"></div>
+                                    <span class="toggle-label"><b id="scaleVal" style="color:var(--accent)">100%</b></span>
+                                </div>
+                            </div>
+                            <div class="settings-section">
                                 <div class="section-head" data-i18n="ui_rp_groups">Resetprop groups</div>
                                 <div class="toggle-group">
                                     <div class="tg-col"><span class="tg-label"><span class="toggle-label" data-i18n="ui_041">Use Resetprop</span><button type="button" class="info-btn-item" data-info="resetprop" aria-label="Info" data-i18n-title="ui_info_btn">?</button></span><small class="toggle-sub" data-i18n="ui_sub_resetprop">Rewrite system properties for the whole device at boot</small></div>

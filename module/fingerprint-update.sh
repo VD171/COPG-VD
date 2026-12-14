@@ -147,7 +147,7 @@ download_to() {
 # to its OWN dedicated key - not the module-release key vd-2026, so a compromise of one key never forges
 # the other (separation of concerns).
 REQUIRE_FEED_SIG="${REQUIRE_FEED_SIG:-1}"
-FEED_KEY_ID="vd-fp-2026"
+FEED_KEY_ID="fp-victorgabriel7dev-buildprop-v1"
 
 find_mini() {
     _h="$MODDIR/vdlu"
@@ -333,7 +333,10 @@ _fp_dex() {
     (
         if [ -z "$BOOTCLASSPATH" ]; then
             _S=$(pgrep system_server 2>/dev/null | head -1)
-            export $(cat /proc/"$_S"/environ 2>/dev/null | tr '\0' '\n' | grep -E '^(BOOTCLASSPATH|DEX2OATBOOTCLASSPATH|SYSTEMSERVERCLASSPATH|ANDROID_ART_ROOT|ANDROID_I18N_ROOT|ANDROID_TZDATA_ROOT|ANDROID_DATA|ANDROID_ROOT)=')
+            # quote each KEY=VAL (no word-split/glob); here-doc keeps the exports in this subshell
+            while IFS= read -r _kv; do [ -n "$_kv" ] && export "$_kv"; done <<EOF
+$(cat /proc/"$_S"/environ 2>/dev/null | tr '\0' '\n' | grep -E '^(BOOTCLASSPATH|DEX2OATBOOTCLASSPATH|SYSTEMSERVERCLASSPATH|ANDROID_ART_ROOT|ANDROID_I18N_ROOT|ANDROID_TZDATA_ROOT|ANDROID_DATA|ANDROID_ROOT)=')
+EOF
         fi
         LD_LIBRARY_PATH= app_process -Djava.class.path="$_D" /system/bin com.vd171.copgvd.Scope "$_verb" "$_tgt" "$MODULE_ID" "$_out" "$@" >/dev/null 2>&1
     )
@@ -780,7 +783,13 @@ apply() {
     fi
 
     for package in $KILL_PACKAGES; do
-        pid=$(pidof "$package" 2>/dev/null)
+        # a process wedged in D-state makes pidof (/proc scan) hang forever and ignore signals;
+        # run it detached and give up after ~8s so a boot refresh never hangs on a wedged process
+        _kpf="$TMP_FILE.kp.$package"; rm -f "$_kpf" "$_kpf.t" 2>/dev/null
+        ( pidof "$package" > "$_kpf.t" 2>/dev/null; mv -f "$_kpf.t" "$_kpf" 2>/dev/null ) & _kpp=$!
+        _kpw=0; while [ ! -f "$_kpf" ] && kill -0 "$_kpp" 2>/dev/null; do sleep 0.2; _kpw=$((_kpw + 1)); [ "$_kpw" -ge 40 ] && break; done
+        if [ ! -f "$_kpf" ]; then kill -9 "$_kpp" 2>/dev/null; rm -f "$_kpf.t"; log "pidof $package timed out (wedged /proc), skipped"; continue; fi
+        pid=$(cat "$_kpf" 2>/dev/null); rm -f "$_kpf"
         [ -n "$pid" ] && kill -9 $pid 2>/dev/null
     done
     log "attestation processes killed: $KILL_PACKAGES"

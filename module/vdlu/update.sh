@@ -339,7 +339,7 @@ dl_manifest() {
 
 # ---- module-update signing-key allowlist (trust root) ---------------------
 # The keyring may ALSO carry a LOWER-trust key (e.g. a fingerprint-feed key, automated, different
-# account). Without an allowlist, a module-update manifest signed by that key (key_id=vd-fp-2026) would
+# account). Without an allowlist, a module-update manifest signed by that key (key_id=fp-victorgabriel7dev-buildprop-v1) would
 # verify against its pubkey and apply a FULL flashless root update = a root-RCE path if the lower-trust
 # key leaks. Fail CLOSED: the manifest's key_id must be an accepted MODULE-UPDATE key BEFORE a pubkey is
 # selected. Source of the allowlist = config `key_id` (comma-separated, for rotation); UNSET is

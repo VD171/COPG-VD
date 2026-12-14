@@ -23,7 +23,26 @@
  *  E-mail         : vd.priv8@pm.me
  * ======================================================================
  */
-
+// ======================================================================
+//  webui/i18n.js :: canonical WebUI i18n engine (SSOT).
+//
+//  Vendored into each module's webroot. The logic is byte-identical across
+//  modules; the module's own banner header replaces this one on vendor, and
+//  webui-parity.sh compares banner-stripped. No per-module content lives here:
+//  the localStorage namespace is window.__WEBUI_NS (set by the module's boot
+//  script before this file loads), and the English fallback is window.__I18N_EN
+//  (lang/en.js, loaded first).
+//
+//  Features: ${var} named interpolation, data-i18n / data-i18n-ph / data-i18n-title,
+//  RTL direction (ar/fa), flash-free paint from localStorage cache (primeFromCache)
+//  before the async refetch, language detect+persist (legacy in->id, iw->he).
+//
+//  SPDX-License-Identifier: Apache-2.0
+//  Licensed under the Apache License, Version 2.0; a copy is at
+//  http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Identity-neutral: this shared engine carries no account name.
+// ======================================================================
 (function (w) {
   "use strict";
   var NS = w.__WEBUI_NS || "webui";
@@ -47,6 +66,11 @@
     root.querySelectorAll("[data-i18n]").forEach(function (e) { e.textContent = t(e.getAttribute("data-i18n")); });
     root.querySelectorAll("[data-i18n-ph]").forEach(function (e) { e.setAttribute("placeholder", t(e.getAttribute("data-i18n-ph"))); });
     root.querySelectorAll("[data-i18n-title]").forEach(function (e) { e.setAttribute("title", t(e.getAttribute("data-i18n-title"))); });
+    // Notify embedded widgets (e.g. the VDLU updater) that the language repainted, so they re-render
+    // their own nodes without a re-init. Full-document apply only (a scoped root apply is a sub-paint).
+    // A module's glue listens and maps the shell strings to the widget: e.g.
+    //   document.addEventListener("webui:i18n-applied", function(){ if (window.VDLU) VDLU.applyI18n(vdluStrings()); });
+    if (root === document) { try { document.dispatchEvent(new CustomEvent("webui:i18n-applied")); } catch (e) {} }
   }
 
   function setDir(code) {

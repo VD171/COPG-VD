@@ -39,7 +39,7 @@ vd_sha256_gate() {
 	find "$_d" -type f -name '*.sha256' | while IFS= read -r _s; do
 		( cd "${_s%/*}" && sha256sum -c "${_s##*/}" >/dev/null 2>&1 ) || { ui_print "  ! sha256 mismatch: ${_s#$_d/}"; : >"$_bad"; }
 	done
-	if [ -f "$_bad" ]; then rm -f "$_bad"; abort "! Integrity check failed (.sha256 mismatch). Flash aborted - re-download the zip."; fi
+	if [ -f "$_bad" ]; then rm -f "$_bad"; abort "! Integrity check failed (.sha256 mismatch). Flash aborted, re-download the zip."; fi
 	rm -f "$_bad"
 	ui_print "  - integrity verified (.sha256)"
 }

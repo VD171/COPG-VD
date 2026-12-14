@@ -2180,6 +2180,12 @@ async function setupVdlu() {
     VDLU.init(opts);
     VDLU.onWebUIOpen();
 }
+// WebUI #4: re-apply the VDLU widget i18n when the shell switches language (no re-init)
+document.addEventListener('webui:i18n-applied', async function () {
+    if (typeof VDLU === 'undefined' || typeof VDLU.applyI18n !== 'function') return;
+    const dict = await loadVdluI18n(window.I18N && window.I18N.detect());
+    VDLU.applyI18n(dict || {});
+});
 function mountVdluPanel() {
     if (vdluPanelMounted || typeof VDLU === 'undefined') return;
     VDLU.mountUpdatesPanel('vdlu-updates-mount');
@@ -2256,6 +2262,14 @@ function applyEventListeners() {
     if (drmAppsBtn) drmAppsBtn.addEventListener('click', openDrmApps);
     const deviceSaveBtn = document.getElementById('device-save-btn');
     if (deviceSaveBtn) deviceSaveBtn.addEventListener('click', saveDeviceInline);
+    const scaleRange = document.getElementById('scaleRange');
+    if (scaleRange && window.Shell) {
+        const scaleVal = document.getElementById('scaleVal');
+        const syncScale = (s) => { if (scaleVal) scaleVal.textContent = Math.round(s * 100) + '%'; };
+        scaleRange.value = String(window.Shell.getScale());
+        syncScale(window.Shell.getScale());
+        scaleRange.addEventListener('input', () => syncScale(window.Shell.applyScale(scaleRange.value)));
+    }
     document.getElementById('toggle-resetprop').addEventListener('click', async (e) => {
         const isChecked = e.target.checked;
         try {
@@ -2562,10 +2576,10 @@ async function showFilePicker(targetFile, startPath = null) {
     const enableSearch = () => {
         searchInput.removeAttribute('readonly');
         searchInput.focus();
-        searchContainer.removeEventListener('click', enableSearch);
+        searchContainer.onclick = null;
     };
     const searchContainer = popup.querySelector('.search-container');
-    searchContainer.addEventListener('click', enableSearch);
+    searchContainer.onclick = enableSearch;
 
     try {
         const lsOutput = await execCommand(`ls -l ${shq(currentPath)} || echo "ERROR: dir_not_found"`);
