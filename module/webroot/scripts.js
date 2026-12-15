@@ -1667,7 +1667,7 @@ function csOpen(sel, trig) {
 }
 document.addEventListener('click', csClose);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') csClose(); });
-window.addEventListener('scroll', csClose, true);
+window.addEventListener('scroll', (e) => { if (csPanel && csPanel.panel.contains(e.target)) return; csClose(); }, true);
 window.addEventListener('resize', csClose);
 
 function populateFetchBuilds(dev, chan) {

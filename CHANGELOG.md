@@ -25,6 +25,10 @@
 
 # Changelog
 
+## v6.24.1-vd
+
+- Fix the Fetch Pixel profile selectors: the device and build dropdowns could close themselves the moment the list scrolled, so a long list such as the device picker would not stay open. They now open and scroll normally.
+
 ## v6.24-vd
 
 - Fetch Pixel profile now lets you choose a specific build, not only the newest. Pick device, channel and then a build from the recent history (the newest one is marked), and the module fetches exactly that profile. The channel list shows just the channel name (Release, Beta or Canary), with the dates moved into the build list.
