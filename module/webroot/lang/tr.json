@@ -166,6 +166,7 @@
   "ui_fetch_title": "Pixel profili getir",
   "ui_fetch_device": "Cihaz",
   "ui_fetch_channel": "Kanal",
+  "ui_fetch_build": "Derleme",
   "ui_fetch_btn": "Getir",
   "msg_fetch_loading": "Cihaz listesi yükleniyor...",
   "msg_fetch_applying": "Getiriliyor",

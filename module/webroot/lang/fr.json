@@ -166,6 +166,7 @@
   "ui_fetch_title": "Récupérer le profil Pixel",
   "ui_fetch_device": "Appareil",
   "ui_fetch_channel": "Canal",
+  "ui_fetch_build": "Build",
   "ui_fetch_btn": "Récupérer",
   "msg_fetch_loading": "Chargement de la liste des appareils...",
   "msg_fetch_applying": "Récupération",

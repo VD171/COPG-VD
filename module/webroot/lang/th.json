@@ -166,6 +166,7 @@
   "ui_fetch_title": "ดึงโปรไฟล์ Pixel",
   "ui_fetch_device": "อุปกรณ์",
   "ui_fetch_channel": "ช่อง",
+  "ui_fetch_build": "บิลด์",
   "ui_fetch_btn": "ดึง",
   "msg_fetch_loading": "กำลังโหลดรายการอุปกรณ์...",
   "msg_fetch_applying": "กำลังดึง",

@@ -166,6 +166,7 @@
   "ui_fetch_title": "Stáhnout profil Pixelu",
   "ui_fetch_device": "Zařízení",
   "ui_fetch_channel": "Kanál",
+  "ui_fetch_build": "Sestavení",
   "ui_fetch_btn": "Stáhnout",
   "msg_fetch_loading": "Načítání seznamu zařízení...",
   "msg_fetch_applying": "Stahování",

@@ -166,6 +166,7 @@
   "ui_fetch_title": "Получить профиль Pixel",
   "ui_fetch_device": "Устройство",
   "ui_fetch_channel": "Канал",
+  "ui_fetch_build": "Сборка",
   "ui_fetch_btn": "Получить",
   "msg_fetch_loading": "Загрузка списка устройств...",
   "msg_fetch_applying": "Получение",

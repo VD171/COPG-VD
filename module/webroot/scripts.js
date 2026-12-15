@@ -988,6 +988,7 @@ function renderDeviceList() {
             const psel = document.createElement('select');
             psel.id = 'select-spoof-version';
             psel.className = 'version-select';
+            psel.setAttribute('data-cs', '');
             [['never', 'ui_022'], ['rom', 'ui_039'], ['force', 'ui_016']].forEach(([v, k]) => {
                 const o = document.createElement('option');
                 o.value = v; o.textContent = t(k);
@@ -1002,6 +1003,7 @@ function renderDeviceList() {
             prow.appendChild(phint);
             sec.appendChild(prow);
             if (typeof loadVersionPolicy === 'function') loadVersionPolicy();
+            csEnhance(psel);
         }
 
         keys.forEach((key) => {
@@ -1492,6 +1494,7 @@ function loadScopeSettings() {
         });
         const vb = document.getElementById('toggle-verbose');
         if (vb) vb.checked = currentConfig['verbose_logs'] === true;
+        ['select-scope-mode', 'select-prop-method', 'select-drm-level'].forEach((id) => csEnhance(document.getElementById(id)));
         fillIdentityPlate();
     } catch (e) {}
 }
@@ -1588,9 +1591,107 @@ function populateFetchChannels(dev) {
     }).forEach((c) => {
         const o = document.createElement('option');
         o.value = c;
-        o.textContent = c + (ch[c] && ch[c].security_patch ? ' (' + ch[c].security_patch + ')' : '');
+        o.textContent = c.charAt(0).toUpperCase() + c.slice(1);
         sel.appendChild(o);
     });
+    csSync(sel);
+}
+
+// Custom themed dropdown: the native <select> popup list is OS-rendered with dated chrome; this
+// overlays a themed trigger + a body-appended panel (not clipped by the popup overflow). The <select>
+// stays the data model (value, options, change events), so the existing fetch logic is unchanged.
+let csPanel = null;
+function csClose() {
+    if (!csPanel) return;
+    csPanel.trig.classList.remove('cs-open');
+    csPanel.panel.remove();
+    csPanel = null;
+}
+function csSync(sel) {
+    const trig = sel && sel._csTrig;
+    if (!trig) return;
+    const o = sel.options[sel.selectedIndex];
+    trig.textContent = o ? o.textContent : '';
+}
+function csEnhance(sel) {
+    if (!sel) return;
+    if (sel.dataset.csOn) { csSync(sel); return; }   // already enhanced: just resync the trigger
+    sel.dataset.csOn = '1';
+    sel.style.display = 'none';
+    const trig = document.createElement('button');
+    trig.type = 'button';
+    trig.className = 'version-select cs-trigger';
+    sel.parentNode.insertBefore(trig, sel);
+    sel._csTrig = trig;
+    trig.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const wasOpen = csPanel && csPanel.sel === sel;
+        csClose();
+        if (!wasOpen) csOpen(sel, trig);
+    });
+    sel.addEventListener('change', () => csSync(sel));          // sync on any change (ours or code's)
+    new MutationObserver(() => csSync(sel)).observe(sel, { childList: true });  // sync on repopulate
+    csSync(sel);
+}
+function csOpen(sel, trig) {
+    const panel = document.createElement('div');
+    panel.className = 'cs-panel';
+    panel.addEventListener('click', (e) => e.stopPropagation());
+    Array.from(sel.options).forEach((o, i) => {
+        const el = document.createElement('div');
+        el.className = 'cs-opt' + (i === sel.selectedIndex ? ' cs-sel' : '');
+        el.textContent = o.textContent;
+        el.addEventListener('click', () => {
+            if (sel.value !== o.value) {
+                sel.value = o.value;
+                sel.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            csSync(sel);
+            csClose();
+        });
+        panel.appendChild(el);
+    });
+    document.body.appendChild(panel);
+    const r = trig.getBoundingClientRect();
+    panel.style.minWidth = r.width + 'px';
+    const pw = panel.offsetWidth, ph = panel.offsetHeight;
+    let left = r.left;
+    if (left + pw > window.innerWidth - 8) left = window.innerWidth - pw - 8;
+    panel.style.left = Math.max(8, left) + 'px';
+    const below = window.innerHeight - r.bottom;
+    panel.style.top = (below < ph + 8 && r.top > below ? r.top - ph - 4 : r.bottom + 4) + 'px';
+    trig.classList.add('cs-open');
+    csPanel = { sel, trig, panel };
+    const cur = panel.querySelector('.cs-sel');
+    if (cur) cur.scrollIntoView({ block: 'nearest' });
+}
+document.addEventListener('click', csClose);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') csClose(); });
+window.addEventListener('scroll', csClose, true);
+window.addEventListener('resize', csClose);
+
+function populateFetchBuilds(dev, chan) {
+    const sel = document.getElementById('fetch-build');
+    if (!sel || !fetchIndex) return;
+    sel.innerHTML = '';
+    const cm = (((fetchIndex.devices || {})[dev] || {}).channels || {})[chan] || {};
+    let builds = Array.isArray(cm.builds) && cm.builds.length ? cm.builds : null;
+    if (!builds && cm.latest) {
+        // older feed without builds[]: offer the single latest build so the dropdown still works
+        builds = [{ prop: cm.latest, incremental: cm.incremental, security_patch: cm.security_patch, android: cm.android }];
+    }
+    (builds || []).forEach((b, i) => {
+        if (!b || !b.prop) return;
+        const o = document.createElement('option');
+        o.value = b.prop;
+        let label = chan;
+        if (b.incremental) label += ' ' + b.incremental;
+        if (b.security_patch) label += ' · patch ' + b.security_patch;
+        if (b.android) label += ' · Android ' + b.android;
+        o.textContent = (i === 0 ? '★ ' : '') + label;
+        sel.appendChild(o);
+    });
+    csSync(sel);
 }
 
 async function openFetchPopup() {
@@ -1634,6 +1735,8 @@ async function openFetchPopup() {
     populateFetchChannels(preDev);
     const preChan = currentChannelFor(preDev);
     if (preChan) chSel.value = preChan;
+    populateFetchBuilds(preDev, chSel.value);
+    [devSel, chSel, document.getElementById('fetch-build')].forEach((s) => { csEnhance(s); csSync(s); });
     if (st) st.innerHTML = '';
 }
 
@@ -1643,7 +1746,8 @@ async function doFetchApply() {
     const chan = document.getElementById('fetch-channel').value;
     if (!dev || !chan) return;
     const meta = ((fetchIndex.devices[dev] || {}).channels || {})[chan] || {};
-    const rel = meta.latest;
+    const buildSel = document.getElementById('fetch-build');
+    const rel = (buildSel && buildSel.value) || meta.latest;
     if (!rel) { fetchStatus(t('msg_fetch_fail', {"error": 'no path'}), 'error'); return; }
     const btn = document.getElementById('fetch-apply');
     if (btn) btn.classList.add('loading');
@@ -2352,7 +2456,15 @@ function applyEventListeners() {
     document.getElementById('fetch-apply').addEventListener('click', doFetchApply);
     const fRestart = document.getElementById('fetch-restart');
     if (fRestart) fRestart.addEventListener('click', () => { closePopup('fetch-popup'); restartPlayServices(); });
-    document.getElementById('fetch-device').addEventListener('change', (e) => populateFetchChannels(e.target.value));
+    document.getElementById('fetch-device').addEventListener('change', (e) => {
+        const dev = e.target.value;
+        populateFetchChannels(dev);
+        const ch = document.getElementById('fetch-channel');
+        populateFetchBuilds(dev, ch ? ch.value : '');
+    });
+    document.getElementById('fetch-channel').addEventListener('change', (e) => {
+        populateFetchBuilds(document.getElementById('fetch-device').value, e.target.value);
+    });
     document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
 
     document.getElementById('tab-about').addEventListener('click', () => switchTab('about'));

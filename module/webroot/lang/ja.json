@@ -166,6 +166,7 @@
   "ui_fetch_title": "Pixel プロファイルを取得",
   "ui_fetch_device": "デバイス",
   "ui_fetch_channel": "チャンネル",
+  "ui_fetch_build": "ビルド",
   "ui_fetch_btn": "取得",
   "msg_fetch_loading": "デバイス一覧を読み込み中...",
   "msg_fetch_applying": "取得中",

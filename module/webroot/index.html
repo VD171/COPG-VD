@@ -362,7 +362,7 @@
                                 <div class="section-head" data-i18n="ui_scope">Scope</div>
                                 <div class="toggle-group">
                                     <span class="tg-label"><span class="toggle-label" data-i18n="ui_scope">Scope</span><button type="button" class="info-btn-item" data-info="scope" aria-label="Info" data-i18n-title="ui_info_btn">?</button></span>
-                                    <select id="select-scope-mode" class="version-select">
+                                    <select id="select-scope-mode" class="version-select" data-cs>
                                         <option value="global" data-i18n="ui_scope_global">Global</option>
                                         <option value="whitelist" data-i18n="ui_scope_whitelist">Whitelist</option>
                                         <option value="blacklist" data-i18n="ui_scope_blacklist">Blacklist</option>
@@ -383,14 +383,14 @@
                                 </div>
                                 <div class="toggle-group">
                                     <span class="tg-label"><span class="toggle-label" data-i18n="ui_motor_prop_hook">Property hook</span><button type="button" class="info-btn-item" data-info="motor_prop_hook" aria-label="Info">?</button></span>
-                                    <select id="select-prop-method" class="version-select">
+                                    <select id="select-prop-method" class="version-select" data-cs>
                                         <option value="off" data-i18n="ui_prop_method_off">Off</option>
                                         <option value="mmap" data-i18n="ui_prop_method_mmap">Per-process (mmap)</option>
                                     </select>
                                 </div>
                                 <div class="toggle-group">
                                     <span class="tg-label"><span class="toggle-label" data-i18n="ui_motor_drm">DRM / Widevine</span><button type="button" class="info-btn-item" data-info="motor_drm" aria-label="Info">?</button></span>
-                                    <select id="select-drm-level" class="version-select">
+                                    <select id="select-drm-level" class="version-select" data-cs>
                                         <option value="off" data-i18n="ui_prop_method_off">Off</option>
                                         <option value="L1">L1</option>
                                         <option value="L3">L3</option>
@@ -785,11 +785,15 @@
                 <div class="fetch-source">Source: github.com/VictorGabriel7Dev/build.prop</div>
                 <div class="form-group">
                     <label for="fetch-device" data-i18n="ui_fetch_device">Device</label>
-                    <select id="fetch-device" class="version-select"></select>
+                    <select id="fetch-device" class="version-select" data-cs></select>
                 </div>
                 <div class="form-group">
                     <label for="fetch-channel" data-i18n="ui_fetch_channel">Channel</label>
-                    <select id="fetch-channel" class="version-select"></select>
+                    <select id="fetch-channel" class="version-select" data-cs></select>
+                </div>
+                <div class="form-group">
+                    <label for="fetch-build" data-i18n="ui_fetch_build">Build</label>
+                    <select id="fetch-build" class="version-select" data-cs></select>
                 </div>
                 <div class="fetch-status output" id="fetch-status"></div>
                 <div class="button-group">

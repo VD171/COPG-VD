@@ -166,6 +166,7 @@
   "ui_fetch_title": "Obtener perfil de Pixel",
   "ui_fetch_device": "Dispositivo",
   "ui_fetch_channel": "Canal",
+  "ui_fetch_build": "Compilación",
   "ui_fetch_btn": "Obtener",
   "msg_fetch_loading": "Cargando lista de dispositivos...",
   "msg_fetch_applying": "Obteniendo",

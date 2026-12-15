@@ -370,6 +370,28 @@ html[data-theme="dark"] .version-select {
 }
 .version-select option { background: var(--surface); color: var(--ink); }
 
+/* Custom themed dropdown - replaces the native <select>'s OS-rendered (dated) option list. */
+.cs-trigger { width: 58%; max-width: 58%; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-trigger.cs-open { border-color: var(--accent); }
+.cs-panel {
+    position: fixed; z-index: 200;
+    width: max-content; max-width: min(86vw, 420px);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-ctrl);
+    box-shadow: var(--shadow-pop);
+    padding: 4px;
+    overflow-y: auto; max-height: 260px;
+    animation: pop-in .14s cubic-bezier(.2,.9,.3,1);
+}
+.cs-opt {
+    padding: 9px 11px; border-radius: 7px;
+    font-size: 13.5px; color: var(--ink); cursor: pointer;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cs-opt:hover { background: var(--surface-2); }
+.cs-opt.cs-sel { background: var(--accent-weak); color: var(--accent); font-weight: 600; }
+
 .scope-apps-group .small-btn { white-space: nowrap; }
 
 .button-group {

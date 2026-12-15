@@ -166,6 +166,7 @@
   "ui_fetch_title": "Scarica profilo Pixel",
   "ui_fetch_device": "Dispositivo",
   "ui_fetch_channel": "Canale",
+  "ui_fetch_build": "Build",
   "ui_fetch_btn": "Scarica",
   "msg_fetch_loading": "Caricamento elenco dispositivi...",
   "msg_fetch_applying": "Download in corso",

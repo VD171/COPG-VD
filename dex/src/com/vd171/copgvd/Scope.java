@@ -276,6 +276,23 @@ public final class Scope {
         try { f.write(s.getBytes("UTF-8")); } finally { f.close(); }
     }
 
+    // org.json escapes '/' as '\/' (legal JSON, but a plain-text reader or a naive consumer would see
+    // the backslash). JSON treats \/ and / as identical, so undo only that escape, keeping every other
+    // escape (\\ , \" , \n ...) intact, so the written config carries clean slashes.
+    private static String unslash(String json) {
+        StringBuilder b = new StringBuilder(json.length());
+        for (int i = 0; i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (c == '\\' && i + 1 < json.length()) {
+                char n = json.charAt(i + 1);
+                if (n == '/') { b.append('/'); i++; continue; }
+                b.append(c).append(n); i++; continue;
+            }
+            b.append(c);
+        }
+        return b.toString();
+    }
+
     // Fingerprint-config merge via a real JSON parser (org.json), replacing the fragile awk field
     // merge in fingerprint-update.sh. Reads <in>, writes the merged result to <out> (a temp the shell
     // validates + commits). The new fingerprint values arrive as COPG_V_<FIELD> env vars (same contract
@@ -293,7 +310,7 @@ public final class Scope {
             if ("SOURCE".equals(field)) root.put("Strings extracted from", v);
             else block.put(field, v);
         }
-        writeFile(out, root.toString(2));
+        writeFile(out, unslash(root.toString(2)));
     }
 
     // Drop the given version fields from the module block (the version-semaphore path). Same temp-out
@@ -303,7 +320,7 @@ public final class Scope {
         JSONObject block = root.optJSONObject(moduleId);
         if (block == null) throw new IllegalStateException("no module block: " + moduleId);
         for (String f : fields) if (f != null && f.length() > 0) block.remove(f);
-        writeFile(out, root.toString(2));
+        writeFile(out, unslash(root.toString(2)));
     }
 
     private static String esc(String s) {

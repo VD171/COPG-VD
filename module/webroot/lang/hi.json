@@ -166,6 +166,7 @@
   "ui_fetch_title": "Pixel प्रोफ़ाइल प्राप्त करें",
   "ui_fetch_device": "डिवाइस",
   "ui_fetch_channel": "चैनल",
+  "ui_fetch_build": "बिल्ड",
   "ui_fetch_btn": "प्राप्त करें",
   "msg_fetch_loading": "डिवाइस सूची लोड हो रही है...",
   "msg_fetch_applying": "प्राप्त किया जा रहा है",

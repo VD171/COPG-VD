@@ -166,6 +166,7 @@
   "ui_fetch_title": "Hämta Pixel-profil",
   "ui_fetch_device": "Enhet",
   "ui_fetch_channel": "Kanal",
+  "ui_fetch_build": "Build",
   "ui_fetch_btn": "Hämta",
   "msg_fetch_loading": "Läser in enhetslista...",
   "msg_fetch_applying": "Hämtar",

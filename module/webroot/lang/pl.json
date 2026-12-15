@@ -166,6 +166,7 @@
   "ui_fetch_title": "Pobierz profil Pixel",
   "ui_fetch_device": "Urządzenie",
   "ui_fetch_channel": "Kanał",
+  "ui_fetch_build": "Kompilacja",
   "ui_fetch_btn": "Pobierz",
   "msg_fetch_loading": "Ładowanie listy urządzeń...",
   "msg_fetch_applying": "Pobieranie",

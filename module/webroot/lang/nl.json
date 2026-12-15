@@ -166,6 +166,7 @@
   "ui_fetch_title": "Pixel-profiel ophalen",
   "ui_fetch_device": "Apparaat",
   "ui_fetch_channel": "Kanaal",
+  "ui_fetch_build": "Build",
   "ui_fetch_btn": "Ophalen",
   "msg_fetch_loading": "Apparaatlijst laden...",
   "msg_fetch_applying": "Ophalen",

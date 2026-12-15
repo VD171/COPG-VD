@@ -166,6 +166,7 @@
   "ui_fetch_title": "دریافت پروفایل Pixel",
   "ui_fetch_device": "دستگاه",
   "ui_fetch_channel": "کانال",
+  "ui_fetch_build": "ساخت",
   "ui_fetch_btn": "دریافت",
   "msg_fetch_loading": "در حال بارگذاری لیست دستگاه‌ها...",
   "msg_fetch_applying": "در حال دریافت",

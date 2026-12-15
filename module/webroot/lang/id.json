@@ -166,6 +166,7 @@
   "ui_fetch_title": "Ambil profil Pixel",
   "ui_fetch_device": "Perangkat",
   "ui_fetch_channel": "Kanal",
+  "ui_fetch_build": "Build",
   "ui_fetch_btn": "Ambil",
   "msg_fetch_loading": "Memuat daftar perangkat...",
   "msg_fetch_applying": "Mengambil",

@@ -221,6 +221,80 @@ static std::string tokenText(const std::string& text, const jsmntok_t& tok) {
     return text.substr(tok.start, tok.end - tok.start);
 }
 
+// jsmn hands back the RAW token slice, so a JSON string value keeps its escapes
+// (a legal "a\/b" would otherwise reach a prop as a literal backslash). Decode the
+// JSON string escapes before a value is used. Keys stay raw: they are ASCII identifiers.
+static std::string jsonUnescape(const std::string& s) {
+    std::string out;
+    out.reserve(s.size());
+    auto hex4 = [&s](size_t at, unsigned& cp) -> bool {
+        if (at + 4 > s.size()) return false;
+        cp = 0;
+        for (size_t k = 0; k < 4; ++k) {
+            char c = s[at + k];
+            unsigned d;
+            if (c >= '0' && c <= '9') d = (unsigned)(c - '0');
+            else if (c >= 'a' && c <= 'f') d = (unsigned)(c - 'a' + 10);
+            else if (c >= 'A' && c <= 'F') d = (unsigned)(c - 'A' + 10);
+            else return false;
+            cp = (cp << 4) | d;
+        }
+        return true;
+    };
+    auto emitUtf8 = [&out](unsigned cp) {
+        if (cp < 0x80) out += (char)cp;
+        else if (cp < 0x800) {
+            out += (char)(0xC0 | (cp >> 6));
+            out += (char)(0x80 | (cp & 0x3F));
+        } else if (cp < 0x10000) {
+            out += (char)(0xE0 | (cp >> 12));
+            out += (char)(0x80 | ((cp >> 6) & 0x3F));
+            out += (char)(0x80 | (cp & 0x3F));
+        } else {
+            out += (char)(0xF0 | (cp >> 18));
+            out += (char)(0x80 | ((cp >> 12) & 0x3F));
+            out += (char)(0x80 | ((cp >> 6) & 0x3F));
+            out += (char)(0x80 | (cp & 0x3F));
+        }
+    };
+    for (size_t i = 0; i < s.size(); ++i) {
+        if (s[i] != '\\') { out += s[i]; continue; }
+        if (i + 1 >= s.size()) { out += '\\'; break; }
+        char e = s[++i];
+        switch (e) {
+            case '"':  out += '"';  break;
+            case '\\': out += '\\'; break;
+            case '/':  out += '/';  break;
+            case 'b':  out += '\b'; break;
+            case 'f':  out += '\f'; break;
+            case 'n':  out += '\n'; break;
+            case 'r':  out += '\r'; break;
+            case 't':  out += '\t'; break;
+            case 'u': {
+                unsigned cp;
+                if (!hex4(i + 1, cp)) { out += '\\'; out += 'u'; break; }
+                i += 4;
+                if (cp >= 0xD800 && cp <= 0xDBFF) {
+                    unsigned lo;
+                    if (i + 2 < s.size() && s[i + 1] == '\\' && s[i + 2] == 'u' &&
+                        hex4(i + 3, lo) && lo >= 0xDC00 && lo <= 0xDFFF) {
+                        cp = 0x10000u + ((cp - 0xD800u) << 10) + (lo - 0xDC00u);
+                        i += 6;
+                    } else {
+                        cp = 0xFFFDu;
+                    }
+                } else if (cp >= 0xDC00 && cp <= 0xDFFF) {
+                    cp = 0xFFFDu;
+                }
+                emitUtf8(cp);
+                break;
+            }
+            default: out += '\\'; out += e; break;
+        }
+    }
+    return out;
+}
+
 static bool trailingComma(const std::string& text, const jsmntok_t& tok) {
     int p = tok.end - 2;
     while (p > tok.start && std::isspace(static_cast<unsigned char>(text[p]))) p--;
@@ -302,7 +376,7 @@ static bool readConfig(const std::string& path, Config& out, std::set<std::strin
                 const jsmntok_t& k2 = tokens[p];
                 const jsmntok_t& v2 = tokens[p + 1];
                 if (k2.type == JSMN_STRING && (v2.type == JSMN_STRING || v2.type == JSMN_PRIMITIVE)) {
-                    out[tokenText(text, k2)] = tokenText(text, v2);
+                    out[tokenText(text, k2)] = jsonUnescape(tokenText(text, v2));
                 }
                 p = skipToken(tokens, p);
             }
@@ -313,9 +387,9 @@ static bool readConfig(const std::string& path, Config& out, std::set<std::strin
                 p = skipToken(tokens, p);
             }
         } else if (scope && keyName == "scope_mode" && val.type == JSMN_STRING) {
-            scope->mode = tokenText(text, val);
+            scope->mode = jsonUnescape(tokenText(text, val));
         } else if (scope && keyName == "prop_method" && val.type == JSMN_STRING) {
-            scope->prop_method = tokenText(text, val);
+            scope->prop_method = jsonUnescape(tokenText(text, val));
         } else if (scope && keyName == "motor_jni" && val.type == JSMN_PRIMITIVE) {
             scope->motor_jni = tokenText(text, val) != "false";
         } else if (scope && keyName == "motor_prop_hook" && val.type == JSMN_PRIMITIVE) {
@@ -335,7 +409,7 @@ static bool readConfig(const std::string& path, Config& out, std::set<std::strin
                                                                          : scope->playstore;
             int p = i + 2;
             for (int n = 0; n < val.size; n++) {
-                if (tokens[p].type == JSMN_STRING) dst.push_back(tokenText(text, tokens[p]));
+                if (tokens[p].type == JSMN_STRING) dst.push_back(jsonUnescape(tokenText(text, tokens[p])));
                 p = skipToken(tokens, p);
             }
         } else if (scope && keyName == "process_overrides" && val.type == JSMN_OBJECT) {
@@ -350,7 +424,7 @@ static bool readConfig(const std::string& path, Config& out, std::set<std::strin
                         const jsmntok_t& fk = tokens[q];
                         const jsmntok_t& fv = tokens[q + 1];
                         if (fk.type == JSMN_STRING && (fv.type == JSMN_STRING || fv.type == JSMN_PRIMITIVE))
-                            fields[tokenText(text, fk)] = tokenText(text, fv);
+                            fields[tokenText(text, fk)] = jsonUnescape(tokenText(text, fv));
                         q = skipToken(tokens, q);
                     }
                     scope->process_overrides[tokenText(text, procKey)] = fields;

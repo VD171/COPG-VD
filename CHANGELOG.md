@@ -25,6 +25,12 @@
 
 # Changelog
 
+## v6.24-vd
+
+- Fetch Pixel profile now lets you choose a specific build, not only the newest. Pick device, channel and then a build from the recent history (the newest one is marked), and the module fetches exactly that profile. The channel list shows just the channel name (Release, Beta or Canary), with the dates moved into the build list.
+- The selection menus across the WebUI are now themed dropdowns that match the rest of the module, in place of the device's native picker.
+- A device fingerprint stored with escaped slashes is now read and written with clean slashes, so the spoofed fingerprint is always well-formed no matter how the profile was saved.
+
 ## v6.23-vd
 
 - The WebUI now follows a language switch everywhere. The Updates panel and the live progress toast re-render in the language you pick, instead of staying on the one that was active when the panel opened.
