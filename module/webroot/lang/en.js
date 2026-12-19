@@ -196,6 +196,7 @@ window.__I18N_EN = {
   "ui_fetch_title": "Fetch Pixel profile",
   "ui_fetch_device": "Device",
   "ui_fetch_channel": "Channel",
+  "ui_fetch_build": "Build",
   "ui_fetch_btn": "Fetch",
   "msg_fetch_loading": "Loading device list...",
   "msg_fetch_applying": "Fetching",

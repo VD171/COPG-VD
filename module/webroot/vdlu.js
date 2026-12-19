@@ -528,9 +528,9 @@
       + '<div class="vdlu-sec">'
       + '  <div class="vdlu-sec-ttl">' + esc(T('source')) + '</div>'
       + '  <label class="vdlu-fld"><span>source</span><input class="vdlu-inp" data-cfg="source" type="text" inputmode="url" spellcheck="false" placeholder="' + T('srcPlaceholder') + '"></label>'
-      + '  <label class="vdlu-fld"><span>channel</span><select class="vdlu-sel" data-cfg="channel"><option value="stable">stable</option><option value="canary">canary</option></select></label>'
-      + '  <label class="vdlu-fld"><span>profile</span><select class="vdlu-sel" data-cfg="profile"><option value="trusted">trusted</option><option value="hardened">hardened</option></select></label>'
-      + '  <label class="vdlu-fld"><span>' + esc(T('netPolicy')) + '</span><select class="vdlu-sel" data-cfg="net_policy"><option value="any">' + esc(T('netAny')) + '</option><option value="wifi">' + esc(T('netWifi')) + '</option><option value="mobile">' + esc(T('netMobile')) + '</option></select></label>'
+      + '  <label class="vdlu-fld"><span>channel</span><select class="vdlu-sel" data-cs data-cfg="channel"><option value="stable">stable</option><option value="canary">canary</option></select></label>'
+      + '  <label class="vdlu-fld"><span>profile</span><select class="vdlu-sel" data-cs data-cfg="profile"><option value="hardened">hardened</option></select></label>'
+      + '  <label class="vdlu-fld"><span>' + esc(T('netPolicy')) + '</span><select class="vdlu-sel" data-cs data-cfg="net_policy"><option value="any">' + esc(T('netAny')) + '</option><option value="wifi">' + esc(T('netWifi')) + '</option><option value="mobile">' + esc(T('netMobile')) + '</option></select></label>'
       + '  <button class="vdlu-btn" type="button" data-a="save" hidden>' + esc(T('saveSource')) + '</button>'
       + '  <div class="vdlu-hint" data-a="saved" hidden>' + esc(T('savedDot')) + '</div>'
       + '</div>';
@@ -569,6 +569,21 @@
   function fillPanelFromConfig(cfg) {
     if (!panelEl) return;
     var m = (cfg || cfgCache || { map: {} }).map;
+    // profile: the UI offers `hardened` only. `trusted` (signature best-effort, for private file:///SSH
+    // feeds) is NOT user-selectable - one click would downgrade a public root module to accept unsigned,
+    // MITM-able manifests (RCE). If the shipped config IS already trusted (a private feed), surface the
+    // value so the panel reflects reality and a save never silently flips it to hardened.
+    var profSel = panelEl.querySelector('select[data-cfg=profile]');
+    if (profSel) {
+      var hasOpt = [].some.call(profSel.options, function (o) { return o.value === 'trusted'; });
+      var isTrusted = String(m.profile == null ? '' : m.profile).trim() === 'trusted';
+      if (isTrusted && !hasOpt) {
+        var o = document.createElement('option'); o.value = 'trusted'; o.textContent = 'trusted';
+        profSel.insertBefore(o, profSel.firstChild);
+      } else if (!isTrusted && hasOpt) {
+        [].forEach.call(profSel.querySelectorAll('option[value=trusted]'), function (x) { x.parentNode.removeChild(x); });
+      }
+    }
     [].forEach.call(panelEl.querySelectorAll('.vdlu-sw[data-cfg]'), function (sw) {
       var on = truthy(m[sw.getAttribute('data-cfg')]);
       sw.classList.toggle('on', on); sw.classList.toggle('off', !on);
@@ -576,6 +591,10 @@
     [].forEach.call(panelEl.querySelectorAll('.vdlu-fld [data-cfg]'), function (f) {
       var v = m[f.getAttribute('data-cfg')]; if (v != null) f.value = v;
     });
+    // cs-dropdown ($SHARED): enhance the <select>s after values are set; guarded for a build without the shared file yet
+    if (typeof csEnhance === 'function') {
+      [].forEach.call(panelEl.querySelectorAll('select.vdlu-sel'), function (s) { csEnhance(s, 'vdlu-sel'); });
+    }
   }
   function truthy(v) { v = String(v == null ? '' : v).trim().toLowerCase(); return v === '1' || v === 'true' || v === 'on' || v === 'yes'; }
 

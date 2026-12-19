@@ -2,6 +2,6 @@
     "title": "COPG-VD",
     "icon": "icon.png",
     "backHandler": true,
-    "contentSecurityPolicy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'",
+    "contentSecurityPolicy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://vd171.github.io; form-action 'none'; base-uri 'none'",
     "windowResize": true
 }

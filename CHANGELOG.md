@@ -25,6 +25,15 @@
 
 # Changelog
 
+## v6.25-vd
+
+- Fix the English label of the build selector, which showed the raw key instead of "Build".
+- Fix inconsistent German umlauts across the translations.
+- An unrecognized or "auto" language setting now auto-detects the device language instead of falling back to English.
+- The updater config selects (channel, profile, network) now use the same themed dropdown as the rest of the app.
+- The updater no longer offers the non-hardened signature profile, so manifest verification can no longer be weakened by a tap.
+- Internal consistency fixes to the version-spoofing logic.
+
 ## v6.24.1-vd
 
 - Fix the Fetch Pixel profile selectors: the device and build dropdowns could close themselves the moment the list scrolled, so a long list such as the device picker would not stay open. They now open and scroll normally.

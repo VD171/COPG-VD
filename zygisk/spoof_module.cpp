@@ -643,8 +643,10 @@ private:
                         if (rom.sdk == 0) return false;
                         long long v;
                         const size_t dot = value.find('.');
-                        return parseInt(dot == std::string::npos ? value : value.substr(0, dot), v)
-                               && v <= rom.sdk;
+                        if (!parseInt(dot == std::string::npos ? value : value.substr(0, dot), v)) return false;
+                        // SDK_INT caps at <= real; SDK_FULL's major must EQUAL real (a below-real full
+                        // version is an incoherence tell). Kept in step with service.sh version_allowed.
+                        return (f == "SDK_INT") ? (v <= rom.sdk) : (v == rom.sdk);
                     }
                     if (policy == VersionPolicy::Force) return true;
                     if (f == "ANDROID_VERSION") return !rom.release.empty() && value == rom.release;

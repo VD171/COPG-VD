@@ -23,26 +23,7 @@
  *  E-mail         : vd.priv8@pm.me
  * ======================================================================
  */
-// ======================================================================
-//  webui/i18n.js :: canonical WebUI i18n engine (SSOT).
-//
-//  Vendored into each module's webroot. The logic is byte-identical across
-//  modules; the module's own banner header replaces this one on vendor, and
-//  webui-parity.sh compares banner-stripped. No per-module content lives here:
-//  the localStorage namespace is window.__WEBUI_NS (set by the module's boot
-//  script before this file loads), and the English fallback is window.__I18N_EN
-//  (lang/en.js, loaded first).
-//
-//  Features: ${var} named interpolation, data-i18n / data-i18n-ph / data-i18n-title,
-//  RTL direction (ar/fa), flash-free paint from localStorage cache (primeFromCache)
-//  before the async refetch, language detect+persist (legacy in->id, iw->he).
-//
-//  SPDX-License-Identifier: Apache-2.0
-//  Licensed under the Apache License, Version 2.0; a copy is at
-//  http://www.apache.org/licenses/LICENSE-2.0
-//
-//  Identity-neutral: this shared engine carries no account name.
-// ======================================================================
+
 (function (w) {
   "use strict";
   var NS = w.__WEBUI_NS || "webui";
@@ -89,6 +70,10 @@
   }
 
   function set(code) {
+    // "auto" (a common config sentinel) or any unrecognized code means DETECT, never a silent English
+    // fallback that strands the translations (a module passing init("auto") rendered English on every
+    // non-English device). A real available code - including an explicit "en" - is honored as a choice.
+    if (code !== "en" && AVAILABLE.indexOf(code) < 0) code = detect();
     if (code === "en" || AVAILABLE.indexOf(code) < 0) {
       strings = Object.assign({}, EN); setDir("en"); lsSet(NS + "_i18n_last", "en"); apply();
       return Promise.resolve();

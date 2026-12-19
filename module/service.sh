@@ -62,8 +62,10 @@ rom_prop() {
 
 spoof_version_policy() {
     [ -e "$FORCE_MARKER" ] && { echo force; return; }
+    # the .force MARKER above is the only Force path; an out-of-band spoof_version:"force" in the
+    # JSON is treated as never (no spoof), in step with readVersionPolicy() in spoof_module.cpp.
     case "$(cfg_setting spoof_version)" in
-        rom|force) echo rom ;; *) echo never ;;
+        rom) echo rom ;; *) echo never ;;
     esac
 }
 
