@@ -212,7 +212,7 @@ COPG-VD поставляется с движком **[VDLiveUpdate](https://gith
 
 - **[VDBackup](https://github.com/VD171/VD-Backup)**: полное резервное копирование и восстановление приложений и данных с root, полностью управляемое из WebUI.
 - **[VDdropbear](https://github.com/VD171/VD-dropbear)**: автономный SSH-демон с root (Dropbear).
-- **[VDGoogle](https://github.com/VD171/VD-Google)**: ваши сервисы Google (RCS, Wallet, аттестации Play Integrity), считываются на устройстве без интернета.
+- **[VDGoogle](https://github.com/VD171/VD-Google)**: ваши сервисы Google (RCS, Wallet, аттестации Play Integrity), считываются на устройстве через root.
 - **[VDInstaller](https://github.com/VD171/VD-Installer)**: беспроблемный установщик с root для одиночных, пакетных и разделённых APK в обход магазина, с переключателем проверки Play Protect и подменой источника установки.
 - **[VDInfos](https://github.com/VD171/VD-Infos)**: отладчик методов устройства, который читает каждый элемент всеми методами, способными его прочитать, и сравнивает их рядом.
 - **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate)**: инкрементный движок самообновления без прошивки, встроенный в модули KernelSU, APatch и Magisk.
