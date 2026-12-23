@@ -25,6 +25,10 @@
 
 # Changelog
 
+## v6.26.1-vd
+
+- Packaging: the signed update baseline now matches the shipped build, so a fresh install no longer performs a one-time redundant self-update.
+
 ## v6.26-vd
 
 - The Settings scale control now shows a live percentage as you drag the slider.
