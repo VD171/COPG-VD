@@ -370,7 +370,7 @@ html[data-theme="dark"] .version-select {
 }
 .version-select option { background: var(--surface); color: var(--ink); }
 
-/* cs-dropdown trigger width: module layout override (component styles vendored in cs-dropdown.css). */
+/* cs-dropdown trigger width (module layout; component in cs-dropdown.css). */
 .cs-trigger { width: 58%; max-width: 58%; }
 
 .scope-apps-group .small-btn { white-space: nowrap; }

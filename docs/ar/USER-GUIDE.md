@@ -43,7 +43,7 @@
    GooglePhotosUnlimited.
 
 افتح الـ WebUI من مدير الـ root لديك للتحكم في الوحدة. يفتحها مستخدمو Magisk عبر
-[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) أو [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) أو [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases). كما يمكن
+[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) أو [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) أو [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases). كما يمكن
 تحرير كل شيء مباشرة في `/data/adb/COPG-VD/COPG-VD.json`.
 
 ## من يرى الانتحال (النطاق)
@@ -169,7 +169,7 @@ Android version**‏ (`COPG-VD-Settings.spoof_version`) ما إذا كانت س�
 - **يدخل الهاتف في softloop بعد تفعيل انتحال الإصدار (في الإصدارات قبل v6.19).** هذا هو فخّ إصدار Android
   أعلاه: أعد ضبط `spoof_version` إلى `never`، أو حدّث إلى v6.19+ التي تحدّ الـ SDK عند قيمة الـ framework
   الحقيقي تحت كل سياسة (بما في ذلك Force) بحيث لا يمكن أن يحدث هذا.
-- **لا يفتح الـ WebUI على Magisk.** استخدم [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) أو [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) أو [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases).
+- **لا يفتح الـ WebUI على Magisk.** استخدم [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) أو [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) أو [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases).
 
 <!-- doc-footer -->
 

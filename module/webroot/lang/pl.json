@@ -1,5 +1,6 @@
 {
-  "set_scale": "Skala interfejsu",
+  "ui_scale": "Skala interfejsu",
+  "ui_scale_hint": "Przeciągnij, aby przeskalować cały interfejs. 100% to rozmiar domyślny.",
   "ui_001": "O module",
   "ui_002": "Dodaj nowy profil urządzenia",
   "ui_003": "Analizuj",

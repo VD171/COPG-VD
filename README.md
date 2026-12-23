@@ -122,34 +122,33 @@ A `"global_fields": [ ... ]` list applies the named Build fields device-wide eve
 `/data/adb/COPG-VD/COPG-VD.json`
 ```json
 {
-  "Instructions": "Use strings on double-quotes only.",
-  "Instructions": "All fields are OPTIONAL. If some field is not provided, it will be skipped.",
-  "Strings extracted from": "https://dl.google.com/developers/android/CANARY/images/factory/tegu_beta-zp11.261016.008-factory-28d56d15.zip",
+  "Instructions": "All fields are OPTIONAL and skipped if not provided. Use strings in double quotes only.",
+  "Strings extracted from": "https://dl.google.com/developers/android/CANARY/images/factory/tegu_beta-zp11.261120.006-factory-fecd7c6d.zip",
   "scope_mode": "playstore",
   "motor_drm": false,
   "drm_targets": [],
   "global_fields": ["SECURITY_PATCH"],
-  "process_overrides": [],
+  "process_overrides": {},
   "COPG-VD": {
     "BRAND": "google",
     "DEVICE": "tegu",
     "MANUFACTURER": "Google",
     "MODEL": "Pixel 9a",
-    "FINGERPRINT": "google/tegu_beta/tegu:CANARY/ZP11.261016.008/16754936:user/release-keys",
+    "FINGERPRINT": "google/tegu_beta/tegu:CANARY/ZP11.261120.006/17159518:user/release-keys",
     "PRODUCT": "tegu_beta",
     "BOOTLOADER": "unknown",
     "BOARD": "tegu",
     "HARDWARE": "tegu",
-    "DISPLAY": "ZP11.261016.008",
-    "ID": "ZP11.261016.008",
-    "HOST": "e4df75f83a59",
-    "INCREMENTAL": "16754936",
-    "TIMESTAMP": "1793211232",
-    "PREVIEW_SDK": "20261104",
+    "DISPLAY": "ZP11.261120.006",
+    "ID": "ZP11.261120.006",
+    "HOST": "c0cd3b326a6e",
+    "INCREMENTAL": "17159518",
+    "TIMESTAMP": "1796765702",
+    "PREVIEW_SDK": "20261209",
     "USER": "android-build",
-    "SDK_FINGERPRINT": "ee82a872870173d77e68050e21a2bcbf",
-    "UUID": "FjWvtSORkI0sEwekaPz2s30gqV5vWP_EZHFtBiXzboc",
-    "SECURITY_PATCH": "2026-11-05",
+    "SDK_FINGERPRINT": "1f10a21c9358f4c23597cb994cf38e91",
+    "UUID": "IHlS4O_rTD7P4bghTnYk2tP3g5UhG0hIbcn711vmdMg",
+    "SECURITY_PATCH": "2026-12-05",
     "FIRST_API_LEVEL": "35",
     "DRM_SECURITY_LEVEL": "L1"
   }
@@ -185,7 +184,7 @@ The block above and `module/COPG-VD.json.example` are refreshed daily by the [Up
 
 ### WebUI
 The WebUI is optional (everything can be edited in the JSON config directly) but it is the easy way to drive the module. It has five tabs: **About**, **Device** (every field, set per state, grouped by category), **Spoofing** (scope and engines), **System** (the resetprop groups) and **Tools** (Analyze, Check Update, Update Now, Backup/Restore and the boot auto-update). Everything it needs ships inside the module, only its update features reach the internet when you use them.  
-If you are a Magisk user, use KsuWebUI by KOW (https://github.com/KOWX712/KsuWebUIStandalone/releases). You can also use WebUI-X Portable by MMRL (https://github.com/MMRLApp/WebUI-X-Portable/releases) or STingerLab-SN (https://github.com/dnascorpionofficial/STingerLab-Store/releases).  
+If you are a Magisk user, use KsuWebUI by KOW (https://github.com/KOWX712/KsuWebUIStandalone/releases). You can also use WebUI-X Portable by MMRL (https://github.com/MMRLApp/WebUI-X-Portable/releases) or STingerLab-SN (https://github.com/dnascorpionofficial/STingerLab-SN/releases).  
 
 ### Settings in the config
 `COPG-VD.json` carries its settings next to the profile, so your choices travel with a backup and can be edited by hand: `scope_mode`, the engine switches, the resetprop groups, `global_fields`, and a `COPG-VD-Settings` object (`resetprop`, `autoupdate`, `spoof_version`). Everything lives in this one file: the boot scripts and the WebUI read the settings straight from it, so your choices survive a module update. `"spoof_version": "force"` is refused from the file and downgraded: restoring an old backup must not re-arm it behind your back.  

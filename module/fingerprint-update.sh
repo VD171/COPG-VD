@@ -834,7 +834,14 @@ index_field() {
                 else if (c == "}") { if (--depth == 0) break }
             }
             ci = index(obj, chan); if (!ci) exit 1
-            t = substr(obj, ci + length(chan)); ce = index(t, "}"); t = substr(t, 1, ce)
+            # brace-balanced channel object: index(t,"}") would stop at the first "}" inside builds[0],
+            # so a field serialized after builds[] would be invisible. Walk to the matching brace.
+            u = substr(obj, ci + length(chan)); cd = 0; t = ""
+            for (j = 1; j <= length(u); j++) {
+                c = substr(u, j, 1); t = t c
+                if (c == "{") cd++
+                else if (c == "}") { if (--cd == 0) break }
+            }
             fi = index(t, fld); if (!fi) exit 1
             v = substr(t, fi + length(fld)); sub(/^[ \t]*/, "", v)
             if (substr(v, 1, 1) == "\"") { v = substr(v, 2); q = index(v, "\""); print substr(v, 1, q - 1) }
@@ -850,7 +857,15 @@ fetched_device_update() {
     _dev=$(json_get "$REFERENCE" DEVICE); [ -n "$_dev" ] || return 2
     case "$_dev" in *[!A-Za-z0-9_-]*) return 2 ;; esac
     _src=$(json_get "$REFERENCE" "Strings extracted from")
-    case "$_src" in *_beta_*|*beta/*) _chan=beta ;; *) _chan=release ;; esac
+    _bid=$(json_get "$REFERENCE" ID)
+    # Channel from the build identity: canary (URL has /CANARY/, or the build id starts with ZP) takes
+    # precedence over beta (URL has cinnamonbun, or the build id starts with DP); otherwise release. The
+    # device product-name "beta" variant (e.g. tegu_beta) is NOT a channel, so it is never the signal.
+    _chan=release
+    case "$_bid" in [Dd][Pp]*) _chan=beta ;; esac
+    case "$_src" in *cinnamonbun*) _chan=beta ;; esac
+    case "$_bid" in [Zz][Pp]*) _chan=canary ;; esac
+    case "$_src" in */CANARY/*|*/canary/*) _chan=canary ;; esac
     DOWNLOADER="${DOWNLOADER:-$(find_downloader)}"; [ -n "$DOWNLOADER" ] || return 3
     _idx="$TMP_FILE.idx"
     download_to "$FETCH_BASE_URL/index.json" "$_idx" || { rm -f "$_idx"; return 3; }

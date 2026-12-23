@@ -43,13 +43,13 @@ jobs:
 
       - name: Validate JSON
         run: |
-          for f in module/update.json module/webroot/config.json module/webroot/lang/*.json; do
+          for f in module/update.json module/webroot/config.json module/webroot/lang/*.json module/COPG-VD.json.example; do
             python3 -c "import json,sys; json.load(open('$f'))" && echo "ok $f"
           done
 
       - name: JS syntax check
         run: |
-          for f in module/webroot/scripts.js module/webroot/i18n.js module/webroot/lang/en.js; do
+          for f in module/webroot/*.js module/webroot/lang/en.js; do
             node --check "$f" && echo "ok $f"
           done
 

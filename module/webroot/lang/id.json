@@ -1,5 +1,6 @@
 {
-  "set_scale": "Skala antarmuka",
+  "ui_scale": "Skala antarmuka",
+  "ui_scale_hint": "Seret untuk menskalakan seluruh antarmuka. 100% adalah ukuran default.",
   "ui_001": "Tentang",
   "ui_002": "Tambah Profil Perangkat Baru",
   "ui_003": "Analisis",

@@ -43,7 +43,7 @@ voor hoe het van binnen werkt, zie [ARCHITECTURE.md](ARCHITECTURE.md).
    GooglePhotosUnlimited niet nodig.
 
 Open de WebUI vanuit je root-manager om de module aan te sturen. Magisk-gebruikers openen die met
-[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) of [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) of [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases). Alles
+[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) of [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) of [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases). Alles
 kan ook rechtstreeks worden bewerkt in `/data/adb/COPG-VD/COPG-VD.json`.
 
 ## Wie de spoof ziet (scope)
@@ -169,7 +169,7 @@ Alles wat het nodig heeft wordt in de module meegeleverd. Alleen de update-funct
 - **De telefoon softloopt na het inschakelen van versie-spoofing (op versies vóór v6.19).** Dat is de
   Android-versie-valkuil hierboven: zet `spoof_version` terug op `never`, of werk bij naar v6.19+, dat de
   SDK aftopt op de waarde van het echte framework onder elk beleid (Force inbegrepen) zodat dit niet kan.
-- **De WebUI wil niet openen op Magisk.** Gebruik [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) of [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) of [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases).
+- **De WebUI wil niet openen op Magisk.** Gebruik [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) of [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) of [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases).
 
 <!-- doc-footer -->
 

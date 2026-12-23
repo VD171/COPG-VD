@@ -122,34 +122,33 @@ KernelSU, APatch 또는 Magisk에서 zip을 플래시하고 재부팅하세요. 
 `/data/adb/COPG-VD/COPG-VD.json`
 ```json
 {
-  "Instructions": "Use strings on double-quotes only.",
-  "Instructions": "All fields are OPTIONAL. If some field is not provided, it will be skipped.",
-  "Strings extracted from": "https://dl.google.com/developers/android/CANARY/images/factory/tegu_beta-zp11.261016.008-factory-28d56d15.zip",
+  "Instructions": "All fields are OPTIONAL and skipped if not provided. Use strings in double quotes only.",
+  "Strings extracted from": "https://dl.google.com/developers/android/CANARY/images/factory/tegu_beta-zp11.261120.006-factory-fecd7c6d.zip",
   "scope_mode": "playstore",
   "motor_drm": false,
   "drm_targets": [],
   "global_fields": ["SECURITY_PATCH"],
-  "process_overrides": [],
+  "process_overrides": {},
   "COPG-VD": {
     "BRAND": "google",
     "DEVICE": "tegu",
     "MANUFACTURER": "Google",
     "MODEL": "Pixel 9a",
-    "FINGERPRINT": "google/tegu_beta/tegu:CANARY/ZP11.261016.008/16754936:user/release-keys",
+    "FINGERPRINT": "google/tegu_beta/tegu:CANARY/ZP11.261120.006/17159518:user/release-keys",
     "PRODUCT": "tegu_beta",
     "BOOTLOADER": "unknown",
     "BOARD": "tegu",
     "HARDWARE": "tegu",
-    "DISPLAY": "ZP11.261016.008",
-    "ID": "ZP11.261016.008",
-    "HOST": "e4df75f83a59",
-    "INCREMENTAL": "16754936",
-    "TIMESTAMP": "1793211232",
-    "PREVIEW_SDK": "20261104",
+    "DISPLAY": "ZP11.261120.006",
+    "ID": "ZP11.261120.006",
+    "HOST": "c0cd3b326a6e",
+    "INCREMENTAL": "17159518",
+    "TIMESTAMP": "1796765702",
+    "PREVIEW_SDK": "20261209",
     "USER": "android-build",
-    "SDK_FINGERPRINT": "ee82a872870173d77e68050e21a2bcbf",
-    "UUID": "FjWvtSORkI0sEwekaPz2s30gqV5vWP_EZHFtBiXzboc",
-    "SECURITY_PATCH": "2026-11-05",
+    "SDK_FINGERPRINT": "1f10a21c9358f4c23597cb994cf38e91",
+    "UUID": "IHlS4O_rTD7P4bghTnYk2tP3g5UhG0hIbcn711vmdMg",
+    "SECURITY_PATCH": "2026-12-05",
     "FIRST_API_LEVEL": "35",
     "DRM_SECURITY_LEVEL": "L1"
   }
@@ -185,7 +184,7 @@ WebUI의 **Analyze**(또는 `fingerprint-update.sh analyze`)는 현재 상태의
 
 ### WebUI
 WebUI는 선택 사항입니다 (모든 것은 JSON 설정에서 직접 편집할 수 있습니다) 하지만 모듈을 다루는 쉬운 방법입니다. 다섯 개의 탭이 있습니다: **About**, **Device**(모든 필드를 상태별로 설정하고 카테고리별로 그룹화), **Spoofing**(범위와 엔진), **System**(resetprop 그룹), 그리고 **Tools**(Analyze, Check Update, Update Now, Backup/Restore, 그리고 부팅 시 자동 업데이트). 필요한 모든 것이 모듈 안에 포함되어 있으며, 업데이트 기능만 사용할 때 인터넷에 접속합니다.  
-Magisk 사용자라면 KOW의 KsuWebUI를 사용하세요(https://github.com/KOWX712/KsuWebUIStandalone/releases). MMRL의 WebUI-X Portable을 사용할 수도 있습니다(https://github.com/MMRLApp/WebUI-X-Portable/releases) 또는 STingerLab-SN (https://github.com/dnascorpionofficial/STingerLab-Store/releases).  
+Magisk 사용자라면 KOW의 KsuWebUI를 사용하세요(https://github.com/KOWX712/KsuWebUIStandalone/releases). MMRL의 WebUI-X Portable을 사용할 수도 있습니다(https://github.com/MMRLApp/WebUI-X-Portable/releases) 또는 STingerLab-SN (https://github.com/dnascorpionofficial/STingerLab-SN/releases).  
 
 ### 설정 안의 설정
 `COPG-VD.json`은 설정을 프로필 옆에 담으므로, 사용자의 선택이 백업과 함께 이동하고 손으로 편집할 수 있습니다: `scope_mode`, 엔진 스위치, resetprop 그룹, `global_fields`, 그리고 `COPG-VD-Settings` 객체(`resetprop`, `autoupdate`, `spoof_version`). 모든 것은 이 하나의 파일에 담겨 있습니다: 부팅 스크립트와 WebUI는 설정을 거기에서 바로 읽으므로, 사용자의 선택은 모듈 업데이트 후에도 유지됩니다. `"spoof_version": "force"`는 파일에서 읽을 때 거부되고 강등됩니다: 오래된 백업을 복원하는 것이 몰래 그것을 다시 작동시켜서는 안 됩니다.  

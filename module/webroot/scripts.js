@@ -138,9 +138,10 @@ function escapeHtml(value) {
     ));
 }
 
+let execCbSeq = 0;
 async function execCommand(command) {
     return new Promise((resolve, reject) => {
-        const callbackName = `exec_callback_${Date.now()}`;
+        const callbackName = `exec_callback_${Date.now()}_${execCbSeq++}`;
         window[callbackName] = (errno, stdout, stderr) => {
             delete window[callbackName];
             if (errno === 0) {
@@ -1474,7 +1475,7 @@ function loadScopeSettings() {
     try {
         const mode = currentConfig['scope_mode'] || 'playstore';
         const sel = document.getElementById('select-scope-mode');
-        if (sel) sel.value = ['global', 'whitelist', 'blacklist', 'playstore'].includes(mode) ? mode : 'global';
+        if (sel) sel.value = ['global', 'whitelist', 'blacklist', 'playstore'].includes(mode) ? mode : 'playstore';
         const appsGrp = document.getElementById('scope-apps-group');
         if (appsGrp) appsGrp.style.display = scopeNeedsApps(mode) ? '' : 'none';
         const jni = document.getElementById('toggle-motor-jni');
@@ -1597,7 +1598,7 @@ function populateFetchChannels(dev) {
     csSync(sel);
 }
 
-// cs-dropdown (csEnhance/csSync/csOpen/csClose): shared cs-dropdown.js, loaded before this file.
+// cs-dropdown is in the shared cs-dropdown.js (loaded before this file).
 
 function populateFetchBuilds(dev, chan) {
     const sel = document.getElementById('fetch-build');
@@ -2213,7 +2214,7 @@ async function setupVdlu() {
     VDLU.init(opts);
     VDLU.onWebUIOpen();
 }
-// WebUI #4: re-apply the VDLU widget i18n when the shell switches language (no re-init)
+// re-apply the VDLU widget i18n when the shell switches language (no re-init)
 document.addEventListener('webui:i18n-applied', async function () {
     if (typeof VDLU === 'undefined' || typeof VDLU.applyI18n !== 'function') return;
     const dict = await loadVdluI18n(window.I18N && window.I18N.detect());
@@ -2295,14 +2296,6 @@ function applyEventListeners() {
     if (drmAppsBtn) drmAppsBtn.addEventListener('click', openDrmApps);
     const deviceSaveBtn = document.getElementById('device-save-btn');
     if (deviceSaveBtn) deviceSaveBtn.addEventListener('click', saveDeviceInline);
-    const scaleRange = document.getElementById('scaleRange');
-    if (scaleRange && window.Shell) {
-        const scaleVal = document.getElementById('scaleVal');
-        const syncScale = (s) => { if (scaleVal) scaleVal.textContent = Math.round(s * 100) + '%'; };
-        scaleRange.value = String(window.Shell.getScale());
-        syncScale(window.Shell.getScale());
-        scaleRange.addEventListener('input', () => syncScale(window.Shell.applyScale(scaleRange.value)));
-    }
     document.getElementById('toggle-resetprop').addEventListener('click', async (e) => {
         const isChecked = e.target.checked;
         try {

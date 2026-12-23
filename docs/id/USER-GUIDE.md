@@ -44,7 +44,7 @@ di dalam, lihat [ARCHITECTURE.md](ARCHITECTURE.md).
    PlayIntegrityFix atau GooglePhotosUnlimited.
 
 Buka WebUI dari root manager Anda untuk mengendalikan modul. Pengguna Magisk membukanya dengan
-[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) atau [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) atau [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases). Semuanya juga
+[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) atau [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) atau [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases). Semuanya juga
 dapat diedit langsung di `/data/adb/COPG-VD/COPG-VD.json`.
 
 ## Siapa yang melihat spoof (scope)
@@ -173,7 +173,7 @@ Semua yang dibutuhkannya disertakan di dalam modul. Hanya fitur pembaruannya yan
   Google Play services agar ia melakukan atestasi ulang.
 - **Ponsel softloop setelah mengaktifkan version spoofing (pada versi sebelum v6.19).** Itu adalah jebakan versi Android
   di atas: setel `spoof_version` kembali ke `never`, atau perbarui ke v6.19+, yang membatasi SDK pada nilai framework sebenarnya di bawah setiap kebijakan (termasuk Force) sehingga ini tidak dapat terjadi.
-- **WebUI tidak mau terbuka di Magisk.** Gunakan [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) atau [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) atau [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases).
+- **WebUI tidak mau terbuka di Magisk.** Gunakan [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) atau [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) atau [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases).
 
 <!-- doc-footer -->
 

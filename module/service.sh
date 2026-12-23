@@ -62,8 +62,7 @@ rom_prop() {
 
 spoof_version_policy() {
     [ -e "$FORCE_MARKER" ] && { echo force; return; }
-    # the .force MARKER above is the only Force path; an out-of-band spoof_version:"force" in the
-    # JSON is treated as never (no spoof), in step with readVersionPolicy() in spoof_module.cpp.
+    # the .force marker is the only Force path; spoof_version:"force" in the JSON maps to never.
     case "$(cfg_setting spoof_version)" in
         rom) echo rom ;; *) echo never ;;
     esac
@@ -71,9 +70,8 @@ spoof_version_policy() {
 
 version_allowed() {
     [ "$POLICY_VERSION" = never ] && return 1
-    # The numeric SDK is never raised above the real framework SDK, even under Force
-    # (claiming a higher SDK only softloops the device); Force still forces the other
-    # version fields below. Keep this in step with the JNI `allowed` lambda in spoof_module.cpp.
+    # The numeric SDK is never raised above the real framework SDK, even under Force;
+    # Force still forces the other version fields below.
     case "$1" in
         SDK_INT)
             rom=$(rom_prop ro.build.version.sdk)

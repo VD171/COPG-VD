@@ -290,22 +290,32 @@ def collect_props(factory_url):
     props.update(parse_props(inner.scan_props("system.img", patch), patch))
     return props
 
+class _Obj(list):
+    """JSON object kept as ordered (key, value) pairs: preserves order and duplicate
+    keys, and stays distinct from an array so an empty object renders {} not []."""
+
 def read_json(path):
     """(header pairs, COPG-VD pairs) preserving order and duplicate keys."""
     if not os.path.exists(path):
         return list(DEFAULT_HEADER), [(k, DEFAULT_STATIC.get(k, "")) for k in DEFAULT_ORDER]
     raw = open(path, encoding="utf-8").read()
-    decoder = json.JSONDecoder(object_pairs_hook=lambda pairs: pairs)
+    decoder = json.JSONDecoder(object_pairs_hook=_Obj)
     top = decoder.decode(raw)
-    body = next((v for k, v in top if k == "COPG-VD"), [])
+    body = next((v for k, v in top if k == "COPG-VD"), _Obj())
     header = [(k, v) for k, v in top if k != "COPG-VD"]
     return header, list(body)
 
+def _json_value(v):
+    """Render a value, keeping an _Obj as a JSON object (not a pairs array)."""
+    if isinstance(v, _Obj):
+        return "{" + ", ".join(f"{json.dumps(k)}: {_json_value(x)}" for k, x in v) + "}"
+    return json.dumps(v, ensure_ascii=False)
+
 def render_json(header, body):
     lines = ["{"]
-    lines += [f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}," for k, v in header]
+    lines += [f"  {json.dumps(k)}: {_json_value(v)}," for k, v in header]
     lines.append('  "COPG-VD": {')
-    lines += [f"    {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)},"
+    lines += [f"    {json.dumps(k)}: {_json_value(v)},"
               for k, v in body]
     lines[-1] = lines[-1].rstrip(",")
     lines += ["  }", "}", ""]

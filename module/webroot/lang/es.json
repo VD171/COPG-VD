@@ -1,5 +1,6 @@
 {
-  "set_scale": "Escala de la interfaz",
+  "ui_scale": "Escala de la interfaz",
+  "ui_scale_hint": "Arrastra para escalar toda la interfaz. 100 % es el tamaño predeterminado.",
   "ui_001": "Acerca de",
   "ui_002": "Anadir nuevo perfil de dispositivo",
   "ui_003": "Analizar",

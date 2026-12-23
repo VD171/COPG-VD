@@ -24,7 +24,8 @@
  * ======================================================================
  */
 
-.cs-trigger { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.version-select { padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-ctrl); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.cs-trigger { text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cs-trigger.cs-open { border-color: var(--accent); }
 .cs-panel {
     position: fixed; z-index: 200;
@@ -43,4 +44,8 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .cs-opt:hover { background: var(--surface-2); }
+.cs-opt.cs-active { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--accent); }  /* keyboard focus (aria-activedescendant) */
 .cs-opt.cs-sel { background: var(--accent-weak); color: var(--accent); font-weight: 600; }
+
+/* panel entrance (consumed by .cs-panel above); self-contained so a bare module does not need to define it */
+@keyframes pop-in { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }

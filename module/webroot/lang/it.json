@@ -1,5 +1,6 @@
 {
-  "set_scale": "Scala dell'interfaccia",
+  "ui_scale": "Scala dell'interfaccia",
+  "ui_scale_hint": "Trascina per ridimensionare l'intera interfaccia. 100% è la dimensione predefinita.",
   "ui_001": "Informazioni",
   "ui_002": "Aggiungi nuovo profilo dispositivo",
   "ui_003": "Analizza",

@@ -122,34 +122,33 @@ COPG-VD สามารถสคริปต์แบบ headless ได้: ท
 `/data/adb/COPG-VD/COPG-VD.json`
 ```json
 {
-  "Instructions": "Use strings on double-quotes only.",
-  "Instructions": "All fields are OPTIONAL. If some field is not provided, it will be skipped.",
-  "Strings extracted from": "https://dl.google.com/developers/android/CANARY/images/factory/tegu_beta-zp11.261016.008-factory-28d56d15.zip",
+  "Instructions": "All fields are OPTIONAL and skipped if not provided. Use strings in double quotes only.",
+  "Strings extracted from": "https://dl.google.com/developers/android/CANARY/images/factory/tegu_beta-zp11.261120.006-factory-fecd7c6d.zip",
   "scope_mode": "playstore",
   "motor_drm": false,
   "drm_targets": [],
   "global_fields": ["SECURITY_PATCH"],
-  "process_overrides": [],
+  "process_overrides": {},
   "COPG-VD": {
     "BRAND": "google",
     "DEVICE": "tegu",
     "MANUFACTURER": "Google",
     "MODEL": "Pixel 9a",
-    "FINGERPRINT": "google/tegu_beta/tegu:CANARY/ZP11.261016.008/16754936:user/release-keys",
+    "FINGERPRINT": "google/tegu_beta/tegu:CANARY/ZP11.261120.006/17159518:user/release-keys",
     "PRODUCT": "tegu_beta",
     "BOOTLOADER": "unknown",
     "BOARD": "tegu",
     "HARDWARE": "tegu",
-    "DISPLAY": "ZP11.261016.008",
-    "ID": "ZP11.261016.008",
-    "HOST": "e4df75f83a59",
-    "INCREMENTAL": "16754936",
-    "TIMESTAMP": "1793211232",
-    "PREVIEW_SDK": "20261104",
+    "DISPLAY": "ZP11.261120.006",
+    "ID": "ZP11.261120.006",
+    "HOST": "c0cd3b326a6e",
+    "INCREMENTAL": "17159518",
+    "TIMESTAMP": "1796765702",
+    "PREVIEW_SDK": "20261209",
     "USER": "android-build",
-    "SDK_FINGERPRINT": "ee82a872870173d77e68050e21a2bcbf",
-    "UUID": "FjWvtSORkI0sEwekaPz2s30gqV5vWP_EZHFtBiXzboc",
-    "SECURITY_PATCH": "2026-11-05",
+    "SDK_FINGERPRINT": "1f10a21c9358f4c23597cb994cf38e91",
+    "UUID": "IHlS4O_rTD7P4bghTnYk2tP3g5UhG0hIbcn711vmdMg",
+    "SECURITY_PATCH": "2026-12-05",
     "FIRST_API_LEVEL": "35",
     "DRM_SECURITY_LEVEL": "L1"
   }
@@ -182,7 +181,7 @@ COPG-VD สามารถสคริปต์แบบ headless ได้: ท
 
 ### WebUI
 WebUI เป็นตัวเลือก (ทุกอย่างสามารถแก้ไขได้โดยตรงในไฟล์กำหนดค่า JSON) แต่มันเป็นวิธีที่ง่ายในการควบคุมโมดูล มันมีห้าแท็บ: **About**, **Device** (ทุกฟิลด์ ตั้งค่าแยกตามสถานะ จัดกลุ่มตามหมวดหมู่), **Spoofing** (scope และ engines), **System** (กลุ่ม resetprop) และ **Tools** (Analyze, Check Update, Update Now, Backup/Restore และการอัปเดตอัตโนมัติขณะบูต) ทุกอย่างที่มันต้องการมาพร้อมภายในโมดูล เฉพาะฟังก์ชันอัปเดตเท่านั้นที่เชื่อมต่ออินเทอร์เน็ตเมื่อคุณใช้งาน  
-หากคุณเป็นผู้ใช้ Magisk ให้ใช้ KsuWebUI โดย KOW (https://github.com/KOWX712/KsuWebUIStandalone/releases) คุณยังสามารถใช้ WebUI-X Portable โดย MMRL ได้ (https://github.com/MMRLApp/WebUI-X-Portable/releases) หรือ STingerLab-SN (https://github.com/dnascorpionofficial/STingerLab-Store/releases)  
+หากคุณเป็นผู้ใช้ Magisk ให้ใช้ KsuWebUI โดย KOW (https://github.com/KOWX712/KsuWebUIStandalone/releases) คุณยังสามารถใช้ WebUI-X Portable โดย MMRL ได้ (https://github.com/MMRLApp/WebUI-X-Portable/releases) หรือ STingerLab-SN (https://github.com/dnascorpionofficial/STingerLab-SN/releases)  
 
 ### การตั้งค่าภายในการกำหนดค่า
 `COPG-VD.json` เก็บการตั้งค่าของมันไว้ข้าง ๆ โปรไฟล์ เพื่อให้ตัวเลือกของคุณติดไปกับการสำรองข้อมูลและสามารถแก้ไขด้วยมือได้: `scope_mode`, สวิตช์ของ engine, กลุ่ม resetprop, `global_fields` และออบเจกต์ `COPG-VD-Settings` (`resetprop`, `autoupdate`, `spoof_version`) ทุกอย่างอยู่ในไฟล์เดียวนี้: สคริปต์บูตและ WebUI อ่านการตั้งค่าจากมันโดยตรง ดังนั้นตัวเลือกของคุณจะคงอยู่แม้จะอัปเดตโมดูล `"spoof_version": "force"` จะถูกปฏิเสธจากไฟล์และถูกลดระดับลง: การกู้คืนการสำรองข้อมูลเก่าต้องไม่เปิดใช้งานมันอีกครั้งโดยที่คุณไม่รู้ตัว  

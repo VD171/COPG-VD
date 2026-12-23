@@ -1,5 +1,6 @@
 {
-  "set_scale": "Échelle de l'interface",
+  "ui_scale": "Échelle de l'interface",
+  "ui_scale_hint": "Faites glisser pour mettre à l'échelle toute l'interface. 100 % correspond à la taille par défaut.",
   "ui_001": "À propos",
   "ui_002": "Ajouter un nouveau profil d'appareil",
   "ui_003": "Analyser",

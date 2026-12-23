@@ -81,4 +81,35 @@
     clampScale: clampScale, getScale: getScale, applyScale: applyScale,
     getAccent: getAccent, applyAccent: applyAccent, langLabel: langLabel, ENDONYM: ENDONYM
   };
+
+  // Canonical UI-scale control auto-wire (STANDARDS 20): apply the persisted scale on load, and delegate
+  // the range control's change to applyScale -- so a module only drops <input type="range" data-scale ...>
+  // in its settings, with zero per-module handler. Mirrors the cs-dropdown auto-enhance (declarative
+  // data-attribute, shell owns the behavior). The delegated listener also covers controls added later.
+  // Optional live percent readout: a module may place a [data-scale-readout] element next to the control;
+  // the shell keeps its text in sync ("100%"), so the readout is canonical too (every module gets it, none
+  // reimplements it). Absent element = no-op (backward-compatible).
+  function scaleReadout(scale) {
+    var pct = Math.round(clampScale(scale) * 100) + "%";
+    var r = document.querySelectorAll("[data-scale-readout]");
+    for (var i = 0; i < r.length; i++) r[i].textContent = pct;
+  }
+  function scaleInit() {
+    var s = getScale();
+    applyScale(s);   // the persisted density takes effect on load, not only after a change
+    var els = document.querySelectorAll("input[data-scale]");
+    for (var i = 0; i < els.length; i++) els[i].value = String(s);   // reflect the current scale
+    scaleReadout(s);
+  }
+  // live on `input` (a pointer drag fires it continuously) AND `change` (keyboard/commit) so the slider
+  // and the % readout track the drag, not only on release. applyScale is idempotent, so the double-fire
+  // on commit is harmless.
+  function onScaleEvent(e) {
+    var t = e.target;
+    if (t && t.matches && t.matches("input[data-scale]")) scaleReadout(applyScale(t.value));
+  }
+  document.addEventListener("input", onScaleEvent);
+  document.addEventListener("change", onScaleEvent);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scaleInit);
+  else scaleInit();
 })(window);

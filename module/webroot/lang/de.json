@@ -1,5 +1,6 @@
 {
-  "set_scale": "Oberflächenskalierung",
+  "ui_scale": "Oberflächenskalierung",
+  "ui_scale_hint": "Ziehen Sie, um die gesamte Oberfläche zu skalieren. 100 % ist die Standardgröße.",
   "ui_001": "Info",
   "ui_002": "Neues Geräteprofil hinzufügen",
   "ui_003": "Analysieren",

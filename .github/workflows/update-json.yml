@@ -24,14 +24,10 @@
 
 name: Update COPG-VD.json
 
-# Keeps module/COPG-VD.json.example (and the README block) on the newest Google build.
-# The daily run is cheap: it only reads the flashstation API and stops when the build is
-# the same one already committed. When a new build shows up, the props are pulled straight
-# out of the factory image with HTTP range requests (~300 MB, nothing written to disk).
+# Manual preview of the newest Google build for module/COPG-VD.json.example: generates the JSON and
+# uploads an artifact, no commit. The shipped profile is updated and signed in the release ritual.
 
 on:
-  schedule:
-    - cron: '40 7 * * *'
   workflow_dispatch:
     inputs:
       product:
@@ -52,8 +48,7 @@ on:
         default: false
 
 permissions:
-  contents: write
-  actions: write      # to dispatch the module build below
+  contents: read
 
 concurrency:
   group: update-copg-json
@@ -78,61 +73,6 @@ jobs:
             --json module/COPG-VD.json.example --readme README.md \
             ${{ inputs.force == true && '--force' || '' }} \
             ${{ inputs.dry_run == true && '--check-only' || '' }}
-
-      - name: Commit and push
-        if: steps.gen.outputs.changed == 'true' && inputs.dry_run != true
-        env:
-          BUILD: ${{ steps.gen.outputs.build }}
-          PATCH: ${{ steps.gen.outputs.security_patch }}
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add module/COPG-VD.json.example README*.md
-          git commit -m "COPG-VD.json: $BUILD (security patch $PATCH)"
-          git push
-
-      # A new fingerprint is data, not code: it ships as a new module version on its own, so a
-      # fresh install gets it inside the zip instead of waiting for the updater's first boot.
-      # workflow_dispatch is one of the two events a GITHUB_TOKEN is allowed to trigger.
-      - name: Build a preview for the new fingerprint (NOT a release)
-        # HARD rule: the on-device triade must pass before EVERY release, and main holds curated
-        # snapshots (not bot-bump commits). So the auto-fingerprint only STAGES the new profile
-        # (committed above) and builds a preview artifact; a human then validates + runs the triade
-        # + publishes. Never release=true here (that would auto-publish unvalidated + bot-bump main).
-        if: steps.gen.outputs.changed == 'true' && inputs.dry_run != true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BUILD: ${{ steps.gen.outputs.build }}
-          PATCH: ${{ steps.gen.outputs.security_patch }}
-        run: |
-          gh workflow run COPG-VD.yml --ref main \
-            -f bump=patch -f release=false \
-            -f notes="- Updated FINGERPRINT and Build info to: $BUILD (security patch $PATCH)."
-          echo "preview build dispatched for $BUILD (release=false; a human validates + triade + publishes)"
-
-      # GitHub disables scheduled workflows after 60 days without a commit, and only commits
-      # count: not tags, not runs, not the schedule firing. The canary cadence alone does not
-      # cover it: 2026-04-17 -> 2026-06-18 was 62 days. So when nothing changed and the repo is
-      # about to go quiet, leave a line saying what was verified and when. It is a real record
-      # of the automation being alive, which an empty commit would not be.
-      - name: Keep the schedule alive
-        if: github.event_name == 'schedule' && steps.gen.outputs.changed != 'true'
-        env:
-          BUILD: ${{ steps.gen.outputs.build }}
-          INCREMENTAL: ${{ steps.gen.outputs.incremental }}
-        run: |
-          age=$(( ( $(date -u +%s) - $(git log -1 --format=%ct) ) / 86400 ))
-          echo "last commit was ${age} day(s) ago"
-          [ "$age" -lt 40 ] && { echo "still fresh, nothing to do"; exit 0; }
-          printf '%s  newest canary: %s (%s)\n' "$(date -u +%F)" "$BUILD" "$INCREMENTAL" \
-            >> .github/last-check
-          tail -n 12 .github/last-check > .github/last-check.tmp
-          mv .github/last-check.tmp .github/last-check
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add .github/last-check
-          git commit -m "chore: keepalive, newest canary is still $BUILD"
-          git push
 
       - name: Upload JSON artifact
         if: steps.gen.outputs.changed == 'true'

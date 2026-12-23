@@ -1,5 +1,6 @@
 {
-  "set_scale": "Escala da interface",
+  "ui_scale": "Escala da interface",
+  "ui_scale_hint": "Arraste para redimensionar toda a interface. 100% é o tamanho padrão.",
   "ui_001": "Sobre",
   "ui_002": "Adicionar novo perfil de dispositivo",
   "ui_003": "Analisar",

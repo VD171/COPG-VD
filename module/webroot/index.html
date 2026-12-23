@@ -31,7 +31,7 @@
     <meta name="theme-color" content="#60A5FA" id="theme-color">
     <title>COPG-VD</title>
     
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://vd171.github.io; form-action 'none'; base-uri 'none'">
     <script src="ns.js"></script>
     <script src="boot.js"></script>
     <link rel="stylesheet" href="fonts.css">
@@ -296,9 +296,17 @@
                         <span class="about-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"></path></svg></span>
                         <div class="about-txt"><div class="about-val">https://vd.priv8.ru</div></div>
                     </div>
+                    <div class="about-row link" data-link="https://vd171.github.io/VD-Modules/">
+                        <span class="about-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"></path></svg></span>
+                        <div class="about-txt"><div class="about-val">https://vd171.github.io/VD-Modules/</div></div>
+                    </div>
                     <div class="about-row link" data-link="https://t.me/VD_Priv8">
                         <span class="about-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"></path></svg></span>
                         <div class="about-txt"><div class="about-lbl">Telegram</div><div class="about-val">@VD_Priv8</div></div>
+                    </div>
+                    <div class="about-row link" data-link="https://t.me/Priv8_VD">
+                        <span class="about-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"></path></svg></span>
+                        <div class="about-txt"><div class="about-lbl">Channel</div><div class="about-val">@Priv8_VD</div></div>
                     </div>
                     <div class="about-row link" data-link="https://discord.com/users/1296831918989639721">
                         <span class="about-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span>
@@ -412,11 +420,12 @@
                     <div class="scroll-container">
                         <div class="list-wrapper">
                             <div class="settings-section">
-                                <div class="section-head" data-i18n="set_scale">Interface scale</div>
+                                <div class="section-head" data-i18n="ui_scale">Interface scale</div>
                                 <div class="toggle-group">
-                                    <div class="tg-col" style="flex:1 1 auto"><input type="range" id="scaleRange" min="0.85" max="1.2" step="0.05" value="1" style="width:100%"></div>
-                                    <span class="toggle-label"><b id="scaleVal" style="color:var(--accent)">100%</b></span>
+                                    <div class="tg-col" style="flex:1 1 auto"><input type="range" id="scaleRange" min="0.85" max="1.2" step="0.05" value="1" style="width:100%" data-scale></div>
+                                    <span class="toggle-label"><b id="scaleVal" style="color:var(--accent)" data-scale-readout>100%</b></span>
                                 </div>
+                                <small class="toggle-sub" data-i18n="ui_scale_hint">Drag to scale the whole interface. 100% is the default size.</small>
                             </div>
                             <div class="settings-section">
                                 <div class="section-head" data-i18n="ui_rp_groups">Resetprop groups</div>

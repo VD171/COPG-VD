@@ -1,5 +1,6 @@
 {
-  "set_scale": "Gränssnittsskala",
+  "ui_scale": "Gränssnittsskala",
+  "ui_scale_hint": "Dra för att skala hela gränssnittet. 100 % är standardstorleken.",
   "ui_001": "Om",
   "ui_002": "Lägg till ny enhetsprofil",
   "ui_003": "Analysera",

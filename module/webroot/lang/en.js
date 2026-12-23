@@ -24,7 +24,8 @@
  * ======================================================================
  */
 window.__I18N_EN = {
-  "set_scale": "Interface scale",
+  "ui_scale": "Interface scale",
+  "ui_scale_hint": "Drag to scale the whole interface. 100% is the default size.",
   "ui_001": "About",
   "ui_002": "Add New Device Profile",
   "ui_003": "Analyze",

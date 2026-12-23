@@ -1,5 +1,6 @@
 {
-  "set_scale": "Interfaceschaal",
+  "ui_scale": "Interfaceschaal",
+  "ui_scale_hint": "Sleep om de hele interface te schalen. 100% is de standaardgrootte.",
   "ui_001": "Over",
   "ui_002": "Nieuw apparaatprofiel toevoegen",
   "ui_003": "Analyseren",

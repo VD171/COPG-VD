@@ -43,7 +43,7 @@ para entender como funciona por dentro, veja [ARCHITECTURE.md](ARCHITECTURE.md).
    GooglePhotosUnlimited.
 
 Abra a WebUI pelo seu gerenciador de root para controlar o módulo. Usuários do Magisk a abrem com o
-[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) ou [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) ou [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases). Tudo
+[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) ou [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) ou [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases). Tudo
 também pode ser editado diretamente em `/data/adb/COPG-VD/COPG-VD.json`.
 
 ## Quem vê o spoof (escopo)
@@ -169,7 +169,7 @@ Tudo de que ela precisa vem dentro do módulo. Só as funções de atualização
 - **O telefone entra em softloop depois de ativar o spoofing de versão (em versões anteriores à v6.19).** Essa é a armadilha da versão do Android
   acima: volte o `spoof_version` para `never`, ou atualize para a v6.19+, que limita o SDK ao valor real
   do framework sob todas as políticas (Force incluído), então isso não pode acontecer.
-- **A WebUI não abre no Magisk.** Use o [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) ou [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) ou [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases).
+- **A WebUI não abre no Magisk.** Use o [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) ou [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) ou [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases).
 
 <!-- doc-footer -->
 

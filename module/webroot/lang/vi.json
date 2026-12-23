@@ -1,5 +1,6 @@
 {
-  "set_scale": "Tỷ lệ giao diện",
+  "ui_scale": "Tỷ lệ giao diện",
+  "ui_scale_hint": "Kéo để co giãn toàn bộ giao diện. 100% là kích thước mặc định.",
   "ui_001": "Giới thiệu",
   "ui_002": "Thêm hồ sơ thiết bị mới",
   "ui_003": "Phân tích",

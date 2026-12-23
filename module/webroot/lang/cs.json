@@ -1,5 +1,6 @@
 {
-  "set_scale": "Měřítko rozhraní",
+  "ui_scale": "Měřítko rozhraní",
+  "ui_scale_hint": "Tažením změníte měřítko celého rozhraní. 100 % je výchozí velikost.",
   "ui_001": "O aplikaci",
   "ui_002": "Pridat novy profil zarizeni",
   "ui_003": "Analyzovat",

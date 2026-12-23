@@ -1,5 +1,6 @@
 {
-  "set_scale": "Arayüz ölçeği",
+  "ui_scale": "Arayüz ölçeği",
+  "ui_scale_hint": "Tüm arayüzü ölçeklendirmek için sürükleyin. 100% varsayılan boyuttur.",
   "ui_001": "Hakkında",
   "ui_002": "Yeni Cihaz Profili Ekle",
   "ui_003": "Analiz Et",

@@ -45,7 +45,7 @@ trị, xem [CONFIGURATION.md](CONFIGURATION.md), để biết cách nó hoạt �
    GooglePhotosUnlimited.
 
 Mở WebUI từ trình quản lý root của bạn để điều khiển mô-đun. Người dùng Magisk mở nó bằng
-[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) hoặc [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) hoặc [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases). Mọi thứ cũng
+[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) hoặc [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) hoặc [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases). Mọi thứ cũng
 có thể được chỉnh sửa trực tiếp trong `/data/adb/COPG-VD/COPG-VD.json`.
 
 ## Ai thấy sự giả mạo (phạm vi)
@@ -174,7 +174,7 @@ Mọi thứ nó cần đều đi kèm bên trong mô-đun. Chỉ các tính năn
 - **Điện thoại softloop sau khi bật giả mạo phiên bản (trên các phiên bản trước v6.19).** Đó là cái bẫy
   phiên bản Android ở trên: đặt `spoof_version` trở lại `never`, hoặc cập nhật lên v6.19+, bản này giới
   hạn SDK ở giá trị framework thực tế dưới mọi chính sách (bao gồm cả Force) nên điều này không thể xảy ra.
-- **WebUI không mở trên Magisk.** Dùng [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) hoặc [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) hoặc [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases).
+- **WebUI không mở trên Magisk.** Dùng [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) hoặc [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) hoặc [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases).
 
 <!-- doc-footer -->
 

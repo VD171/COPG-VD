@@ -25,6 +25,15 @@
 
 # Changelog
 
+## v6.26-vd
+
+- The Settings scale control now shows a live percentage as you drag the slider.
+- The themed dropdowns are fully keyboard-navigable (arrow keys and Enter) with a visible focus style.
+- The Updates tab is more reliable: it no longer stalls while checking for updates, and the in-app updater can reach its feed.
+- Fetch Pixel profile classifies the release, beta, or canary channel by the build itself, not the product name.
+- The About tab lists the full contact chain.
+- Internal robustness and build-tooling fixes.
+
 ## v6.25-vd
 
 - Fix the English label of the build selector, which showed the raw key instead of "Build".

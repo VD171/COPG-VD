@@ -43,7 +43,7 @@ för hur det fungerar inuti, se [ARCHITECTURE.md](ARCHITECTURE.md).
    GooglePhotosUnlimited.
 
 Öppna WebUI från din root-hanterare för att styra modulen. Magisk-användare öppnar det med
-[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) eller [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) eller [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases). Allt
+[KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) eller [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) eller [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases). Allt
 kan också redigeras direkt i `/data/adb/COPG-VD/COPG-VD.json`.
 
 ## Vem ser spoofen (omfattning)
@@ -169,7 +169,7 @@ Allt det behöver levereras inuti modulen. Bara dess uppdateringsfunktioner når
 - **Telefonen softloopar efter att versionsspoofing aktiverats (på versioner före v6.19).** Det är Android-versionsfällan
   ovan: ställ tillbaka `spoof_version` till `never`, eller uppdatera till v6.19+, som begränsar
   SDK:n till det riktiga ramverkets värde under varje policy (Force inkluderat) så att detta inte kan hända.
-- **WebUI öppnas inte på Magisk.** Använd [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) eller [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) eller [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-Store/releases).
+- **WebUI öppnas inte på Magisk.** Använd [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) eller [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) eller [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases).
 
 <!-- doc-footer -->
 

@@ -43,6 +43,10 @@
   --surface2:var(--surface-2); --border:var(--line);
   --green:var(--accent); --red:var(--danger); --orange:var(--warn); --blue:var(--info);
   --orange-dim:rgba(234,179,8,0.14);
+
+  /* cs-dropdown (themed <select>) tokens: the widget consumes these names (keep in sync across themes) */
+  --ink:var(--text); --r-ctrl:var(--r-sm);
+  --accent-weak:#15322A; --shadow-pop:0 20px 60px -12px rgba(0,0,0,.66);
 }
 
 /* light palette: explicit data-theme=light, OR data-theme=auto under a light system */
@@ -56,6 +60,7 @@ html[data-theme="light"] {
   --accent:#0f9d6b; --accent-ink:#ffffff; --danger:#d6453d; --danger-ink:#ffffff;
   --ok:var(--accent); --info:#2563eb; --warn:#b45309; --err:var(--danger);
   --silver:#41506a; --shadow:0 10px 26px -16px rgba(20,40,80,.4);
+  --accent-weak:#DCF2EA; --shadow-pop:0 18px 50px -12px rgba(17,23,28,.30);
   color-scheme:light;
 }
 @media (prefers-color-scheme: light) {
@@ -66,6 +71,7 @@ html[data-theme="light"] {
     --accent:#0f9d6b; --accent-ink:#ffffff; --danger:#d6453d; --danger-ink:#ffffff;
     --ok:var(--accent); --info:#2563eb; --warn:#b45309; --err:var(--danger);
     --silver:#41506a; --shadow:0 10px 26px -16px rgba(20,40,80,.4);
+    --accent-weak:#DCF2EA; --shadow-pop:0 18px 50px -12px rgba(17,23,28,.30);
     color-scheme:light;
   }
 }

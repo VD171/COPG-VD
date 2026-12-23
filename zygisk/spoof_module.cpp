@@ -221,9 +221,8 @@ static std::string tokenText(const std::string& text, const jsmntok_t& tok) {
     return text.substr(tok.start, tok.end - tok.start);
 }
 
-// jsmn hands back the RAW token slice, so a JSON string value keeps its escapes
-// (a legal "a\/b" would otherwise reach a prop as a literal backslash). Decode the
-// JSON string escapes before a value is used. Keys stay raw: they are ASCII identifiers.
+// jsmn returns the raw token slice; decode JSON string escapes before using a value.
+// Keys stay raw: they are ASCII identifiers.
 static std::string jsonUnescape(const std::string& s) {
     std::string out;
     out.reserve(s.size());
@@ -523,10 +522,8 @@ private:
     bool scoped_mode = false;
     bool keep_resident = false;
     bool restrict_global = false;
-    // Version policy + ROM version resolved ONCE in a readable context (zygote onLoad /
-    // config reload) and cached: spoofDevice() runs in postAppSpecialize (app domain) where
-    // /data/adb is unreadable, so re-reading there yields Never and silently drops the version
-    // spoof in scoped mode (and leaves an avc denial tell).
+    // Version policy + ROM version resolved once at load (onLoad / config reload) and cached:
+    // spoofDevice() runs in the app domain, which cannot read /data/adb.
     RomVersion cached_rom;
     VersionPolicy cached_policy = VersionPolicy::Never;
     bool isGlobalField(const char* key) const {
@@ -557,6 +554,7 @@ private:
     }
 
     void spoofDevice() {
+        spoof_info = {};   // clear per-call state so a scoped re-call cannot carry a prior call's field
         jclass buildClass = env->FindClass("android/os/Build");
         if (!buildClass) {
             env->ExceptionClear();
@@ -634,11 +632,8 @@ private:
                 auto allowed = [&rom, policy](const char* field, const std::string& value) {
                     if (policy == VersionPolicy::Never) return false;
                     const std::string f(field);
-                    // The numeric SDK is NEVER raised above the real framework SDK, under any
-                    // policy INCLUDING Force: claiming a higher SDK makes apps call APIs the real
-                    // framework lacks and softloops the device, and it has no legitimate use (Play
-                    // Integrity wants the SDK to match the real device). The cap applies even under
-                    // Force; Force still forces the string version fields (release/codename) below.
+                    // The numeric SDK is never raised above the real framework SDK, under any
+                    // policy including Force; Force still forces the string version fields below.
                     if (f == "SDK_INT" || f == "SDK_FULL") {
                         if (rom.sdk == 0) return false;
                         long long v;
