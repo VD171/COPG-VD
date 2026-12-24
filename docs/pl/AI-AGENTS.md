@@ -32,10 +32,10 @@
 COPG-VD wita współtwórców AI i agentów, a cały moduł zbudowano tak, by dało się nim sterować bezgłowo, bez
 scrapowania WebUI. Są dwie powierzchnie, a agent działający jako root (jak robi to WebUI) używa obu:
 
-1. **Plik konfiguracyjny** `/data/adb/COPG-VD/COPG-VD.json` - jedyne źródło prawdy. Każde pole profilu i
+1. **Plik konfiguracyjny** `/data/adb/COPG-VD/COPG-VD.json`, jedyne źródło prawdy. Każde pole profilu i
    każde ustawienie żyje tutaj, czytanie i zapisywanie tego pliku to sposób, w jaki zmieniasz to, co moduł
    fałszuje.
-2. **Punkt wejścia powłoki** `fingerprint-update.sh` - jeden skrypt ze stabilnymi czasownikami do
+2. **Punkt wejścia powłoki** `fingerprint-update.sh`, jeden skrypt ze stabilnymi czasownikami do
    sprawdzania, stosowania i pobierania profili.
 
 ## Plik konfiguracyjny

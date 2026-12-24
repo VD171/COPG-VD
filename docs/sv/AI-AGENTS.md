@@ -33,10 +33,10 @@ COPG-VD välkomnar AI- och agentbidragsgivare, och hela modulen är byggd för a
 utan att skrapa WebUI. Det finns två ytor, och en agent som körs som root (som WebUI gör) använder
 båda:
 
-1. **Konfigurationsfilen** `/data/adb/COPG-VD/COPG-VD.json` - den enda källan till sanning. Varje
+1. **Konfigurationsfilen** `/data/adb/COPG-VD/COPG-VD.json`, den enda källan till sanning. Varje
    profilfält och varje inställning finns här, att läsa och skriva denna fil är hur du ändrar vad
    modulen spoofar.
-2. **Shell-ingångspunkten** `fingerprint-update.sh` - ett skript med stabila verb för att kontrollera,
+2. **Shell-ingångspunkten** `fingerprint-update.sh`, ett skript med stabila verb för att kontrollera,
    tillämpa och hämta profiler.
 
 ## Konfigurationsfilen

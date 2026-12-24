@@ -33,10 +33,10 @@ COPG-VD menyambut kontributor AI dan agen, dan seluruh modul dibangun untuk dike
 tanpa scraping WebUI. Ada dua permukaan, dan agen yang berjalan sebagai root (seperti yang dilakukan WebUI)
 menggunakan keduanya:
 
-1. **File konfigurasi** `/data/adb/COPG-VD/COPG-VD.json` - satu-satunya sumber kebenaran. Setiap field
+1. **File konfigurasi** `/data/adb/COPG-VD/COPG-VD.json`, satu-satunya sumber kebenaran. Setiap field
    profil dan setiap pengaturan berada di sini, membaca dan menulis file ini adalah cara mengubah apa yang
    dipalsukan modul.
-2. **Titik masuk shell** `fingerprint-update.sh` - satu skrip dengan verb yang stabil untuk memeriksa,
+2. **Titik masuk shell** `fingerprint-update.sh`, satu skrip dengan verb yang stabil untuk memeriksa,
    menerapkan, dan mengambil profil.
 
 ## File konfigurasi

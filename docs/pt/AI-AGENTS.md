@@ -33,10 +33,10 @@ O COPG-VD acolhe contribuidores de IA e agentes, e o módulo inteiro foi feito p
 headless, sem fazer scraping da WebUI. Há duas superfícies, e um agente rodando como root (como a WebUI
 faz) usa ambas:
 
-1. **O arquivo de configuração** `/data/adb/COPG-VD/COPG-VD.json` - a única fonte da verdade. Cada campo
+1. **O arquivo de configuração** `/data/adb/COPG-VD/COPG-VD.json`, a única fonte da verdade. Cada campo
    de perfil e cada configuração mora aqui, ler e escrever este arquivo é como você muda o que o módulo
    falsifica.
-2. **O ponto de entrada shell** `fingerprint-update.sh` - um único script com verbos estáveis para
+2. **O ponto de entrada shell** `fingerprint-update.sh`, um único script com verbos estáveis para
    verificar, aplicar e buscar perfis.
 
 ## O arquivo de configuração

@@ -33,9 +33,9 @@ COPG-VD hoan nghênh những người đóng góp là AI và tác nhân, và to�
 khiển không cần giao diện, mà không scrape WebUI. Có hai bề mặt, và một tác nhân chạy với quyền root
 (như WebUI vẫn làm) sử dụng cả hai:
 
-1. **Tệp cấu hình** `/data/adb/COPG-VD/COPG-VD.json` - nguồn chân lý duy nhất. Mọi trường hồ sơ và mọi
+1. **Tệp cấu hình** `/data/adb/COPG-VD/COPG-VD.json`, nguồn chân lý duy nhất. Mọi trường hồ sơ và mọi
    thiết lập đều nằm ở đây, đọc và ghi tệp này là cách bạn thay đổi những gì module giả mạo.
-2. **Điểm vào shell** `fingerprint-update.sh` - một script với các động từ ổn định để kiểm tra, áp dụng
+2. **Điểm vào shell** `fingerprint-update.sh`, một script với các động từ ổn định để kiểm tra, áp dụng
    và lấy các hồ sơ.
 
 ## Tệp cấu hình

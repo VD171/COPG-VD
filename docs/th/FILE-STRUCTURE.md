@@ -45,6 +45,7 @@ COPG-VD/
 │   ├── module.prop             # id, name, version, versionCode, updateJson
 │   ├── customize.sh            # การตั้งค่าตอนติดตั้ง
 │   ├── service.sh              # บูต: ใช้กลุ่ม resetprop ที่ทำทั้งอุปกรณ์
+│   ├── post-fs-data.sh         # pre-zygote: VDLiveUpdate (VDLU) boot trigger + staged .so swap
 │   ├── uninstall.sh            # ลบโมดูลและสถานะชั่วคราวของมัน
 │   ├── fingerprint-update.sh   # ตัวดึงโปรไฟล์ + Analyze
 │   ├── sepolicy.rule           # ให้โปรเซสที่ถูกฉีดอ่านคอนฟิกได้
@@ -53,6 +54,11 @@ COPG-VD/
 │   ├── zygisk/<abi>.so         # ไลบรารีที่ build แล้ว (เพิ่มโดย CI ตอนแพ็กเกจ)
 │   ├── META-INF/               # สตับตัวติดตั้ง
 │   ├── system/                 # ไฟล์ที่ mount เข้าไปในระบบ
+│   ├── vdlu/                   # VDLU self-updater (flashless incremental)
+│   │   ├── update.sh  vdlu-verify     # engine + ed25519-mini signature check
+│   │   ├── config.default  baseline.json   # profile + signed install seed
+│   │   ├── keyring/vd-2026.pub         # release pubkey (raw 32 bytes)
+│   │   └── verify/<abi>/ed25519-mini   # embedded verifier (device ABI kept on install)
 │   └── webroot/                # WebUI
 │       ├── index.html  scripts.js  i18n.js  styles.css  fonts.css  config.json
 │       ├── marked.min.js  icon.png

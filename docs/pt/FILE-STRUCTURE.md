@@ -45,6 +45,7 @@ COPG-VD/
 │   ├── module.prop             # id, name, version, versionCode, updateJson
 │   ├── customize.sh            # configuração em tempo de instalação
 │   ├── service.sh              # boot: aplica os grupos resetprop de todo o dispositivo
+│   ├── post-fs-data.sh         # pre-zygote: VDLiveUpdate (VDLU) boot trigger + staged .so swap
 │   ├── uninstall.sh            # remove o módulo e seu estado transitório
 │   ├── fingerprint-update.sh   # buscador de perfil + Analyze
 │   ├── sepolicy.rule           # permite o processo injetado ler a configuração
@@ -53,6 +54,11 @@ COPG-VD/
 │   ├── zygisk/<abi>.so         # biblioteca compilada (adicionada pelo CI na hora do empacotamento)
 │   ├── META-INF/               # stub do instalador
 │   ├── system/                 # arquivos montados no sistema
+│   ├── vdlu/                   # VDLU self-updater (flashless incremental)
+│   │   ├── update.sh  vdlu-verify     # engine + ed25519-mini signature check
+│   │   ├── config.default  baseline.json   # profile + signed install seed
+│   │   ├── keyring/vd-2026.pub         # release pubkey (raw 32 bytes)
+│   │   └── verify/<abi>/ed25519-mini   # embedded verifier (device ABI kept on install)
 │   └── webroot/                # a WebUI
 │       ├── index.html  scripts.js  i18n.js  styles.css  fonts.css  config.json
 │       ├── marked.min.js  icon.png

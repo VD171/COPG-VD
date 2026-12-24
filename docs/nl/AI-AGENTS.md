@@ -33,10 +33,10 @@ COPG-VD verwelkomt AI- en agentbijdragers, en de hele module is gebouwd om headl
 zonder de WebUI te scrapen. Er zijn twee oppervlakken, en een agent die als root draait (zoals de WebUI doet)
 gebruikt ze allebei:
 
-1. **Het configuratiebestand** `/data/adb/COPG-VD/COPG-VD.json` - de enige bron van waarheid. Elk
+1. **Het configuratiebestand** `/data/adb/COPG-VD/COPG-VD.json`, de enige bron van waarheid. Elk
    profielveld en elke instelling woont hier, dit bestand lezen en schrijven is hoe je verandert wat de
    module vervalst.
-2. **Het shell-startpunt** `fingerprint-update.sh` - een enkel script met stabiele werkwoorden voor het
+2. **Het shell-startpunt** `fingerprint-update.sh`, een enkel script met stabiele werkwoorden voor het
    controleren, toepassen en ophalen van profielen.
 
 ## Het configuratiebestand

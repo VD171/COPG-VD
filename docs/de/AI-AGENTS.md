@@ -33,10 +33,10 @@ COPG-VD heißt KI- und Agenten-Beiträge willkommen, und das gesamte Modul ist d
 gesteuert zu werden, ohne die WebUI abzuscrapen. Es gibt zwei Oberflächen, und ein als root laufender
 Agent (wie es die WebUI tut) nutzt beide:
 
-1. **Die Konfigurationsdatei** `/data/adb/COPG-VD/COPG-VD.json` - die einzige Quelle der Wahrheit. Jedes
+1. **Die Konfigurationsdatei** `/data/adb/COPG-VD/COPG-VD.json`, die einzige Quelle der Wahrheit. Jedes
    Profilfeld und jede Einstellung liegt hier, das Lesen und Schreiben dieser Datei ist der Weg, zu ändern,
    was das Modul spooft.
-2. **Der Shell-Einstiegspunkt** `fingerprint-update.sh` - ein Skript mit stabilen Verben zum Prüfen,
+2. **Der Shell-Einstiegspunkt** `fingerprint-update.sh`, ein Skript mit stabilen Verben zum Prüfen,
    Anwenden und Holen von Profilen.
 
 ## Die Konfigurationsdatei

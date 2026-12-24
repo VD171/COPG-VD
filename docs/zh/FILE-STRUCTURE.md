@@ -45,6 +45,7 @@ COPG-VD/
 │   ├── module.prop             # id、name、version、versionCode、updateJson
 │   ├── customize.sh            # 安装时的设置
 │   ├── service.sh              # 开机：应用设备范围的 resetprop 各组
+│   ├── post-fs-data.sh         # pre-zygote: VDLiveUpdate (VDLU) boot trigger + staged .so swap
 │   ├── uninstall.sh            # 移除模块及其临时状态
 │   ├── fingerprint-update.sh   # 配置文件获取器 + Analyze
 │   ├── sepolicy.rule           # 让被注入的进程能读取配置
@@ -53,6 +54,11 @@ COPG-VD/
 │   ├── zygisk/<abi>.so         # 已构建的库（打包时由 CI 添加）
 │   ├── META-INF/               # 安装器桩（stub）
 │   ├── system/                 # 挂载进系统的文件
+│   ├── vdlu/                   # VDLU self-updater (flashless incremental)
+│   │   ├── update.sh  vdlu-verify     # engine + ed25519-mini signature check
+│   │   ├── config.default  baseline.json   # profile + signed install seed
+│   │   ├── keyring/vd-2026.pub         # release pubkey (raw 32 bytes)
+│   │   └── verify/<abi>/ed25519-mini   # embedded verifier (device ABI kept on install)
 │   └── webroot/                # WebUI
 │       ├── index.html  scripts.js  i18n.js  styles.css  fonts.css  config.json
 │       ├── marked.min.js  icon.png

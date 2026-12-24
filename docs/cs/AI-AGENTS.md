@@ -32,9 +32,9 @@
 COPG-VD vítá přispěvatele z řad AI a agentů a celý modul je postaven tak, aby se dal řídit headless, bez
 scrapování WebUI. Existují dvě plochy, a agent běžící jako root (jako to dělá WebUI) používá obě:
 
-1. **Konfigurační soubor** `/data/adb/COPG-VD/COPG-VD.json` - jediný zdroj pravdy. Každé pole profilu i
+1. **Konfigurační soubor** `/data/adb/COPG-VD/COPG-VD.json`, jediný zdroj pravdy. Každé pole profilu i
    každé nastavení žije zde, čtení a zápis tohoto souboru je způsob, jak měníš to, co modul spoofuje.
-2. **Shell vstupní bod** `fingerprint-update.sh` - jeden skript se stabilními slovesy pro kontrolu,
+2. **Shell vstupní bod** `fingerprint-update.sh`, jeden skript se stabilními slovesy pro kontrolu,
    aplikaci a stahování profilů.
 
 ## Konfigurační soubor

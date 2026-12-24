@@ -33,10 +33,10 @@ COPG-VD, AI ve ajan katkıda bulunanları memnuniyetle karşılar ve tüm modül
 olarak yönetilecek şekilde oluşturulmuştur. İki yüzey vardır ve root olarak çalışan bir ajan (WebUI'nin
 yaptığı gibi) her ikisini de kullanır:
 
-1. **Yapılandırma dosyası** `/data/adb/COPG-VD/COPG-VD.json` - tek doğruluk kaynağı. Her profil alanı ve
+1. **Yapılandırma dosyası** `/data/adb/COPG-VD/COPG-VD.json`, tek doğruluk kaynağı. Her profil alanı ve
    her ayar burada bulunur, bu dosyayı okumak ve yazmak, modülün neyi sahtelediğini değiştirme
    biçiminizdir.
-2. **Kabuk giriş noktası** `fingerprint-update.sh` - profilleri kontrol etmek, uygulamak ve getirmek
+2. **Kabuk giriş noktası** `fingerprint-update.sh`, profilleri kontrol etmek, uygulamak ve getirmek
    için kararlı fiillere sahip tek bir betik.
 
 ## Yapılandırma dosyası
