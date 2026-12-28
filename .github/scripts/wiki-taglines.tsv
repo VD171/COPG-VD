@@ -1,0 +1,22 @@
+ar	انتحال شامل لبصمة الجهاز، للجهاز بأكمله مع نطاق لكل تطبيق و WebUI.
+cs	Globální falšování otisku zařízení, pro celé zařízení s rozsahem pro jednotlivé aplikace a s WebUI.
+de	Globales Spoofing des Geräte-Fingerprints, geräteweit mit App-spezifischem Bereich und einer WebUI.
+en	Global device fingerprint spoofing, whole-device with per-app scope and a WebUI.
+es	Falsificación global de la huella del dispositivo, en todo el dispositivo con alcance por app y una WebUI.
+fa	جعل سراسری اثرانگشت دستگاه، برای کل دستگاه با دامنهٔ هر اپ و یک WebUI.
+fr	Usurpation globale de l'empreinte de l'appareil, pour tout l'appareil avec une portée par application et une WebUI.
+hi	वैश्विक डिवाइस फ़िंगरप्रिंट स्पूफिंग, प्रति-ऐप स्कोप और एक WebUI के साथ पूरे डिवाइस पर।
+id	Pemalsuan sidik jari perangkat global, seluruh perangkat dengan cakupan per-aplikasi dan sebuah WebUI.
+it	Spoofing globale dell'impronta del dispositivo, sull'intero dispositivo con ambito per app e una WebUI.
+ja	アプリごとのスコープと WebUI を備えた、端末全体のグローバルなデバイスフィンガープリントの偽装。
+ko	앱별 범위와 WebUI를 갖춘, 기기 전체의 전역 기기 지문 스푸핑.
+nl	Globale spoofing van de apparaatvingerafdruk, voor het hele apparaat met bereik per app en een WebUI.
+pl	Globalne fałszowanie odcisku urządzenia, dla całego urządzenia z zakresem dla poszczególnych aplikacji i z WebUI.
+pt	Spoofing global do fingerprint do aparelho, no aparelho inteiro com escopo por app e uma WebUI.
+ru	Глобальная подмена отпечатка устройства, для всего устройства с охватом по приложениям и с WebUI.
+sv	Global spoofing av enhetens fingeravtryck, för hela enheten med omfattning per app och ett WebUI.
+th	ปลอมลายนิ้วมืออุปกรณ์ทั้งระบบ ทั้งอุปกรณ์พร้อมขอบเขตแยกตามแอปและ WebUI
+tr	Tüm cihaz çapında, uygulama başına kapsam ve WebUI ile genel cihaz parmak izi sahteleme.
+uk	Глобальна підміна відбитка пристрою, для всього пристрою з охопленням за застосунками і з WebUI.
+vi	Giả mạo dấu vân tay thiết bị toàn cục, trên toàn thiết bị với phạm vi theo từng ứng dụng và một WebUI.
+zh	对整个设备进行全局设备指纹伪装，支持按应用范围和 WebUI。
