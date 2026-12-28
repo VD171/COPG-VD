@@ -62,7 +62,7 @@
 
 ## 为什么
 
-当应用看到的设备不是一台干净、经过认证的手机时，它们越来越多地拒绝运行，或悄悄降级：Play Integrity、DRM 等级以及应用特定的设备检查都会读取 build fingerprint 和系统属性。COPG-VD 重写这一身份，让应用看到一台一致的 Pixel（或你配置的任意设备），而不是你真实的设备。有了可用的 fingerprint，你通常不需要 PlayIntegrityFix 或 GooglePhotosUnlimited：它是一个更轻量、更稳健的替代方案，并且默认将伪装范围限定在 Google Play 栈内，从而不影响系统的其余部分。
+当应用看到的设备不是一台干净、经过认证的手机时，它们越来越多地拒绝运行，或悄悄降级：认证检查、DRM 等级以及应用特定的设备检查都会读取 build fingerprint 和系统属性。COPG-VD 重写这一身份，让应用看到一台一致的 Pixel（或你配置的任意设备），而不是你真实的设备。有了可用的 fingerprint，你通常不需要 PlayIntegrityFix 或 GooglePhotosUnlimited：它是一个更轻量、更稳健的替代方案，并且默认将伪装范围限定在 Google Play 栈内，从而不影响系统的其余部分。
 
 ## 功能
 
@@ -71,8 +71,8 @@
 - **逐字段控制：** 每个 Build 字段都可以设置、清空、删除或跳过，并通过 `global_fields` 列表处理那些必须在全设备范围内保持一致的值。
 - **始终最新的 fingerprint：** 包内自带一个 Pixel 配置文件，并在每次启动时从最新的 Google 出厂镜像自我刷新一次；你也可以从 WebUI 获取另一个 Pixel 配置文件。它绝不降级，并会拒绝用于其他设备的配置文件。
 - **安全的 Android 版本策略：** 在任何策略下，SDK 都绝不会被提升到高于你真实的 framework（提升它只会让手机 softloop）。
-- **Analyze：** 将配置与你的 ROM 和 props 进行核对，并在任何不一致的内容到达应用之前将其标记出来。
-- **WebUI：** 五个标签页用于驱动一切；它们在本地运行，只有更新功能会在你使用时联网。配置文件承载所有设置，因此它们能在模块更新后保留下来。
+- **分析：** 将配置与你的 ROM 和 props 进行核对，并在任何不一致的内容到达应用之前将其标记出来。
+- **WebUI：** 六个标签页用于驱动一切；它们在本地运行，只有更新功能会在你使用时联网。配置文件承载所有设置，因此它们能在模块更新后保留下来。
 - **增量自我更新（VDLU）** 以及一个**四 ABI** 的原生库（arm64-v8a, armeabi-v7a, x86, x86_64）。
 
 ## AI 智能体
@@ -99,13 +99,13 @@ COPG-VD 可以无界面脚本化驱动：整个模块由一个 JSON 文件（`/d
 `scope_mode` 决定哪些进程获得伪装的身份。在限定范围的模式下，身份由 Zygisk 逐进程交付，不会通过 global properties 泄露给系统的其余部分。  
 * **Google Play**（`playstore`，默认）: 仅限 Play 栈（Google Play services、其 unstable 进程和 Play Store）。  
 * **Global**: 整台设备；每个进程都能看到它。  
-* **Whitelist**: 仅限 `scope_whitelist` 中的应用。  
-* **Blacklist**: 除 `scope_blacklist` 中的应用之外的每个应用。  
+* **白名单**: 仅限 `scope_whitelist` 中的应用。  
+* **黑名单**: 除 `scope_blacklist` 中的应用之外的每个应用。  
 
 ### Engines: 伪装如何交付
 每一个都是独立的，都可以关闭：  
-* **Build fields (JNI)**: 在目标进程中重写 `android.os.Build.*`。  
-* **Property hook**: 向目标进程呈现伪装的系统属性（对属性区域进行逐进程的 clean-room 重映射，不 hook 函数）。  
+* **Build 字段 (JNI)**: 在目标进程中重写 `android.os.Build.*`。  
+* **属性钩子**: 向目标进程呈现伪装的系统属性（对属性区域进行逐进程的 clean-room 重映射，不 hook 函数）。  
 * **resetprop**: 重写系统属性，按组管理：identity、version、boot state、SELinux、adb/usb、anti-emulator 以及一次清理。在限定范围的模式下，identity 和 version 组不纳入设备范围的 resetprop（由 Zygisk 逐进程交付）；boot/lock/SELinux 组保持 global。  
 * **DRM / Widevine**（默认关闭）: 向读取它的应用报告所选的 Widevine 安全级别，L1 或 L3。默认情况下它跟随上方的范围；设置 `drm_targets`（一个应用列表）可将 DRM 伪装仅应用于那些应用，独立于 `scope_mode`: 即使某个被列出的应用在主范围之外，模块也会仅为 DRM hook 保持在该应用中加载。为空或缺省表示跟随范围。（需要有范围的模式，非 Global。）  
 
@@ -118,7 +118,7 @@ COPG-VD 可以无界面脚本化驱动：整个模块由一个 JSON 文件（`/d
 
 `"global_fields": [ ... ]` 列表会在设备范围内应用所列出的 Build 字段，即使在限定范围的模式下也是如此，以便让某个值在各处保持一致: 仅适用于对一致性安全的字段（例如 security patch），绝不用于 identity，也绝不用于 Android 版本组。  
 
-### Example JSON config file
+### JSON 配置文件示例
 `/data/adb/COPG-VD/COPG-VD.json`
 ```json
 {
@@ -155,36 +155,38 @@ COPG-VD 可以无界面脚本化驱动：整个模块由一个 JSON 文件（`/d
 }
 ```
 请务必只使用双引号包裹的字符串。  
-上面的代码块以及 `module/COPG-VD.json.example` 由 [Update COPG-VD.json](.github/workflows/update-json.yml) 工作流每天刷新，直接取自最新的 Google 工厂镜像。  
+上面的代码块和 `module/COPG-VD.json.example` 会随每个版本更新，直接取自最新的 Google 出厂镜像。  
 
 ### 保持 fingerprint 为最新
-`fingerprint-update.sh` 会拉取该文件并更新你的配置，既可以从 WebUI（**Check Update** / **Update Now**），也可以自行在**每次开机执行一次**（**Auto-update JSON on boot**，默认开启）。  
+`fingerprint-update.sh` 会拉取该文件并更新你的配置，既可以从 WebUI（**检查更新** / **立即更新**），也可以自行在**每次开机执行一次**（**开机时自动更新 JSON**，默认开启）。  
 * `/data/adb/COPG-VD/COPG-VD.json` 会就地更新，之前的内容会保留在它旁边，命名为 `COPG-VD.json.bak`。  
-* 只有 build 字段会被重写（fingerprint、ID、incremental、timestamp、安全补丁、SDK、UUID、host、user）。你自定义的其他一切都会被保留：额外的键、`scope_mode`、`BOOTLOADER`/`BOARD`/`HARDWARE`、其他对象、键的顺序和格式。  
-* 它绝不会倒退：比已安装版本更旧的上游 build 会被拒绝。这是常见情况（仓库可能落后于你手动更新的配置），同时也是在 Android 上最重要的防护，因为 Android 上唯一可用的下载器是 busybox `wget`，它无法验证 TLS 证书: 出于同样的原因，每个值在使用前都会经过校验。  
-* 如果你的配置文件伪装的是**另一台设备**（不同的 `BRAND`/`DEVICE`/`MANUFACTURER`/`MODEL`/`PRODUCT`），则不会应用任何内容: 在另一份配置上套用 Pixel 的 fingerprint 比用旧的 fingerprint 更糟。  
+* 只有 build 字段会被重写（fingerprint、ID、display、incremental、timestamp、安全补丁、preview SDK、SDK fingerprint、UUID、host、user）。你自定义的其他一切都会被保留：额外的键、`scope_mode`、`BOOTLOADER`/`BOARD`/`HARDWARE`、其他对象、键的顺序和格式。  
+* 它绝不会倒退：比已安装版本更旧的上游 build 会被拒绝。这是常见情况（仓库可能落后于你手动更新的配置）。设备上有 `curl` 时用它下载，否则使用 root 管理器的 busybox `wget`，它无法验证 TLS 证书：正因如此，下载的一切都带有签名并会先行校验，每个值在使用前也都会经过校验。  
+* 如果你的配置文件是**另一款 Pixel**，它会在自己的渠道内更新，该渠道通过其确切的 build 找到。如果设备或 build 不在列表中（不同的 `BRAND`/`DEVICE`/`MANUFACTURER`/`MODEL`/`PRODUCT`），则不会应用任何内容: 在另一份配置上套用 Pixel 的 fingerprint 比用旧的 fingerprint 更糟。  
 * 开机时它在后台运行，并会持续重试约 10 分钟，因为开机完成时 wifi 通常还没就绪。它绝不会拖慢开机。  
 * `resetprop` 会在更新后立即重新应用，但 `android.os.Build` 是在 zygote 启动时由 zygisk 模块写入的：请**重启**以使新值传达到各应用。  
 * 日志位于 `/data/adb/COPG-VD/update.log`。  
 
-### Android 版本: 以及为什么不对其进行伪装
-`ANDROID_VERSION`、`SDK_INT`、`SDK_FULL` 和 `CODENAME` 描述的是**你的 ROM**，而不是被伪装的设备。告诉应用 SDK 比框架实际版本更新，会使它们调用并不存在的 API：Google 的应用崩溃，手机重启，然后一切重新开始。开机本身是能完成的，所以这是一种 **softloop**，而且开机日志里不会显示任何东西。  
+### Android 版本
+`ANDROID_VERSION`、`SDK_INT`、`SDK_FULL` 和 `CODENAME` 描述的是**你的 ROM**，而不是被伪装的设备，因此默认不会更改它们。如果你想让应用看到另一个版本，可以在 **设备** 标签页中通过 **伪装 Android 版本** 来决定，它会在你重启之前显示每个选项的效果。  
 * 它们不在随附的配置中，更新程序也绝不会写入它们。  
-* WebUI 中的 **Spoof Android version** 决定它们是否会被应用：  
-  * **Never**（默认）: 使用 ROM 自身的版本。  
-  * **Up to this ROM**: 仅应用不超过它的部分，实际上意味着降低 SDK。  
-  * **Force**: 完全按照配置的要求强制设置其他版本字段，但即使在这里 SDK 仍会被限制在你 ROM 的值（把 SDK 提到高于真实框架只会导致 softloop，没有任何正当用途），因此自 v6.19 起 **Force 不再导致 softloop**。  
+* 选项：  
+  * **从不**（默认）: 使用 ROM 自身的版本。  
+  * **最高到此 ROM**: 使用配置文件中的版本，前提是相同或更旧。版本、SDK 和代号要么一起应用，要么都不应用：只需其中一个即可，其余的会自动补全，而相互不匹配的值会被拒绝。  
+  * **强制**: 版本和代号与配置文件完全一致，即使比你的 ROM 更新。应用可能会注意到相互矛盾的值，Google 的应用也可能会崩溃。在你更改之前，它会一直保持启用。  
+* **SDK 编号绝不会超过真实值**，无论选择哪个选项：否则应用会调用并不存在的 API，Google 的应用崩溃，手机不断循环重启（即 **softloop**）。  
+* **它会自动撤销。** 如果手机在使用已更改的版本时陷入 softloop 或无法完成启动，模块会恢复为 **从不**，WebUI 也会告知你。请点按 **重试** 再试一次。  
 * 真实版本是从 `/system/build.prop` 读取的，绝不从 `getprop` 读取: 因为那正是本模块所伪造的东西。  
 
-### Analyze
-WebUI 中的 **Analyze**（或 `fingerprint-update.sh analyze`）会审查当前状态下的配置：版本与 ROM 的对比、文件是否仍能被解析（损坏的文件会使模块**什么都不**伪装，而且只有 logcat 会提示）、fingerprint 是否与周围字段一致、模块不读取的键、日期，以及这些 prop 是否已经携带了配置所要求的值。  
+### 分析
+WebUI 中的 **分析**（或 `fingerprint-update.sh analyze`）会审查当前状态下的配置：版本与 ROM 的对比、文件是否仍能被解析（损坏的文件会使模块**什么都不**伪装，而且只有 logcat 会提示）、fingerprint 是否与周围字段一致、模块不读取的键、日期，以及这些 prop 是否已经携带了配置所要求的值。  
 
 ### WebUI
-WebUI 是可选的 (一切都可以直接在 JSON 配置文件中编辑) 但它是驱动模块的便捷方式。它有五个标签页：**About**、**Device**（每个字段，按状态设置，按类别分组）、**Spoofing**（scope 和 engines）、**System**（resetprop 组）以及 **Tools**（Analyze、Check Update、Update Now、Backup/Restore 以及开机自动更新）。它所需的一切都随模块一起打包；只有它的更新功能会在你使用时联网。  
+WebUI 是可选的 (一切都可以直接在 JSON 配置文件中编辑) 但它是驱动模块的便捷方式。它有六个标签页：**关于**、**设备**（每个字段，按状态设置，按类别分组）、**Spoofing**（scope 和 engines）、**系统**（resetprop 组）、**工具**（分析、检查更新、立即更新、获取 Pixel 配置、备份/恢复、开机自动更新、实时日志以及 诊断）以及 **更新**（模块自身的更新）。它所需的一切都随模块一起打包；只有它的更新功能会在你使用时联网。  
 如果你是 Magisk 用户，请使用 KOW 的 KsuWebUI(https://github.com/KOWX712/KsuWebUIStandalone/releases)。 你也可以使用 MMRL 的 WebUI-X Portable(https://github.com/MMRLApp/WebUI-X-Portable/releases)或 STingerLab-SN(https://github.com/dnascorpionofficial/STingerLab-SN/releases)。  
 
 ### 配置中的设置
-`COPG-VD.json` 将其设置放在配置文件旁边，这样你的选择会随备份一起保存，也可以手动编辑：`scope_mode`、各 engine 开关、resetprop 组、`global_fields`，以及一个 `COPG-VD-Settings` 对象（`resetprop`、`autoupdate`、`spoof_version`）。一切都保存在这一个文件中: 开机脚本和 WebUI 都直接从中读取设置，因此你的选择能在模块更新后保留下来。`"spoof_version": "force"` 会从文件中被拒绝并降级：恢复旧备份不得在你不知情的情况下重新启用它。  
+`COPG-VD.json` 将其设置放在配置文件旁边，这样你的选择会随备份一起保存，也可以手动编辑：`scope_mode`、各 engine 开关、resetprop 组、`global_fields`，以及一个 `COPG-VD-Settings` 对象（`resetprop`、`autoupdate`、`spoof_version`）。一切都保存在这一个文件中: 开机脚本和 WebUI 都直接从中读取设置，因此你的选择能在模块更新后保留下来。`"spoof_version": "force"` 还需要在该手机的 WebUI 中进行过确认，因此恢复旧备份无法在你不知情的情况下启用它。  
 
 ## 增量更新 (VDLU)
 
@@ -193,7 +195,7 @@ COPG-VD 内置 **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate) (VDLU)** 
 - **`vdlu/`**（随 zip 一起提供）：`update.sh`（引擎）+ `vdlu-verify` + `config.default` + `keyring/`（公钥）。
 - **状态** 位于 `/data/adb/COPG-VD/vdlu/`（config/journal/blobs/staged/rollback）- 在模块之外，重新刷入后仍然保留。
 - **启动触发器：** `post-fs-data.sh`，在 zygote 之前，COPG-VD 带有 `zygisk/*.so` + `sepolicy.rule`（REBOOT-hard），因此新的 `.so` 会在 zygote 映射它之前被暂存并替换。
-- **WebUI：** 一个带有进度提示和取消功能的 **Updates** 面板（`webroot/vdlu.js`）。
+- **WebUI：** 一个带有进度提示和取消功能的 **更新** 面板（`webroot/vdlu.js`）。
 - **发布：** 参见 `module/vdlu/RELEASE.md`（`vdlu-pack` + `vdlu-sign`，归档 manifest，`vdlu-gc` 清理孤立的 blob，批量推送到 Pages）。
 
 <!-- vd-docs -->
@@ -232,17 +234,17 @@ COPG-VD 内置 **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate) (VDLU)** 
 - **XDA thread:** https://xdaforums.com/t/COPG-VD.4807698/
 - **GitHub:** @VD171 https://github.com/VD171
 
-## License
+## 许可证
 
-**AGPL-3.0-or-later**: 参见 [LICENSE](LICENSE)。COPG-VD 是 VD171 对 AlirezaParsi 原始 COPG（Apache-2.0）的一个 fork，以 GNU AGPL-3.0-or-later 重新授权。网络著佐权（Copyleft）：即使作为服务运行修改后的版本，你也必须提供其源代码。
+**AGPL-3.0-or-later**: 参见 [LICENSE](LICENSE)。COPG-VD 是 VD171 对 AlirezaParsi 原始 COPG（Apache-2.0）的一个 fork，以 GNU AGPL-3.0-or-later 重新授权。网络著佐权（Copyleft）：即使作为服务运行修改后的版本，你也必须提供其源代码。第三方组件的致谢见 [NOTICE](NOTICE.md)。
 
-## Trademarks
+## 商标
 
-COPG-VD 是一个独立的、非官方的项目。它与 Google LLC 没有任何从属关系，未获其认可，也未受其赞助。“Google”、“Google Play”、“Play Integrity”、“Pixel”、“Android”以及相关名称和徽标均为 Google LLC 的商标。COPG-VD 完全在你的设备上运行。
+COPG-VD 是一个独立的、非官方的项目。它与 Google LLC 没有任何从属关系，未获其认可，也未受其赞助。“Google”、“Google Play”、“Pixel”、“Android”以及相关名称和徽标均为 Google LLC 的商标。COPG-VD 完全在你的设备上运行。
 
-## Tags
+## 标签
 
-`Zygisk` `KernelSU` `APatch` `Magisk` `device-spoofing` `fingerprint` `PlayIntegrity` `Pixel` `build.prop` `resetprop` `root` `Android` `COPG-VD`
+`Zygisk` `KernelSU` `APatch` `Magisk` `device-spoofing` `fingerprint` `PlayIntegrityFix` `Pixel` `build.prop` `resetprop` `root` `Android` `COPG-VD`
 
 ---
 

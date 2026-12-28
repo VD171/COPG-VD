@@ -33,69 +33,92 @@ Kde vše v repozitáři leží.
 
 ```
 COPG-VD/
-├── zygisk/                     # native source (built into libspoof.so, per ABI)
-│   ├── spoof_module.cpp        # the Zygisk module: scope, engines, config
-│   ├── prop_virtualizer.cpp    # clean-room per-process property remap (prop hook)
+├── zygisk/                     # nativní zdroj (zabudovaný v libspoof.so, podle ABI)
+│   ├── spoof_module.cpp        # modul Zygisk: rozsah, enginy, konfigurace
+│   ├── version_rule.hpp        # pravidlo verze Androidu, stejné jako v module/version.sh
+│   ├── prop_virtualizer.cpp    # clean-room přemapování vlastností na proces (prop hook)
 │   ├── prop_virtualizer.hpp
-│   ├── atexit.cpp              # vendored (AOSP)
-│   ├── jsmn.h                  # vendored JSON parser (MIT)
+│   ├── atexit.cpp              # přibalený (AOSP)
+│   ├── jsmn.h                  # přibalený JSON parser (MIT)
+│   ├── zygisk.hpp              # hlavičkový soubor Zygisk API
 │   └── CMakeLists.txt
 │
-├── module/                     # the flashable module
-│   ├── module.prop             # id, name, version, versionCode, updateJson
-│   ├── customize.sh            # install-time setup
-│   ├── service.sh              # boot: applies the device-wide resetprop groups
-│   ├── post-fs-data.sh         # pre-zygote: VDLiveUpdate (VDLU) boot trigger + staged .so swap
-│   ├── uninstall.sh            # removes the module and its transient state
-│   ├── fingerprint-update.sh   # profile fetcher + Analyze
-│   ├── sepolicy.rule           # lets the injected process read the config
-│   ├── update.json             # in-app updater manifest
-│   ├── COPG-VD.json.example     # a documented example config
-│   ├── zygisk/<abi>.so         # built library (added by CI at package time)
-│   ├── META-INF/               # installer stub
-│   ├── system/                 # files mounted into the system
-│   ├── vdlu/                   # VDLU self-updater (flashless incremental)
-│   │   ├── update.sh  vdlu-verify     # engine + ed25519-mini signature check
-│   │   ├── config.default  baseline.json   # profile + signed install seed
-│   │   ├── keyring/vd-2026.pub         # release pubkey (raw 32 bytes)
-│   │   └── verify/<abi>/ed25519-mini   # embedded verifier (device ABI kept on install)
-│   └── webroot/                # the WebUI
+├── module/                     # flashovatelný modul
+│   ├── module.prop             # id, název, verze, versionCode, updateJson
+│   ├── customize.sh            # nastavení při instalaci
+│   ├── service.sh              # boot: použije skupiny resetprop pro celé zařízení
+│   ├── post-fs-data.sh         # pre-zygote: rozhodnutí o verzi Androidu, spouštěč VDLU při bootu + výměna připraveného .so
+│   ├── uninstall.sh            # odebere modul a jeho přechodný stav
+│   ├── fingerprint-update.sh   # stahovač profilu + Analyze
+│   ├── version.sh              # politika verze Androidu: pravidlo a rozhodnutí při každém bootu
+│   ├── sepolicy.rule           # umožňuje injektovanému procesu číst konfiguraci
+│   ├── update.json             # manifest in-app aktualizátoru
+│   ├── COPG-VD.json.example     # zdokumentovaná ukázková konfigurace
+│   ├── COPG-VD.json.example.sig # podpis ukázkové konfigurace
+│   ├── .vd/sha256-gate.sh      # kontrola integrity zipu při instalaci
+│   ├── zygisk/<abi>.so         # sestavená knihovna (přidaná CI při balení)
+│   ├── etc/copgvd_scope.dex    # sestavený pomocník pro seznam aplikací (přidává CI při balení)
+│   ├── META-INF/               # stub instalátoru
+│   ├── system/                 # soubory připojené do systému
+│   ├── vdlu/                   # samoaktualizátor VDLU (přírůstkový, bez flashování)
+│   │   ├── update.sh  vdlu-verify     # engine + kontrola podpisu ed25519-mini
+│   │   ├── config.default  baseline.json   # profil + podepsaný instalační seed
+│   │   ├── keyring/                    # veřejné klíče vydání a feedu profilů (surových 32 bajtů)
+│   │   └── verify/<abi>/ed25519-mini   # vestavěný ověřovač (ABI zařízení zachována při instalaci)
+│   └── webroot/                # WebUI
 │       ├── index.html  scripts.js  i18n.js  styles.css  fonts.css  config.json
-│       ├── marked.min.js  icon.png
-│       └── lang/               # en.js + en.json + 20 <code>.json translations
+│       ├── ns.js  boot.js  shell.js  theme.css  cs-dropdown.js  cs-dropdown.css  vdlu.js  vdlu.css
+│       ├── marked.min.js  icon.png  THIRD-PARTY.md
+│       ├── fonts/              # lokálně hostovaná písma
+│       ├── lang/               # en.js + en.json + 21 překladů <code>.json
+│       └── vdlu-i18n/
+│
+├── dex/                        # pomocník pro seznam aplikací a procesů (sestaven do module/etc)
 │
 ├── .github/
 │   ├── workflows/
 │   │   ├── COPG-VD.yml          # build + release (workflow_dispatch)
-│   │   ├── update-json.yml      # daily profile refresh
-│   │   └── wiki-sync.yml        # mirror docs/ into the GitHub wiki
+│   │   ├── ci.yml               # kontroly při každém pushi a pull requestu
+│   │   ├── update-json.yml      # ruční náhled nejnovějšího profilu
+│   │   ├── refresh-release-notes.yml  # přepíše poznámky už publikovaného vydání
+│   │   └── wiki-sync.yml        # zrcadlí docs/ do GitHub wiki
 │   └── scripts/
-│       ├── version.sh           # single source of the version (module.prop)
-│       ├── gen_wiki.sh          # render the wiki from docs/
-│       └── update_copg_json.py  # the daily refresh helper
+│       ├── version.sh           # jediný zdroj verze (module.prop)
+│       ├── gen_wiki.sh          # vykresluje wiki z docs/
+│       └── update_copg_json.py  # pomocník pro aktualizaci dodávaného profilu
 │
-├── tools/                      # documentation and i18n maintenance scripts
-│   ├── fix-switchers.py        # set the language switcher on every doc
-│   ├── fix-links.py            # normalize cross-doc links per location
-│   ├── readme-docs.py          # refresh the README documentation section
-│   └── sync-docs-example.py    # keep the docs example on the shipped profile
+├── tests/                      # test pravidla verze a sondy hooku vlastností
 │
-├── docs/                       # documentation (this folder)
-│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md
-│   └── <code>/                 # the same docs in each of the 20 languages
+├── tools/                      # skripty pro údržbu dokumentace a i18n
+│   ├── fix-switchers.py        # nastaví přepínač jazyků v každém dokumentu
+│   ├── fix-links.py            # normalizuje odkazy mezi dokumenty podle umístění
+│   ├── readme-docs.py          # obnoví sekci dokumentace v README
+│   ├── sync-docs-example.py    # udržuje ukázku z dokumentace v dodávaném profilu
+│   ├── doc-footer.py           # nastaví patičku v každém dokumentu
+│   └── screenshots/            # pořizuje snímky obrazovky WebUI
 │
-├── README.md + README.<code>.md   # 21 languages
+├── docs/                       # dokumentace (tato složka)
+│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md  AI-AGENTS.md
+│   ├── <code>/                 # stejné dokumenty v každém z 21 jazyků
+│   ├── screenshots/<code>/     # WebUI v každém jazyce
+│   └── _tree-comments/         # překlady komentářů v tomto stromu
+│
+├── README.md + README.<code>.md   # 22 jazyků
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md
 ├── LICENSE                     # AGPL-3.0-or-later
-└── screenshots/                # images used by the README
+├── NOTICE.md  LICENSE-APACHE
+└── images/                     # obrázky používané souborem README
 ```
 
 ## Runtime konfigurace (není v repozitáři)
 
 `/data/adb/COPG-VD/` na zařízení je vlastní adresář modulu: `COPG-VD.json` drží profil a nastavení
-(viz [CONFIGURATION.md](CONFIGURATION.md)), vedle `update.log`, `update.state` a `update.status`.
-Konfigurace se nikdy necommituje, `module/COPG-VD.json.example` je šablona.
+(viz [CONFIGURATION.md](CONFIGURATION.md)), vedle `update.log`, `update.state` a `update.status`,
+rozhodnutí o verzi Androidu při každém bootu (`version.state` a také `version.trial`,
+`version.tripped` a `.force`, když se uplatní), předchozí konfigurace (`COPG-VD.json.bak`) a
+složky aktualizátoru modulu (`vdlu/`). Konfigurace se nikdy necommituje,
+`module/COPG-VD.json.example` je šablona.
 
 <!-- doc-footer -->
 

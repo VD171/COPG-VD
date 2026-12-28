@@ -54,7 +54,7 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # Guard the translated docs before mirroring: fail if an accented-Latin
       # translation was ASCII-folded (diacritics stripped). Guards docs, never a release.

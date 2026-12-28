@@ -88,9 +88,10 @@ sahtelememesi anlamına gelir.
 ## Profili güncel tutmak
 
 `fingerprint-update.sh`, build alanlarını en yeni Google fabrika imajından, WebUI'den veya
-önyükleme başına bir kez yeniler. Modülün kendi birlikte gelen indiricisini kullanır
-(`PATH`'ten bir `curl`/`wget` değil), kullanmadan önce her değeri doğrular, asla geriye
-gitmez ve farklı bir cihazı sahteleyen bir profili reddeder. `android.os.Build` zygote
+önyükleme başına bir kez yeniler. Cihazda varsa `curl`, yoksa kök yöneticisinin
+busybox `wget`'ini kullanır, indirdiği her şeyde bir imzayı denetler, kullanmadan önce her değeri
+doğrular, asla geriye gitmez ve profilin cihazı veya build'i listede olmadığında hiçbir şey
+uygulamaz. `android.os.Build` zygote
 başlangıcında yazılır, bu yüzden yeni değerler bir sonraki yeniden başlatmada uygulamalara
 ulaşır. Kullanıcı tarafı için [USER-GUIDE.md](USER-GUIDE.md) bölümüne ve alanlar için
 [CONFIGURATION.md](CONFIGURATION.md) bölümüne bakın.
@@ -100,7 +101,18 @@ ulaşır. Kullanıcı tarafı için [USER-GUIDE.md](USER-GUIDE.md) bölümüne v
 `SDK_INT` / `ANDROID_VERSION` değerini ROM'un framework'ünün gerçekte olduğundan daha
 yükseğe çıkarmak, uygulamaların var olmayan API'leri çağırmasına neden olur, bu da
 Google'ın uygulamalarını çökertir ve telefonu bir softloop'a sokar. Bu nedenle sürüm grubu
-varsayılan olarak kapalıdır ve `spoof_version`'ın arkasında kapılıdır, ayrıca v6.19'dan beri SDK, **her** politika altında (Force dahil) gerçek framework değerinde ek olarak sınırlanır, bu yüzden zorlanmış daha yüksek SDK'lı bir profil bile softloop yapamaz (Force yine de dize sürüm alanlarını zorlar). Modül gerçek sürümü
+varsayılan olarak kapalıdır ve `spoof_version`'ın arkasında kapılıdır, SDK numarası da
+politika ne olursa olsun asla gerçeğinin üzerine çıkarılmaz.
+
+Politikaya her önyüklemede bir kez, zygote'tan önce, `module/version.sh` karar verir ve bunu
+`/data/adb/COPG-VD/version.state` dosyasına yazar. Hem kütüphane hem de betikler bu kararı okur. Bir
+politikayı ve bir profili değerlere dönüştüren kural aynı dosyada bulunur, kütüphane için ikizi
+`zygisk/version_rule.hpp` içindedir ve `tests/version-rule-test.sh` ikisinin her zaman uyuştuğunu
+denetler. Değiştirilmiş bir sürümle yapılan açılış denemededir: Android'in çekirdek süreci yeniden
+başlamak zorunda kalırsa veya önyükleme hiç tamamlanmazsa, kullanıcı tekrar seçene kadar politika
+`never` değerine döner.
+
+Modül gerçek sürümü
 `/system/build.prop` dosyasından okur, asla `getprop` üzerinden değil, çünkü `getprop` tam
 olarak sahtelediği şeydir. Tuzak için [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap)
 bölümüne bakın.

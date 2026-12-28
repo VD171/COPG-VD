@@ -7,7 +7,7 @@ window.VDLU_I18N_DE = {
   st_PLANNED: 'Geplant', st_FETCHING: 'Wird geladen', st_FETCHED: 'Geladen', st_APPLYING: 'Wird angewendet',
   st_APPLIED_LIVE: 'Angewendet (live)', st_PENDING_REBOOT: 'Neustart erforderlich', st_DONE: 'Fertig', st_ERROR: 'Fehler',
   processing: 'Verarbeiten', updating: 'Aktualisieren', close: 'Schließen', ok: 'OK', cancel: 'Abbrechen',
-  bannerReboot: 'Neu starten, um die neue zu aktivieren', so: '.so',
+  bannerReboot: 'Neu starten, um die neue <code>.so</code> zu aktivieren',
   appliedV: 'angewendet', updated: 'Aktualisiert', allVerified: 'alles überprüft',
   appliedLive: 'angewendet (live)', appliedShort: 'Angewendet', needRebootSo: 'Neustart nötig, um die <code>.so</code> zu aktivieren',
   error: 'Fehler', engineFail: 'Engine-Fehler', retry: 'Wiederholen',
@@ -26,8 +26,8 @@ window.VDLU_I18N_DE = {
   bootstrapping: 'Updater wird vorbereitet…', bootstrapSub: 'einmaliger Download des Fetchers', bootstrapFail: 'Updater konnte nicht vorbereitet werden',
   searching: 'Suchen…', upToDate: 'Aktuell', nothingNew: 'nichts Neues',
   ahead: 'Neuer als der Feed', aheadSub: 'deine Version ist neuer als das veröffentlichte Update', silentUpdate: 'Stilles Update', silentUpdateSub: 'Wendet Updates im Hintergrund an, ohne die Neustart-Leiste anzuzeigen.',
-  deferred: 'Download verschoben', deferredSub: 'wartet auf das erlaubte Netzwerk, wird bei der nächsten Prüfung fortgesetzt',
-  updateAvail: 'Update verfügbar', install: 'installieren', fileOne: 'Datei', fileMany: 'Dateien',
+  deferred: 'Download verschoben', deferredSub: 'wartet auf das erlaubte Netzwerk, wird bei der nächsten Prüfung fortgesetzt', deferredBusy: 'das Modul ist beschäftigt, wird bei der nächsten Prüfung fortgesetzt',
+  updateAvail: 'Update verfügbar', install: 'installieren', fileOne: 'Datei', fileFew: 'Dateien', fileMany: 'Dateien',
   requiresReboot: 'erfordert Neustart', checkFail: 'Prüfung fehlgeschlagen', offline: 'Offline', busy: 'Eine Prüfung läuft bereits', ksuUnavailable: 'KSU-API nicht verfügbar',
-  pendingUpdate: 'Ausstehendes Update', notNow: 'Nicht jetzt', srcPlaceholder: 'https://…/&lt;Modul&gt;'
+  pendingUpdate: 'Ausstehendes Update', notNow: 'Nicht jetzt', srcPlaceholder: 'https://…/<Modul>'
 };

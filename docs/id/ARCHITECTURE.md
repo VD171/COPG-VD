@@ -85,9 +85,10 @@ yang tidak dapat diparse berarti modul tidak men-spoof apa pun.
 ## Menjaga profil tetap segar
 
 `fingerprint-update.sh` menyegarkan field build dari factory image Google terbaru, dari WebUI
-atau sekali per boot. Ia menggunakan downloader bawaan modul sendiri (bukan `curl`/`wget` dari
-`PATH`), memvalidasi setiap nilai sebelum digunakan, tidak pernah mundur, dan menolak profil
-yang men-spoof perangkat yang berbeda. `android.os.Build` ditulis saat zygote mulai, jadi
+atau sekali per boot. Ia menggunakan `curl` bila perangkat memilikinya, jika tidak `wget` busybox
+milik root manager, memeriksa tanda tangan pada semua yang diunduhnya, memvalidasi setiap nilai
+sebelum digunakan, tidak pernah mundur, dan tidak menerapkan apa pun bila perangkat atau build
+profil tidak ada dalam daftar. `android.os.Build` ditulis saat zygote mulai, jadi
 nilai baru mencapai aplikasi pada reboot berikutnya. Lihat [USER-GUIDE.md](USER-GUIDE.md)
 untuk sisi pengguna dan [CONFIGURATION.md](CONFIGURATION.md) untuk field-field-nya.
 
@@ -96,7 +97,16 @@ untuk sisi pengguna dan [CONFIGURATION.md](CONFIGURATION.md) untuk field-field-n
 Menaikkan `SDK_INT` / `ANDROID_VERSION` di atas versi framework ROM yang sebenarnya membuat
 aplikasi memanggil API yang tidak ada, yang membuat aplikasi Google crash dan mereboot ponsel
 ke dalam softloop. Oleh karena itu grup version nonaktif secara default dan dikunci di balik
-`spoof_version`, dan sejak v6.19 SDK juga dibatasi pada nilai framework sebenarnya di bawah **setiap** kebijakan (termasuk Force), sehingga bahkan profil dengan SDK lebih tinggi yang dipaksakan pun tidak dapat softloop (Force tetap memaksa field versi string). Modul membaca versi sebenarnya dari `/system/build.prop`, tidak pernah dari
+`spoof_version`, dan angka SDK tidak pernah dinaikkan melebihi yang asli, apa pun kebijakannya.
+
+Kebijakan diputuskan sekali per boot, sebelum zygote, oleh `module/version.sh`, yang menuliskannya ke
+`/data/adb/COPG-VD/version.state`. Pustaka dan skrip sama-sama membaca keputusan itu. Aturan yang
+mengubah kebijakan dan profil menjadi nilai berada di file yang sama, dengan kembaran untuk pustaka di
+`zygisk/version_rule.hpp`, dan `tests/version-rule-test.sh` memeriksa bahwa keduanya selalu sepakat. Boot
+dengan versi yang diubah berada dalam masa percobaan: jika proses inti Android harus dimulai lagi, atau
+boot tidak pernah selesai, kebijakan kembali ke `never` sampai pengguna memilih lagi.
+
+Modul membaca versi sebenarnya dari `/system/build.prop`, tidak pernah dari
 `getprop`, karena `getprop` justru hal yang dipalsukannya. Lihat jebakannya di
 [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
 

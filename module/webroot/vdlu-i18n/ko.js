@@ -3,12 +3,12 @@
  *   VDLU.init({ ..., i18n: window.VDLU_I18N_KO });
  */
 window.VDLU_I18N_KO = {
-  ph_diff: '분석 중', ph_fetch: '다운로드 중', ph_apply: '적용 중', ph_delete: '제거 중', ph_commit: '확인 중',
+  ph_diff: '분석 중', ph_fetch: '다운로드 중', ph_apply: '적용 중', ph_delete: '제거 중', ph_commit: '검증 중',
   st_PLANNED: '예약됨', st_FETCHING: '다운로드 중', st_FETCHED: '다운로드됨', st_APPLYING: '적용 중',
   st_APPLIED_LIVE: '적용됨(라이브)', st_PENDING_REBOOT: '재부팅 대기 중', st_DONE: '완료', st_ERROR: '오류',
   processing: '처리 중', updating: '업데이트 중', close: '닫기', ok: '확인', cancel: '취소',
-  bannerReboot: '새 항목을 적용하려면 재부팅하세요', so: '.so',
-  appliedV: '적용됨', updated: '업데이트됨', allVerified: '모두 확인됨',
+  bannerReboot: '새 <code>.so</code>를 적용하려면 재부팅하세요',
+  appliedV: '적용됨', updated: '업데이트됨', allVerified: '모두 검증됨',
   appliedLive: '적용됨(라이브)', appliedShort: '적용됨', needRebootSo: '<code>.so</code>를 적용하려면 재부팅이 필요합니다',
   error: '오류', engineFail: '엔진 오류', retry: '다시 시도',
   cancelled: '취소됨', applied: '적용됨', resumable: '재개 가능', resume: '재개',
@@ -25,9 +25,9 @@ window.VDLU_I18N_KO = {
   savedToast: '저장됨', saveFail: '저장 실패', sourceSaved: '소스 저장됨',
   bootstrapping: '업데이터 준비 중…', bootstrapSub: '페처 일회성 다운로드', bootstrapFail: '업데이터를 준비할 수 없습니다',
   searching: '검색 중…', upToDate: '최신 상태', nothingNew: '새 항목 없음',
-  ahead: '피드보다 최신', aheadSub: '현재 버전이 게시된 업데이트보다 최신입니다', silentUpdate: '무음 업데이트', silentUpdateSub: '재부팅 바를 표시하지 않고 백그라운드에서 업데이트를 적용합니다.',
-  deferred: '다운로드 연기됨', deferredSub: '허용된 네트워크 대기 중, 다음 확인 시 재개됩니다',
-  updateAvail: '업데이트 있음', install: '설치', fileOne: '파일', fileMany: '파일',
+  ahead: '피드보다 최신', aheadSub: '현재 버전이 게시된 업데이트보다 최신입니다', silentUpdate: '조용한 업데이트', silentUpdateSub: '재부팅 바를 표시하지 않고 백그라운드에서 업데이트를 적용합니다.',
+  deferred: '다운로드 연기됨', deferredSub: '허용된 네트워크 대기 중, 다음 확인 시 재개됩니다', deferredBusy: '모듈이 사용 중, 다음 확인 시 재개됩니다',
+  updateAvail: '업데이트 있음', install: '설치', fileOne: '파일', fileFew: '파일', fileMany: '파일',
   requiresReboot: '재부팅 필요', checkFail: '확인 실패', offline: '오프라인', busy: '확인이 이미 진행 중입니다', ksuUnavailable: 'KSU API 사용 불가',
-  pendingUpdate: '대기 중인 업데이트', notNow: '나중에', srcPlaceholder: 'https://…/&lt;모듈&gt;'
+  pendingUpdate: '대기 중인 업데이트', notNow: '나중에', srcPlaceholder: 'https://…/<모듈>'
 };

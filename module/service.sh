@@ -23,11 +23,16 @@
 #  E-mail         : vd.priv8@pm.me
 # ======================================================================
 
+# The root manager runs module scripts with umask 0: without this, everything created here is world-writable.
+umask 022
+
 MODDIR=${0%/*}
 DATA_DIR="/data/adb/COPG-VD"
 COPG_VD_JSON="$DATA_DIR/COPG-VD.json"
 LEGACY_JSON="/data/adb/COPG-VD.json"
-FORCE_MARKER="$DATA_DIR/.force"
+
+VP_DIR=$DATA_DIR
+. "$MODDIR/version.sh"
 
 cfg_setting() {
     [ -f "$COPG_VD_JSON" ] || return 0
@@ -51,49 +56,14 @@ migrate_data_dir() {
     rm -f /data/adb/.COPG-VD.update.* 2>/dev/null
 }
 
-ROM_PROP="/system/build.prop"
 VERSION_KEYS="ANDROID_VERSION SDK_INT SDK_FULL CODENAME"
 VERSION_GROUP_KEYS="ANDROID_VERSION SDK_INT SDK_FULL CODENAME INCREMENTAL SECURITY_PATCH PREVIEW_SDK SDK_FINGERPRINT FIRST_API_LEVEL"
 DERIVED_RELCOD="ro.build.version.release_or_codename ro.build.version.release_or_preview_display ro.odm.build.version.release_or_codename ro.odm_dlkm.build.version.release_or_codename ro.product.build.version.release_or_codename ro.system.build.version.release_or_codename ro.system_dlkm.build.version.release_or_codename ro.system_ext.build.version.release_or_codename ro.vendor.build.version.release_or_codename ro.vendor_dlkm.build.version.release_or_codename ro.bootimage.build.version.release_or_codename"
 
-rom_prop() {
-    grep -m 1 "^$1=" "$ROM_PROP" 2>/dev/null | cut -d= -f2-
-}
-
-spoof_version_policy() {
-    [ -e "$FORCE_MARKER" ] && { echo force; return; }
-    # the .force marker is the only Force path; spoof_version:"force" in the JSON maps to never.
-    case "$(cfg_setting spoof_version)" in
-        rom) echo rom ;; *) echo never ;;
-    esac
-}
-
-version_allowed() {
-    [ "$POLICY_VERSION" = never ] && return 1
-    # The numeric SDK is never raised above the real framework SDK, even under Force;
-    # Force still forces the other version fields below.
-    case "$1" in
-        SDK_INT)
-            rom=$(rom_prop ro.build.version.sdk)
-            case "$2$rom" in *[!0-9]*) return 1 ;; esac
-            [ "$2" -le "$rom" ] ;;
-        SDK_FULL)
-            rom=$(rom_prop ro.build.version.sdk)
-            case "$2" in "$rom"|"$rom".*) return 0 ;; *) return 1 ;; esac ;;
-        *)
-            [ "$POLICY_VERSION" = force ] && return 0
-            case "$1" in
-                ANDROID_VERSION) [ "$2" = "$(rom_prop ro.build.version.release)" ] ;;
-                CODENAME)        [ "$2" = "$(rom_prop ro.build.version.codename)" ] ;;
-                *) return 1 ;;
-            esac ;;
-    esac
-}
-
 aplicar_derivados() {
     codename="$1"; release="$2"
-    [ -n "$codename" ] || codename=$(rom_prop ro.build.version.codename)
-    [ -n "$release" ] || release=$(rom_prop ro.build.version.release)
+    [ -n "$codename" ] || codename=$R_COD
+    [ -n "$release" ] || release=$R_REL
     if [ "$codename" = "REL" ] || [ -z "$codename" ]; then valor="$release"; else valor="$codename"; fi
     [ -n "$valor" ] || return 0
     for prop in $DERIVED_RELCOD; do
@@ -111,6 +81,25 @@ find_resetprop() {
 }
 bin_resetprop=$(find_resetprop)
 
+# Deleting a property leaves a hole in the memory of its area, which shows that it was there. The areas are noted
+# here and closed at the end of the boot pass.
+HOLES=/data/adb/COPG-VD/.prop-areas
+prop_delete() {
+    area=$(getprop -Z "$1" 2>/dev/null)
+    "$bin_resetprop" --delete "$1" 2>/dev/null
+    [ -z "$area" ] || echo "$area" >> "$HOLES"
+}
+
+# Only the areas that have a hole, and only at boot. Compacting moves properties that running processes have
+# already located, and one written to the same area at that moment corrupts it: then nothing can list the
+# properties until the next start.
+close_holes() {
+    [ "$PROPS_LIVE" = 1 ] || sort -u "$HOLES" 2>/dev/null | while read -r area; do
+        "$bin_resetprop" --compact "$area" >/dev/null 2>&1
+    done
+    rm -f "$HOLES"
+}
+
 propreset() {
     name="$1"
     value="$2"
@@ -119,6 +108,22 @@ propreset() {
     [ -z "$current" ] || [ "$current" = "$value" ] && return 0
     "$bin_resetprop" -n "$name" "$value" && return 0
     return 1
+}
+
+# The real version back in every property that carries it.
+restore_version_props() {
+    getprop_output=$(getprop)
+    vp_load_rom
+    get_prop_mapping | while IFS='|' read -r json_key props; do
+        case "$json_key" in
+            ANDROID_VERSION) real=$R_REL ;; SDK_INT) real=$R_SDK ;; SDK_FULL) real=$R_FULL ;; CODENAME) real=$R_COD ;;
+            *) continue ;;
+        esac
+        old_ifs="$IFS"; IFS='|'
+        for prop in $props; do propreset "$prop" "$real"; done
+        IFS="$old_ifs"
+    done
+    aplicar_derivados "$R_COD" "$R_REL"
 }
 
 read_delete_list() {
@@ -165,16 +170,25 @@ MAPPING
 
 rp_enabled() {
     [ "$(cfg_setting resetprop)" = false ] && return 1
-    printf '%s' "$json_flat" | grep -qE '"enabled"[[:space:]]*:[[:space:]]*false' && return 1
+    # "enabled" of the resetprop object only, whichever side of its groups it is on
+    printf '%s' "$json_flat" | grep -o '"resetprop"[[:space:]]*:[[:space:]]*{[^}]*}[^}]*' \
+      | grep -qE '"enabled"[[:space:]]*:[[:space:]]*false' && return 1
     return 0
+}
+
+# A field of the profile itself. The same name inside process_overrides belongs to one app, not to the device.
+prof_has() { printf '%s' "$VP_PROFILE" | grep -q "\"$1\"[[:space:]]*:[[:space:]]*\"[^\"]*\""; }
+prof_get() {
+    printf '%s' "$VP_PROFILE" | grep -o "\"$1\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" | head -n 1 \
+      | sed 's/^"[^"]*"[[:space:]]*:[[:space:]]*"//; s/"$//'
 }
 group_on() {
     printf '%s' "$GRUPOS" | grep -qE "\"$1\"[[:space:]]*:[[:space:]]*false" && return 1
     return 0
 }
 delprop_re() {
-    echo "$getprop_output" | sed -n 's/^\[\([^]]*\)\]:.*/\1/p' | grep -iE "$1" | while read -r p; do
-        [ -n "$p" ] && "$bin_resetprop" --delete "$p" 2>/dev/null
+    echo "$getprop_output" | sed -n 's/^\[\([^]]*\)\]:.*/\1/p' | grep -iE "$1" | grep -v "${2:-^$}" | while read -r p; do
+        [ -n "$p" ] && prop_delete "$p"
     done
 }
 
@@ -198,6 +212,13 @@ apply_boot_state() {
     propreset ro.boot.dp_fw_check 1
     propreset vendor.boot.vbmeta.device_state locked
     propreset vendor.boot.verifiedbootstate green
+}
+# Android's persistent data block service creates this one seconds after the module scripts start, so it does
+# not exist yet when apply_boot_state runs.
+apply_late_props() {
+    rp_enabled && group_on boot_state || return 0
+    getprop_output=$(getprop)
+    propreset sys.oem_unlock_allowed 0
 }
 apply_selinux_bootmode() {
     propreset ro.boot.selinux enforcing
@@ -226,14 +247,16 @@ apply_anti_emulator() {
     delprop_re '^(qemu\.|ro\.kernel\.qemu)'
 }
 apply_cleanup() {
-    delprop_re 'pihook|pixelprop|lineage|crdroid|modversion|aospa|evolution|pixelos|derpfest|axion|XLua|LSPosed|spoof\.gms'
+    # Only at boot, the ROM reads its own while the phone runs. It writes most of persist.sys.axion_ again on
+    # every start, so deleting the others would hide nothing and would compact the very area it is writing to.
+    [ "$PROPS_LIVE" = 1 ] || delprop_re 'pihook|pixelprop|lineage|crdroid|modversion|aospa|evolution|pixelos|derpfest|axion|XLua|LSPosed|spoof\.gms' '^persist\.sys\.axion_'
     for p in ro.build.type ro.system.build.type ro.vendor.build.type ro.product.build.type ro.odm.build.type ro.system_ext.build.type; do
         propreset "$p" user
     done
     for p in ro.build.tags ro.system.build.tags ro.vendor.build.tags ro.product.build.tags ro.odm.build.tags ro.system_ext.build.tags; do
         propreset "$p" release-keys
     done
-    "$bin_resetprop" --compact 2>/dev/null
+    close_holes
 }
 
 apply_global_fields() {
@@ -244,8 +267,7 @@ apply_global_fields() {
     case " $GLOBAL_FIELDS " in *" $json_key "*) ;; *) continue ;; esac
     case " $VERSION_KEYS " in *" $json_key "*) continue ;; esac
     case " $GF_DELETE " in *" $json_key "*) continue ;; esac
-    echo "$json_content" | grep -q "\"$json_key\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" || continue
-    json_value=$(echo "$json_content" | grep -o "\"$json_key\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" | head -n 1 | sed 's/.*:[[:space:]]*"\(.*\)"/\1/')
+    json_value=$(prof_get "$json_key")
     [ -n "$json_value" ] || continue
     old_ifs="$IFS"; IFS='|'
     for prop in $props; do propreset "$prop" "$json_value"; done
@@ -255,7 +277,7 @@ apply_global_fields() {
 
 write_security_patch_txt() {
   [ -d /data/adb/tricky_store ] || return 0
-  sp=$(echo "$json_content" | grep -o '"SECURITY_PATCH"[[:space:]]*:[[:space:]]*"[^"]*"' | head -n 1 | sed 's/.*:[[:space:]]*"\(.*\)"/\1/')
+  sp=$(prof_get SECURITY_PATCH)
   [ -n "$sp" ] || return 0
   sp_sys=$(echo "$sp" | tr -d '-' | cut -c1-6)
   printf 'system=%s\nboot=%s\nvendor=%s\n' "$sp_sys" "$sp" "$sp" > /data/adb/tricky_store/security_patch.txt
@@ -264,9 +286,12 @@ write_security_patch_txt() {
 }
 
 apply_props() {
+  rm -f "$HOLES"
   json_content=$(cat "$COPG_VD_JSON")
   getprop_output=$(getprop)
-  POLICY_VERSION=$(spoof_version_policy)
+  vp_load_rom
+  vp_load_config
+  vp_resolve "$(vp_policy)" "$C_REL" "$C_SDK" "$C_FULL" "$C_COD"
   json_flat=$(echo "$json_content" | tr -d '\n')
   GRUPOS=$(printf '%s' "$json_flat" | grep -o '"grupos"[[:space:]]*:[[:space:]]*{[^}]*}')
   SCOPE_MODE=$(printf '%s' "$json_flat" | grep -o '"scope_mode"[[:space:]]*:[[:space:]]*"[^"]*"' | head -n 1 | sed 's/.*:[[:space:]]*"\(.*\)"/\1/')
@@ -284,11 +309,16 @@ apply_props() {
         *" $json_key "*) { [ "$SCOPE_MODE" = global ] && group_on version;  } || continue ;;
         *)               { [ "$SCOPE_MODE" = global ] && group_on identity; } || continue ;;
       esac
-      present=0; echo "$json_content" | grep -q "\"$json_key\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" && present=1
-      json_value=$(echo "$json_content" | grep -o "\"$json_key\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" | head -n 1 | sed 's/.*:[[:space:]]*"\(.*\)"/\1/')
+      present=0; prof_has "$json_key" && present=1
+      json_value=$(prof_get "$json_key")
       case " $VERSION_KEYS " in
         *" $json_key "*)
-            { [ "$present" = 1 ] && version_allowed "$json_key" "$json_value"; } || continue ;;
+            case "$json_key" in
+                ANDROID_VERSION) json_value=$V_REL ;; SDK_INT) json_value=$V_SDK ;;
+                SDK_FULL) json_value=$V_FULL ;; CODENAME) json_value=$V_COD ;;
+            esac
+            [ -n "$json_value" ] || continue
+            present=1 ;;
       esac
       if [ "$json_key" = "TAGS" ]; then
         json_value="release-keys"; present=1
@@ -301,11 +331,6 @@ apply_props() {
               BUILD_DATE="$(LC_ALL=C TZ=UTC date -u -d "@$json_value")"
               for prop in ro.build.date ro.odm.build.date ro.product.build.date ro.odm_dlkm.build.date ro.system.build.date ro.system_dlkm.build.date ro.system_ext.build.date ro.vendor.build.date ro.vendor_dlkm.build.date; do
                   propreset "$prop" "$BUILD_DATE"
-              done
-          elif [ "$json_key" = "SDK_INT" ]; then
-              SDK_FULL="$json_value.0"
-              for prop in ro.build.version.sdk_full ro.odm.build.version.sdk_full ro.product.build.version.sdk_full ro.system.build.version.sdk_full ro.system_ext.build.version.sdk_full ro.vendor_dlkm.build.version.sdk_full ro.vendor.build.version.sdk_full ro.odm_dlkm.build.version.sdk_full ro.system_dlkm.build.version.sdk_full; do
-                  propreset "$prop" "$SDK_FULL"
               done
           elif [ "$json_key" = "FINGERPRINT" ]; then
               DESCRIPTION="$(echo "$json_value" | awk -F'[:/]' '{print $2"-"$7" "$4" "$5" "$6" "$8}')"
@@ -324,7 +349,7 @@ apply_props() {
     done
 
     if [ "$SCOPE_MODE" = global ] && group_on version; then
-      fal=$(printf '%s' "$json_flat" | grep -o '"FIRST_API_LEVEL"[[:space:]]*:[[:space:]]*"[^"]*"' | head -n 1 | sed 's/.*:[[:space:]]*"\(.*\)"/\1/')
+      fal=$(prof_get FIRST_API_LEVEL)
       case " $DELETE_LIST " in *" FIRST_API_LEVEL "*) fal="" ;; esac
       if [ -n "$fal" ]; then
         propreset ro.product.first_api_level "$fal"
@@ -335,17 +360,13 @@ apply_props() {
     for d in $DELETE_LIST; do
       case " $VERSION_KEYS " in *" $d "*) continue ;; esac
       case "$d" in
-        ro.*|persist.*|sys.*|vendor.*|debug.*) "$bin_resetprop" --delete "$d" 2>/dev/null ;;
+        ro.*|persist.*|sys.*|vendor.*|debug.*) prop_delete "$d" ;;
         *) dprops=$(get_prop_mapping | awk -F'|' -v k="$d" '$1==k{for(i=2;i<=NF;i++) print $i}')
-           for p in $dprops; do "$bin_resetprop" --delete "$p" 2>/dev/null; done ;;
+           for p in $dprops; do prop_delete "$p"; done ;;
       esac
     done
 
-    cod=$(echo "$json_content" | grep -o "\"CODENAME\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" | head -n 1 | sed 's/.*:[[:space:]]*"\(.*\)"/\1/')
-    rel=$(echo "$json_content" | grep -o "\"ANDROID_VERSION\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" | head -n 1 | sed 's/.*:[[:space:]]*"\(.*\)"/\1/')
-    version_allowed CODENAME "$cod" || cod=""
-    version_allowed ANDROID_VERSION "$rel" || rel=""
-    { [ "$SCOPE_MODE" = global ] && group_on version; } && aplicar_derivados "$cod" "$rel"
+    { [ "$SCOPE_MODE" = global ] && group_on version; } && aplicar_derivados "$V_COD" "$V_REL"
 
     group_on boot_state       && apply_boot_state
     group_on selinux_bootmode && apply_selinux_bootmode
@@ -357,23 +378,38 @@ apply_props() {
 
 migrate_data_dir
 
+PROPS_LIVE=0
 if [ "$1" = "--props-only" ]; then
+    PROPS_LIVE=1
     apply_props
-    # consume the one-shot force marker here too, else a WebUI-set force survives a
-    # --props-only re-apply and keeps forcing (possibly version-mismatched) spoofing.
-    rm -f "$FORCE_MARKER" 2>/dev/null
     exit 0
 fi
 
-rm -f "$FORCE_MARKER" 2>/dev/null
-
 apply_props
 
+# A start with a changed Android version is on trial. If Android's core process has to start again, the change is
+# undone right here, so the softloop ends by itself without waiting for the user.
+guard_version() {
+    [ -e "$VP_TRIAL" ] && vp_softlooping || return 0
+    vp_trip
+    restore_version_props
+    log -t COPG-VD "the changed Android version made the phone softloop: turned off until it is chosen again"
+}
+
 until [ "$(getprop sys.boot_completed)" = "1" ]; do
+    guard_version
     sleep 2
 done
 
 sleep 2
+
+[ -e "$VP_TRIAL" ] && vp_write "$VP_TRIAL" started
+
+apply_late_props
+
+# Files created before the scripts set a umask are still writable by everyone. The engine also closes these
+# two, but it does not run when the update at boot is turned off.
+find "$DATA_DIR" "$MODDIR" \( -type f -o -type d \) -perm /022 -exec chmod go-w {} + 2>/dev/null
 
 chmod 0644 "$COPG_VD_JSON"
 chcon u:object_r:system_file:s0 "$COPG_VD_JSON"
@@ -384,4 +420,15 @@ chcon u:object_r:system_file:s0 "$MODDIR/COPG-VD.json" 2>/dev/null
 
 if [ "$(cfg_setting autoupdate)" != false ] && [ -f "$MODDIR/fingerprint-update.sh" ]; then
     sh "$MODDIR/fingerprint-update.sh" boot >/dev/null 2>&1 &
+fi
+
+# The trial ends when the phone has stayed up for a while.
+if [ -e "$VP_TRIAL" ]; then
+    i=0
+    while [ "$i" -lt 60 ] && [ -e "$VP_TRIAL" ]; do
+        sleep 3
+        guard_version
+        i=$((i + 1))
+    done
+    rm -f "$VP_TRIAL"
 fi

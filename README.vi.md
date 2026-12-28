@@ -62,7 +62,7 @@
 
 ## Tại sao
 
-Các ứng dụng ngày càng từ chối chạy, hoặc âm thầm hạ cấp, khi thiết bị mà chúng thấy không phải là một chiếc điện thoại sạch và được chứng nhận: Play Integrity, các mức DRM và những kiểm tra thiết bị riêng của từng ứng dụng đều đọc build fingerprint và các thuộc tính hệ thống. COPG-VD viết lại danh tính đó để các ứng dụng thấy một chiếc Pixel nhất quán (hoặc bất kỳ thiết bị nào bạn cấu hình) thay vì thiết bị thật của bạn. Với một fingerprint hoạt động được, bạn thường không cần PlayIntegrityFix hay GooglePhotosUnlimited: đây là một lựa chọn thay thế nhẹ hơn và bền bỉ hơn, và theo mặc định nó giới hạn việc giả mạo trong ngăn xếp Google Play nên phần còn lại của hệ thống không bị động đến.
+Các ứng dụng ngày càng từ chối chạy, hoặc âm thầm hạ cấp, khi thiết bị mà chúng thấy không phải là một chiếc điện thoại sạch và được chứng nhận: các kiểm tra chứng nhận, các mức DRM và những kiểm tra thiết bị riêng của từng ứng dụng đều đọc build fingerprint và các thuộc tính hệ thống. COPG-VD viết lại danh tính đó để các ứng dụng thấy một chiếc Pixel nhất quán (hoặc bất kỳ thiết bị nào bạn cấu hình) thay vì thiết bị thật của bạn. Với một fingerprint hoạt động được, bạn thường không cần PlayIntegrityFix hay GooglePhotosUnlimited: đây là một lựa chọn thay thế nhẹ hơn và bền bỉ hơn, và theo mặc định nó giới hạn việc giả mạo trong ngăn xếp Google Play nên phần còn lại của hệ thống không bị động đến.
 
 ## Tính năng
 
@@ -71,8 +71,8 @@ Các ứng dụng ngày càng từ chối chạy, hoặc âm thầm hạ cấp, 
 - **Kiểm soát theo từng trường:** mỗi trường Build có thể được đặt, làm rỗng, xóa hoặc bỏ qua, cùng với một danh sách `global_fields` cho các giá trị phải giữ nhất quán trên toàn thiết bị.
 - **Fingerprint luôn mới:** một hồ sơ Pixel đi kèm sẵn và tự làm mới một lần mỗi lần khởi động từ image factory mới nhất của Google, bạn cũng có thể lấy một hồ sơ Pixel khác từ WebUI. Nó không bao giờ hạ cấp và từ chối một hồ sơ dành cho thiết bị khác.
 - **Chính sách phiên bản Android an toàn:** SDK không bao giờ được nâng cao hơn framework thật của bạn (việc nâng chỉ khiến điện thoại bị softloop), dưới mọi chính sách.
-- **Analyze:** kiểm tra cấu hình đối chiếu với ROM và props của bạn và đánh dấu bất kỳ điều gì không nhất quán trước khi nó đến được các ứng dụng.
-- **WebUI:** năm tab để điều khiển mọi thứ, chúng chạy cục bộ, và chỉ các tính năng cập nhật truy cập internet khi bạn sử dụng chúng. Tệp cấu hình mang theo tất cả thiết lập nên chúng tồn tại qua một lần cập nhật module.
+- **Phân tích:** kiểm tra cấu hình đối chiếu với ROM và props của bạn và đánh dấu bất kỳ điều gì không nhất quán trước khi nó đến được các ứng dụng.
+- **WebUI:** sáu tab để điều khiển mọi thứ, chúng chạy cục bộ, và chỉ các tính năng cập nhật truy cập internet khi bạn sử dụng chúng. Tệp cấu hình mang theo tất cả thiết lập nên chúng tồn tại qua một lần cập nhật module.
 - **Tự cập nhật tăng dần (VDLU)** và một thư viện native **bốn ABI** (arm64-v8a, armeabi-v7a, x86, x86_64).
 
 ## Tác nhân AI
@@ -99,13 +99,13 @@ Mọi thứ được cấu hình trong `/data/adb/COPG-VD/COPG-VD.json`, hoặc 
 `scope_mode` quyết định tiến trình nào nhận được danh tính giả mạo. Trong một chế độ có giới hạn phạm vi, danh tính được Zygisk cung cấp theo từng tiến trình và không bị rò rỉ ra phần còn lại của hệ thống qua các global properties.  
 * **Google Play** (`playstore`, mặc định): chỉ ngăn xếp Play (Google Play services, tiến trình unstable của nó và Play Store).  
 * **Global**: toàn bộ thiết bị, mọi tiến trình đều thấy nó.  
-* **Whitelist**: chỉ các ứng dụng trong `scope_whitelist`.  
-* **Blacklist**: mọi ứng dụng trừ những ứng dụng trong `scope_blacklist`.  
+* **Danh sách trắng**: chỉ các ứng dụng trong `scope_whitelist`.  
+* **Danh sách đen**: mọi ứng dụng trừ những ứng dụng trong `scope_blacklist`.  
 
 ### Engines: sự giả mạo được cung cấp như thế nào
 Mỗi engine là độc lập và có thể tắt:  
-* **Build fields (JNI)**: ghi lại `android.os.Build.*` trong các tiến trình mục tiêu.  
-* **Property hook**: trình bày các thuộc tính hệ thống giả mạo cho các tiến trình mục tiêu (một bản ánh xạ lại vùng thuộc tính theo từng tiến trình kiểu clean-room, không hook hàm).  
+* **Trường Build (JNI)**: ghi lại `android.os.Build.*` trong các tiến trình mục tiêu.  
+* **Hook property**: trình bày các thuộc tính hệ thống giả mạo cho các tiến trình mục tiêu (một bản ánh xạ lại vùng thuộc tính theo từng tiến trình kiểu clean-room, không hook hàm).  
 * **resetprop**: ghi lại các thuộc tính hệ thống, được quản lý theo nhóm: identity, version, boot state, SELinux, adb/usb, anti-emulator và một lượt dọn dẹp. Trong một chế độ có giới hạn phạm vi, các nhóm identity và version nằm ngoài resetprop trên toàn thiết bị (Zygisk cung cấp chúng theo từng tiến trình), các nhóm boot/lock/SELinux vẫn mang tính global.  
 * **DRM / Widevine** (mặc định tắt): báo cáo một mức bảo mật Widevine được chọn, L1 hoặc L3, cho các ứng dụng đọc nó. Theo mặc định nó tuân theo phạm vi ở trên, đặt `drm_targets` (một danh sách ứng dụng) để áp dụng giả mạo DRM chỉ cho những ứng dụng đó, độc lập với `scope_mode`: mô-đun vẫn được tải trong một ứng dụng được liệt kê chỉ để phục vụ DRM hook, ngay cả khi ứng dụng đó nằm ngoài phạm vi chính. Trống hoặc không có nghĩa là tuân theo phạm vi. (Yêu cầu một chế độ có phạm vi, không phải Global.)  
 
@@ -118,7 +118,7 @@ Bên trong đối tượng `COPG-VD`, mỗi trường Build có bốn trạng th
 
 Một danh sách `"global_fields": [ ... ]` áp dụng các trường Build được nêu tên trên toàn thiết bị ngay cả trong một chế độ có giới hạn phạm vi, để giữ cho một giá trị nhất quán ở mọi nơi: chỉ dành cho các trường an toàn về tính nhất quán (ví dụ bản vá bảo mật), không bao giờ dành cho identity và không bao giờ dành cho nhóm phiên bản Android.  
 
-### Example JSON config file
+### Ví dụ tệp cấu hình JSON
 `/data/adb/COPG-VD/COPG-VD.json`
 ```json
 {
@@ -155,36 +155,38 @@ Một danh sách `"global_fields": [ ... ]` áp dụng các trường Build đư
 }
 ```
 Hãy chắc chắn chỉ dùng chuỗi trong dấu ngoặc kép.  
-Khối ở trên và `module/COPG-VD.json.example` được làm mới hằng ngày bởi quy trình [Update COPG-VD.json](.github/workflows/update-json.yml), lấy trực tiếp từ ảnh factory mới nhất của Google.  
+Khối ở trên và `module/COPG-VD.json.example` được làm mới theo mỗi bản phát hành, trực tiếp từ factory image mới nhất của Google.  
 
 ### Giữ cho fingerprint luôn mới
-`fingerprint-update.sh` tải tệp đó về và cập nhật cấu hình của bạn, từ WebUI (**Check Update** / **Update Now**) hoặc tự động **mỗi lần khởi động một lần** (**Auto-update JSON on boot**, bật theo mặc định).  
+`fingerprint-update.sh` tải tệp đó về và cập nhật cấu hình của bạn, từ WebUI (**Kiểm tra cập nhật** / **Cập nhật ngay**) hoặc tự động **mỗi lần khởi động một lần** (**Tự động cập nhật JSON khi khởi động**, bật theo mặc định).  
 * `/data/adb/COPG-VD/COPG-VD.json` được cập nhật tại chỗ, và nội dung trước đó được giữ lại ngay bên cạnh dưới dạng `COPG-VD.json.bak`.  
-* Chỉ các trường build được ghi lại (fingerprint, ID, incremental, timestamp, bản vá bảo mật, SDK, UUID, host, user). Mọi thứ khác mà bạn đã tùy chỉnh đều được giữ nguyên: các khóa bổ sung, `scope_mode`, `BOOTLOADER`/`BOARD`/`HARDWARE`, các đối tượng khác, thứ tự khóa và định dạng.  
-* Nó không bao giờ lùi về sau: một bản build thượng nguồn cũ hơn bản đã cài sẽ bị từ chối. Đây là chuyện thường tình (repo có thể tụt lại sau một cấu hình bạn đã cập nhật bằng tay) và cũng là lớp bảo vệ quan trọng nhất trên Android, nơi trình tải xuống duy nhất có sẵn là busybox `wget`, vốn không thể xác thực chứng chỉ TLS: vì cùng lý do đó, mọi giá trị đều được xác thực trước khi sử dụng.  
-* Nếu hồ sơ của bạn giả mạo **một thiết bị khác** (`BRAND`/`DEVICE`/`MANUFACTURER`/`MODEL`/`PRODUCT` khác), sẽ không có gì được áp dụng: một fingerprint Pixel trên một hồ sơ khác còn tệ hơn một fingerprint cũ.  
+* Chỉ các trường build được ghi lại (fingerprint, ID, display, incremental, timestamp, bản vá bảo mật, preview SDK, SDK fingerprint, UUID, host, user). Mọi thứ khác mà bạn đã tùy chỉnh đều được giữ nguyên: các khóa bổ sung, `scope_mode`, `BOOTLOADER`/`BOARD`/`HARDWARE`, các đối tượng khác, thứ tự khóa và định dạng.  
+* Nó không bao giờ lùi về sau: một bản build thượng nguồn cũ hơn bản đã cài sẽ bị từ chối. Đây là chuyện thường tình (repo có thể tụt lại sau một cấu hình bạn đã cập nhật bằng tay). Việc tải xuống dùng `curl` khi thiết bị có sẵn, nếu không thì dùng busybox `wget` của trình quản lý root, vốn không thể xác thực chứng chỉ TLS: vì vậy mọi thứ được tải về đều mang một chữ ký được kiểm tra trước tiên, và mọi giá trị đều được xác thực trước khi sử dụng.  
+* Nếu hồ sơ của bạn là **một chiếc Pixel khác**, nó được cập nhật trong kênh của riêng nó, tìm theo đúng bản build của nó. Nếu thiết bị hoặc bản build không có trong danh sách (`BRAND`/`DEVICE`/`MANUFACTURER`/`MODEL`/`PRODUCT` khác), sẽ không có gì được áp dụng: một fingerprint Pixel trên một hồ sơ khác còn tệ hơn một fingerprint cũ.  
 * Khi khởi động, nó chạy trong nền và tiếp tục thử lại trong khoảng 10 phút, vì wifi thường chưa hoạt động khi quá trình khởi động hoàn tất. Nó không bao giờ làm chậm quá trình khởi động.  
 * `resetprop` được áp dụng lại ngay sau một lần cập nhật, nhưng `android.os.Build` được ghi bởi module zygisk khi zygote khởi động: **khởi động lại** để các giá trị mới đến được với các ứng dụng.  
 * Nhật ký tại `/data/adb/COPG-VD/update.log`.  
 
-### Phiên bản Android: và vì sao nó không bị giả mạo
-`ANDROID_VERSION`, `SDK_INT`, `SDK_FULL` và `CODENAME` mô tả **ROM của bạn**, không phải thiết bị đang bị giả mạo. Việc nói với các ứng dụng rằng SDK mới hơn framework thực tế khiến chúng gọi những API không tồn tại: các ứng dụng của Google bị sập, điện thoại khởi động lại, rồi lặp lại từ đầu. Bản thân quá trình khởi động vẫn hoàn tất, nên đây là một **softloop** và không có gì hiện ra trong nhật ký khởi động.  
+### Phiên bản Android
+`ANDROID_VERSION`, `SDK_INT`, `SDK_FULL` và `CODENAME` mô tả **ROM của bạn**, không phải thiết bị đang bị giả mạo, nên theo mặc định chúng không bị thay đổi. Nếu bạn muốn các ứng dụng thấy một phiên bản khác, bạn quyết định bằng **Giả mạo phiên bản Android** trong tab **Thiết bị**, nơi cho thấy mỗi lựa chọn sẽ làm gì trước khi bạn khởi động lại.  
 * Chúng không nằm trong cấu hình đi kèm và trình cập nhật không bao giờ ghi chúng.  
-* **Spoof Android version** trong WebUI quyết định liệu chúng có được áp dụng hay không:  
-  * **Never** (mặc định): dùng chính phiên bản của ROM.  
-  * **Up to this ROM**: chỉ những gì không vượt quá nó, mà trên thực tế nghĩa là hạ thấp SDK.  
-  * **Force**: buộc các trường phiên bản khác đúng y như cấu hình yêu cầu, nhưng SDK ngay cả ở đây vẫn bị giới hạn ở giá trị ROM của bạn (nâng SDK cao hơn framework thực tế chỉ gây ra softloop và không có công dụng chính đáng nào), nên kể từ v6.19 **Force không còn gây softloop nữa**.  
+* Các lựa chọn:  
+  * **Không bao giờ** (mặc định): dùng chính phiên bản của ROM.  
+  * **Tối đa bằng ROM này**: phiên bản trong hồ sơ, khi nó bằng hoặc cũ hơn. Phiên bản, SDK và tên mã được áp dụng cùng nhau hoặc không áp dụng gì cả: chỉ cần một trong số đó là đủ và phần còn lại sẽ được điền vào, còn các giá trị không khớp nhau sẽ bị từ chối.  
+  * **Buộc**: phiên bản và tên mã đúng y như trong hồ sơ, kể cả khi mới hơn ROM của bạn. Các ứng dụng có thể nhận ra những giá trị không khớp nhau, và các ứng dụng của Google có thể bị sập. Lựa chọn này giữ nguyên cho đến khi bạn thay đổi nó.  
+* **Số SDK không bao giờ vượt quá giá trị thật**, dù chọn gì đi nữa: các ứng dụng sẽ gọi những API không tồn tại, các ứng dụng của Google bị sập, và điện thoại cứ khởi động lại liên tục (một **softloop**).  
+* **Nó tự hoàn tác.** Nếu điện thoại bị softloop hoặc không khởi động xong với phiên bản đã đổi, module sẽ quay về **Không bao giờ** và WebUI sẽ báo cho bạn. Nhấn **Thử lại** để thử lần nữa.  
 * Phiên bản thật được đọc từ `/system/build.prop`, không bao giờ từ `getprop`: vì đó chính là thứ mà module này làm giả.  
 
-### Analyze
-**Analyze** trong WebUI (hoặc `fingerprint-update.sh analyze`) kiểm tra cấu hình ở trạng thái hiện tại: phiên bản so với ROM, liệu tệp còn phân tích cú pháp được hay không (một tệp hỏng khiến module giả mạo **không gì cả**, và chỉ logcat mới cho biết điều đó), liệu fingerprint có khớp với các trường xung quanh hay không, các khóa mà module không đọc, các ngày tháng, và liệu các prop đã mang sẵn những gì cấu hình yêu cầu hay chưa.  
+### Phân tích
+**Phân tích** trong WebUI (hoặc `fingerprint-update.sh analyze`) kiểm tra cấu hình ở trạng thái hiện tại: phiên bản so với ROM, liệu tệp còn phân tích cú pháp được hay không (một tệp hỏng khiến module giả mạo **không gì cả**, và chỉ logcat mới cho biết điều đó), liệu fingerprint có khớp với các trường xung quanh hay không, các khóa mà module không đọc, các ngày tháng, và liệu các prop đã mang sẵn những gì cấu hình yêu cầu hay chưa.  
 
 ### WebUI
-WebUI là tùy chọn (mọi thứ đều có thể chỉnh sửa trực tiếp trong tệp cấu hình JSON) nhưng nó là cách dễ dàng để điều khiển module. Nó có năm tab: **About**, **Device** (mọi trường, đặt theo từng trạng thái, nhóm theo danh mục), **Spoofing** (scope và engines), **System** (các nhóm resetprop) và **Tools** (Analyze, Check Update, Update Now, Backup/Restore và tự động cập nhật khi khởi động). Mọi thứ nó cần đều đi kèm bên trong module, chỉ các tính năng cập nhật của nó truy cập internet khi bạn sử dụng chúng.  
+WebUI là tùy chọn (mọi thứ đều có thể chỉnh sửa trực tiếp trong tệp cấu hình JSON) nhưng nó là cách dễ dàng để điều khiển module. Nó có sáu tab: **Giới thiệu**, **Thiết bị** (mọi trường, đặt theo từng trạng thái, nhóm theo danh mục), **Spoofing** (scope và engines), **Hệ thống** (các nhóm resetprop), **Công cụ** (Phân tích, Kiểm tra cập nhật, Cập nhật ngay, Lấy hồ sơ Pixel, Sao lưu/Khôi phục, tự động cập nhật khi khởi động, nhật ký trực tiếp và Chẩn đoán) và **Cập nhật** (các bản cập nhật của chính module). Mọi thứ nó cần đều đi kèm bên trong module, chỉ các tính năng cập nhật của nó truy cập internet khi bạn sử dụng chúng.  
 Nếu bạn là người dùng Magisk, hãy dùng KsuWebUI của KOW (https://github.com/KOWX712/KsuWebUIStandalone/releases). Bạn cũng có thể dùng WebUI-X Portable của MMRL (https://github.com/MMRLApp/WebUI-X-Portable/releases) hoặc STingerLab-SN (https://github.com/dnascorpionofficial/STingerLab-SN/releases).  
 
 ### Cài đặt trong cấu hình
-`COPG-VD.json` mang các cài đặt của nó ngay cạnh hồ sơ, để các lựa chọn của bạn đi theo cùng bản sao lưu và có thể chỉnh sửa bằng tay: `scope_mode`, các công tắc của engine, các nhóm resetprop, `global_fields`, và một đối tượng `COPG-VD-Settings` (`resetprop`, `autoupdate`, `spoof_version`). Mọi thứ đều nằm trong một tệp duy nhất này: các script khởi động và WebUI đọc các cài đặt trực tiếp từ nó, nên các lựa chọn của bạn vẫn còn sau một lần cập nhật module. `"spoof_version": "force"` bị từ chối từ tệp và bị hạ cấp: việc khôi phục một bản sao lưu cũ không được tự ý kích hoạt lại nó sau lưng bạn.  
+`COPG-VD.json` mang các cài đặt của nó ngay cạnh hồ sơ, để các lựa chọn của bạn đi theo cùng bản sao lưu và có thể chỉnh sửa bằng tay: `scope_mode`, các công tắc của engine, các nhóm resetprop, `global_fields`, và một đối tượng `COPG-VD-Settings` (`resetprop`, `autoupdate`, `spoof_version`). Mọi thứ đều nằm trong một tệp duy nhất này: các script khởi động và WebUI đọc các cài đặt trực tiếp từ nó, nên các lựa chọn của bạn vẫn còn sau một lần cập nhật module. `"spoof_version": "force"` còn cần xác nhận được thực hiện trong WebUI của chính điện thoại đó, nên việc khôi phục một bản sao lưu cũ không thể bật nó sau lưng bạn.  
 
 ## Cập nhật tăng dần (VDLU)
 
@@ -193,7 +195,7 @@ COPG-VD đi kèm engine **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate) 
 - **`vdlu/`** (đi kèm trong zip): `update.sh` (engine) + `vdlu-verify` + `config.default` + `keyring/` (khóa công khai).
 - **Trạng thái** trong `/data/adb/COPG-VD/vdlu/` (config/journal/blobs/staged/rollback), nằm ngoài mô-đun, tồn tại sau khi flash lại.
 - **Kích hoạt khi khởi động:** `post-fs-data.sh`, trước zygote, COPG-VD có `zygisk/*.so` + `sepolicy.rule` (REBOOT-hard), nên tệp `.so` mới được chuẩn bị và hoán đổi trước khi zygote ánh xạ nó.
-- **WebUI:** một bảng **Updates** (`webroot/vdlu.js`) với thông báo tiến trình và nút hủy.
+- **WebUI:** một bảng **Cập nhật** (`webroot/vdlu.js`) với thông báo tiến trình và nút hủy.
 - **Phát hành:** xem `module/vdlu/RELEASE.md` (`vdlu-pack` + `vdlu-sign`, lưu trữ manifest, `vdlu-gc` dọn các blob mồ côi, đẩy Pages theo lô).
 
 <!-- vd-docs -->
@@ -232,17 +234,17 @@ COPG-VD đi kèm engine **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate) 
 - **XDA thread:** https://xdaforums.com/t/COPG-VD.4807698/
 - **GitHub:** @VD171 https://github.com/VD171
 
-## License
+## Giấy phép
 
-**AGPL-3.0-or-later**: xem [LICENSE](LICENSE). COPG-VD là một bản fork bởi VD171 của COPG gốc bởi AlirezaParsi (Apache-2.0), được cấp phép lại theo GNU AGPL-3.0-or-later. COPYLEFT MẠNG: nếu bạn chạy một phiên bản đã sửa đổi, kể cả dưới dạng dịch vụ, bạn phải cung cấp mã nguồn của nó.
+**AGPL-3.0-or-later**: xem [LICENSE](LICENSE). COPG-VD là một bản fork bởi VD171 của COPG gốc bởi AlirezaParsi (Apache-2.0), được cấp phép lại theo GNU AGPL-3.0-or-later. COPYLEFT MẠNG: nếu bạn chạy một phiên bản đã sửa đổi, kể cả dưới dạng dịch vụ, bạn phải cung cấp mã nguồn của nó. Các thành phần của bên thứ ba được ghi công trong [NOTICE](NOTICE.md).
 
-## Trademarks
+## Nhãn hiệu
 
-COPG-VD là một dự án độc lập, không chính thức. Nó không liên kết với, không được chứng thực bởi, cũng không được tài trợ bởi Google LLC. "Google", "Google Play", "Play Integrity", "Pixel", "Android" cùng các tên gọi và logo liên quan là thương hiệu của Google LLC. COPG-VD chạy hoàn toàn trên thiết bị của bạn.
+COPG-VD là một dự án độc lập, không chính thức. Nó không liên kết với, không được chứng thực bởi, cũng không được tài trợ bởi Google LLC. "Google", "Google Play", "Pixel", "Android" cùng các tên gọi và logo liên quan là thương hiệu của Google LLC. COPG-VD chạy hoàn toàn trên thiết bị của bạn.
 
-## Tags
+## Thẻ
 
-`Zygisk` `KernelSU` `APatch` `Magisk` `device-spoofing` `fingerprint` `PlayIntegrity` `Pixel` `build.prop` `resetprop` `root` `Android` `COPG-VD`
+`Zygisk` `KernelSU` `APatch` `Magisk` `device-spoofing` `fingerprint` `PlayIntegrityFix` `Pixel` `build.prop` `resetprop` `root` `Android` `COPG-VD`
 
 ---
 

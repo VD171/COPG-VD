@@ -36,6 +36,8 @@ COPG-VD は root として実行され、Zygisk を通じてアプリプロセ�
 
 - **サイト:** https://vd171.ru
 - **サイト:** https://vd.priv8.ru
+- **サイト:** https://vd171.github.io/VD-Modules/
+- **Source:** https://github.com/VD171/COPG-VD
 - **Issues:** https://github.com/VD171/COPG-VD/issues
 - **GitHub:** [@VD171](https://github.com/VD171)
 - **XDA-Developers:** [@VD171](https://xdaforums.com/m/vd171.4699873/)
@@ -55,10 +57,11 @@ COPG-VD は root として実行され、Zygisk を通じてアプリプロセ�
   パスフレーズは保持しません。
 - スプーフィングフックはライブアプリに取り付けられ、null チェックされているため、不正なプロファイルは
   アプリをクラッシュさせる代わりに優雅に劣化します。
-- オプションのプロファイル取得を除いて、**テレメトリもネットワークもありません**。その取得は
+- **テレメトリはありません**。ネットワークを使うのは更新機能だけで、それぞれオフにできます:
+  起動時のプロファイル更新(このリポジトリのファイル)、
   [github.com/VictorGabriel7Dev/build.prop](https://github.com/VictorGabriel7Dev/build.prop)
-  から HTTPS 経由で公開 Pixel プロファイルをダウンロードします。モジュール自身の同梱ダウンローダーを
-  使用し、`PATH` の `curl`/`wget` ではありません。
+  からのオプションの Pixel プロファイル取得、そしてモジュール自身のアップデーター
+  (`vd171.github.io/VD-Modules` のフィード)です。取得するものはすべて HTTPS 経由で届き、使用前に署名が確認されます。
 - すべてのビルド済みバイナリとライブラリは、固定された公開 upstream まで追跡可能で、あなたが
   検査できるソースから CI でビルドされます。
 

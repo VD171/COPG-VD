@@ -34,6 +34,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://vd171.github.io; form-action 'none'; base-uri 'none'">
     <script src="ns.js"></script>
     <script src="boot.js"></script>
+    <link rel="icon" href="icon.png">
     <link rel="stylesheet" href="fonts.css">
     <link rel="stylesheet" href="theme.css">
     <link rel="stylesheet" href="vdlu.css">
@@ -42,46 +43,6 @@
     <script src="marked.min.js"></script>
 </head>
 <body>
-    <template id="device-card-template">
-        <div class="device-card" data-key="[KEY]" style="animation-delay: [DELAY]s">
-            <div class="device-header">
-                <h4 class="device-name">[DEVICE_NAME]</h4>
-                <div class="device-actions">
-                    <button class="edit-btn" data-device="[KEY]" title="Edit">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                        </svg>
-                    </button>
-                </div>
-            </div>
-            <div class="device-details">
-                Model: [MODEL]
-                Name: [NAME]
-                Brand: [BRAND]
-                Product: [PRODUCT]
-                Manufacturer: [MANUFACTURER]
-                Fingerprint: [FINGERPRINT]
-                Board: [BOARD]
-                Bootloader: [BOOTLOADER]
-                Hardware: [HARDWARE]
-                ID: [ID]
-                Display: [DISPLAY]
-                HOST: [HOST]
-                Android Version: [ANDROID-VERSION]
-                SDK: [SDK-INT]
-                Incremental: [INCREMENTAL]
-                Timestamp: [TIMESTAMP]
-                Preview SDK: [PREVIEW_SDK]
-                SDK Full: [SDK_FULL]
-                Codename: [CODENAME]
-                User: [USER]
-                SDK Fingerprint: [SDK_FINGERPRINT]
-                Security Patch: [SECURITY_PATCH]
-            </div>
-        </div>
-    </template>
-
     <template id="directory-card-template">
         <div class="app-card directory-card" data-path="[PATH]">
             <div class="app-icon-container">
@@ -109,23 +70,23 @@
         <div class="header">
             <h1 class="header-title">COPG-VD <span class="version" id="version-text">0.0</span></h1>
             <div class="header-actions">
-                <button id="lang-toggle" class="theme-btn" title="Language" aria-label="Language">
+                <button id="lang-toggle" class="theme-btn" title="Language" aria-label="Language" data-i18n-title="ui_lang" data-i18n-aria="ui_lang">
                     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="10"></circle>
                         <path d="M2 12h20"></path>
                         <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
                     </svg>
                 </button>
-                <button id="theme-toggle" class="theme-btn" title="Toggle Theme">
+                <button id="theme-toggle" class="theme-btn" title="Toggle theme" aria-label="Toggle theme" data-i18n-title="ui_theme_toggle" data-i18n-aria="ui_theme_toggle">
                     <span id="theme-icon">☀️</span>
                 </button>
             </div>
         </div>
 
         <div id="info-popup" class="popup">
-            <div class="popup-content info-popup-content">
+            <div class="popup-content info-popup-content" role="dialog" aria-modal="true" aria-labelledby="info-popup-title">
                 <div class="modal-header">
-                    <h3>COPG-VD Module Info</h3>
+                    <h3 id="info-popup-title" data-i18n="ui_module_info">Module information</h3>
                 </div>
                 <div class="tab-nav info-tab-nav">
                     <button class="tab-btn active" data-tab="info-about" data-i18n="ui_001">About</button>
@@ -175,7 +136,7 @@
                                                 <path d="M10 14L21 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                             </svg>
                                         </span>
-                                        GitHub Repository
+                                        <span data-i18n="ui_repository">GitHub repository</span>
                                     </p>
                                 </div>
                             </div>
@@ -189,13 +150,13 @@
                                 <div class="about-card-content">
                                     <h4 data-i18n="ui_010">Community</h4>
                                     <div class="community-links">
-                                        <p class="info-link" data-link="https://t.me/VD_Priv8">
+                                        <p class="info-link" data-link="https://t.me/Priv8_VD">
                                             <span class="link-icon">
                                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                                     <path d="M21 5L2 12.5L9 13.5M21 5L18.5 21L9 13.5M21 5L9 13.5M9 13.5V19L12.5 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                                 </svg>
                                             </span>
-                                            Telegram Channel
+                                            <span data-i18n="ui_telegram_channel">Telegram channel</span>
                                         </p>
                                         <p class="info-link" data-link="https://t.me/VD_Priv8">
                                             <span class="link-icon">
@@ -204,7 +165,7 @@
                                                     <path d="M12 11C14.2091 11 16 9.20914 16 7C16 4.79086 14.2091 3 12 3C9.79086 3 8 4.79086 8 7C8 9.20914 9.79086 11 12 11Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                                 </svg>
                                             </span>
-                                            Contact Developer
+                                            <span data-i18n="ui_contact_dev">Contact the developer</span>
                                         </p>
                                     </div>
                                 </div>
@@ -215,7 +176,7 @@
                         <div class="markdown-container" id="license-content" data-i18n="ui_019">Loading...</div>
                     </div>
                     <div id="info-readme" class="info-tab-content">
-                        <div class="markdown-container" id="readme-content">Loading...</div>
+                        <div class="markdown-container" id="readme-content" data-i18n="ui_019">Loading...</div>
                     </div>
                 </div>
                 <div class="popup-footer">
@@ -226,20 +187,20 @@
 
         <section class="identity-plate" id="identity-plate">
             <div class="identity-eyebrow" data-i18n="ui_sec_profile">Active profile</div>
-            <div class="identity-model empty" id="identity-model" data-i18n="ui_profile_none">No profile set</div>
+            <div class="identity-model empty" id="identity-model" data-i18n="ui_019">Loading...</div>
             <div class="identity-fp mono" id="identity-fp"></div>
             <div class="identity-meta">
                 <span class="identity-badge neutral" id="identity-scope"></span>
             </div>
         </section>
 
-        <div class="tab-nav">
-            <button id="tab-about" class="tab-btn active" data-i18n="ui_tab_about">About</button>
-            <button id="tab-devices" class="tab-btn" data-i18n="ui_013">Device</button>
-            <button id="tab-spoofing" class="tab-btn" data-i18n="ui_tab_spoofing">Spoofing</button>
-            <button id="tab-system" class="tab-btn" data-i18n="ui_tab_system">System</button>
-            <button id="tab-tools" class="tab-btn" data-i18n="ui_tab_tools">Tools</button>
-            <button id="tab-updates" class="tab-btn">Updates</button>
+        <div class="tab-nav" role="tablist" aria-label="Sections" data-i18n-aria="ui_sections">
+            <button id="tab-about" class="tab-btn active" role="tab" aria-selected="true" aria-controls="about-tab" tabindex="0" data-i18n="ui_tab_about">About</button>
+            <button id="tab-devices" class="tab-btn" role="tab" aria-selected="false" aria-controls="devices-tab" tabindex="-1" data-i18n="ui_013">Device</button>
+            <button id="tab-spoofing" class="tab-btn" role="tab" aria-selected="false" aria-controls="spoofing-tab" tabindex="-1" data-i18n="ui_tab_spoofing">Spoofing</button>
+            <button id="tab-system" class="tab-btn" role="tab" aria-selected="false" aria-controls="system-tab" tabindex="-1" data-i18n="ui_tab_system">System</button>
+            <button id="tab-tools" class="tab-btn" role="tab" aria-selected="false" aria-controls="tools-tab" tabindex="-1" data-i18n="ui_tab_tools">Tools</button>
+            <button id="tab-updates" class="tab-btn" role="tab" aria-selected="false" aria-controls="updates-tab" tabindex="-1" data-i18n="ui_tab_updates">Updates</button>
         </div>
 
         <div class="device-savebar" id="device-savebar" style="display:none">
@@ -248,10 +209,10 @@
         </div>
 
         <div class="tab-container" id="tab-container">
-            <div id="about-tab" class="tab-content active">
+            <div id="about-tab" class="tab-content active" role="tabpanel" aria-labelledby="tab-about" tabindex="0">
                 <div class="about-callout">
                     <span class="about-callout-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span>
-                    <span data-i18n="ui_about_callout">This WebUI runs on your device; only its update features reach the internet, and only when you use them.</span>
+                    <span data-i18n="ui_about_callout">This WebUI runs on your device. Only its update features reach the internet, and only when you use them.</span>
                 </div>
 
                 <div class="about-sec" data-i18n="ui_about_sec_project">Project</div>
@@ -353,17 +314,17 @@
                         <div class="about-txt"><div class="about-val">@BlankAssistance on Telegram</div></div>
                     </div>
                 </div>
-                <p class="about-trademarks" data-i18n="ui_about_trademarks">COPG-VD is an independent, unofficial project. It is not affiliated with, endorsed by, or sponsored by Google LLC. "Google", "Google Play", "Play Integrity", "Pixel", "Android" and related names and logos are trademarks of Google LLC. COPG-VD runs entirely on your device.</p>
+                <p class="about-trademarks" data-i18n="ui_about_trademarks">COPG-VD is an independent, unofficial project. It is not affiliated with, endorsed by, or sponsored by Google LLC. "Google", "Google Play", "Pixel", "Android" and related names and logos are trademarks of Google LLC. COPG-VD runs entirely on your device.</p>
             </div>
 
-            <div id="devices-tab" class="tab-content">
+            <div id="devices-tab" class="tab-content" role="tabpanel" aria-labelledby="tab-devices" tabindex="0">
                 <div class="device-actions">
                     <button id="fetch-profile-device" class="action-btn tool-btn" data-i18n="ui_tool_fetch">Fetch Pixel profile</button>
                 </div>
                 <div id="device-list" class="device-list"></div>
             </div>
 
-            <div id="spoofing-tab" class="tab-content">
+            <div id="spoofing-tab" class="tab-content" role="tabpanel" aria-labelledby="tab-spoofing" tabindex="0">
                 <div class="card">
                     <div class="scroll-container">
                         <div class="list-wrapper">
@@ -415,7 +376,7 @@
                 </div>
             </div>
 
-            <div id="system-tab" class="tab-content">
+            <div id="system-tab" class="tab-content" role="tabpanel" aria-labelledby="tab-system" tabindex="0">
                 <div class="card">
                     <div class="scroll-container">
                         <div class="list-wrapper">
@@ -467,12 +428,12 @@
                 </div>
             </div>
 
-            <div id="tools-tab" class="tab-content">
+            <div id="tools-tab" class="tab-content" role="tabpanel" aria-labelledby="tab-tools" tabindex="0">
                 <div class="card">
                     <div class="tool-item toggle-tool">
                         <div class="tool-text">
                             <div class="tool-title" data-i18n="ui_004">Auto-update JSON on boot</div>
-                            <div class="tool-desc" data-i18n="ui_toolsd_autoupdate">Refresh the profile to the newest matching image on every boot.</div>
+                            <div class="tool-desc" data-i18n="ui_toolsd_autoupdate">Refresh the profile to the newest matching image automatically on every boot.</div>
                             <div class="tool-desc" id="autoupdate-status"></div>
                         </div>
                         <label class="switch"><input type="checkbox" id="toggle-autoupdate"><span class="slider"></span></label>
@@ -485,7 +446,7 @@
                         <label class="switch"><input type="checkbox" id="toggle-verbose"><span class="slider"></span></label>
                     </div>
                     <div class="tool-item">
-                        <div class="tool-desc" data-i18n="ui_toolsd_analyze">Check the current profile for inconsistencies and tells.</div>
+                        <div class="tool-desc" data-i18n="ui_toolsd_analyze">Check the current profile for inconsistencies.</div>
                         <button id="analyze-config" class="action-btn tool-btn" data-i18n="ui_003">Analyze</button>
                         <div class="tool-output collapsed" id="out-analyze">
                             <div class="tool-output-head">
@@ -500,7 +461,7 @@
                         </div>
                     </div>
                     <div class="tool-item">
-                        <div class="tool-desc" data-i18n="ui_toolsd_checkupdate">See whether a newer matching factory image is available.</div>
+                        <div class="tool-desc" data-i18n="ui_toolsd_checkupdate">See whether a newer matching factory image is available for this profile.</div>
                         <button id="check-update" class="action-btn tool-btn" data-i18n="ui_007">Check Update</button>
                         <div class="tool-output collapsed" id="out-check">
                             <div class="tool-output-head">
@@ -534,7 +495,7 @@
                         <button id="fetch-profile" class="action-btn tool-btn" data-i18n="ui_tool_fetch">Fetch Pixel profile</button>
                     </div>
                     <div class="tool-item">
-                        <div class="tool-desc" data-i18n="ui_toolsd_backup">Save the configuration to a file, or restore it from one.</div>
+                        <div class="tool-desc" data-i18n="ui_toolsd_backup">Save the configuration to a file, or restore it from a saved one.</div>
                         <button id="backup-manager" class="action-btn tool-btn" data-i18n="ui_005">Backup/Restore</button>
                         <div class="tool-output collapsed" id="out-backup">
                             <div class="tool-output-head">
@@ -549,7 +510,7 @@
                         </div>
                     </div>
                     <div class="tool-item">
-                        <div class="tool-desc" data-i18n="ui_toolsd_logcat">Stream the module's live log; stopping prompts to save it.</div>
+                        <div class="tool-desc" data-i18n="ui_toolsd_logcat">Stream the module's live log. Stopping it offers to save the log to a file.</div>
                         <button id="start-logcat" class="action-btn tool-btn" data-i18n="ui_034">Start Logcat</button>
                         <button id="stop-logcat" class="action-btn tool-btn" style="display: none;" data-i18n="ui_035">Stop Logcat</button>
                         <div class="tool-output collapsed" id="out-logcat">
@@ -582,172 +543,24 @@
                     </div>
                     <div class="tool-item" id="reboot-tool">
                         <div class="tool-desc" data-i18n="ui_toolsd_reboot">A changed profile applies to an app the next time it starts. Apps already running keep the old one until you close and reopen them.</div>
-                        <div class="reboot-pending" id="reboot-pending" style="display: none;" data-i18n="ui_reboot_pending">Profile changed. Restart Play Services to apply it to Play Integrity now; reopen other apps to update them.</div>
+                        <div class="reboot-pending" id="reboot-pending" style="display: none;" data-i18n="ui_reboot_pending">Profile changed. Restart Play Services to apply it to Google Play now, and reopen other apps to update them.</div>
                         <button id="restart-gms" class="action-btn tool-btn" data-i18n="ui_restart_gms_btn">Restart Play Services</button>
-                        <div class="tool-hint" data-i18n="ui_restart_gms_hint">Applies the profile to Play Integrity now, no reboot. Other apps update when you close and reopen them. A full reboot applies it everywhere at once.</div>
+                        <div class="tool-hint" data-i18n="ui_restart_gms_hint">Applies the profile to Google Play now, no reboot. Other apps update when you close and reopen them. A full reboot applies it everywhere at once.</div>
                         <button id="reboot-device" class="action-btn tool-btn secondary-btn" data-i18n="ui_reboot_btn">Full reboot</button>
                     </div>
                 </div>
             </div>
 
-            <div id="updates-tab" class="tab-content">
+            <div id="updates-tab" class="tab-content" role="tabpanel" aria-labelledby="tab-updates" tabindex="0">
                 <div id="vdlu-updates-mount"></div>
             </div>
 
         </div>
     </div>
 
-    <div id="device-modal" class="modal">
-        <div class="modal-content device-form-content">
-            <div class="modal-header">
-                <h3 id="device-modal-title" data-i18n="ui_002">Add New Device Profile</h3>
-            </div>
-            <form id="device-form">
-                <div class="scroll-container">
-                    <div class="form-group">
-                        <label for="device-name">
-                            Device<span class="optional-badge" data-i18n="ui_043">optional</span>
-                        </label>
-                        <input type="text" id="device-name" placeholder="e.g., comet">
-                    </div>
-                    <div class="form-group">
-                        <label for="device-brand">
-                            Brand<span class="optional-badge">optional</span>
-                        </label>
-                        <input type="text" id="device-brand" placeholder="e.g., google">
-                    </div>
-                    <div class="form-group">
-                        <label for="device-model">
-                            Model<span class="optional-badge">optional</span>
-                        </label>
-                        <input type="text" id="device-model" placeholder="e.g., Pixel 9 Pro Fold">
-                    </div>
-                    <div class="form-group">
-                        <label for="device-product">
-                            Product<span class="optional-badge">optional</span>
-                        </label>
-                        <input type="text" id="device-product" placeholder="e.g., comet_beta">
-                    </div>
-                    <div class="form-group">
-                        <label for="device-manufacturer">
-                            Manufacturer<span class="optional-badge">optional</span>
-                        </label>
-                        <input type="text" id="device-manufacturer" placeholder="e.g., Google">
-                    </div>
-                    <div class="form-group">
-                        <label for="device-fingerprint">
-                            Fingerprint<span class="optional-badge">optional</span>
-                        </label>
-                        <input type="text" id="device-fingerprint" placeholder="e.g., samsung/m23xqns/samsung:14/UP1A.231005.007/G990BXXU7EWD5:user/release-keys">
-                    </div>
-                    <div class="form-group">
-                        <label for="device-board">
-                            Board<span class="optional-badge">optional</span>
-                        </label>
-                        <input type="text" id="device-board" placeholder="e.g., mt6768">
-                    </div>
-                    <div class="form-group">
-                        <label for="device-bootloader">
-                            Bootloader<span class="optional-badge">optional</span>
-                        </label>
-                        <input type="text" id="device-bootloader" placeholder="e.g., unknown">
-                    </div>
-                    <div class="form-group">
-                        <label for="device-hardware">
-                            Hardware<span class="optional-badge">optional</span>
-                        </label>
-                        <input type="text" id="device-hardware" placeholder="e.g., mt6768">
-                    </div>
-                    <div class="form-group">
-                        <label for="device-id">
-                            ID<span class="optional-badge">optional</span>
-                        </label>
-                        <input type="text" id="device-id" placeholder="e.g., ZP11.251121.010">
-                    </div>
-                    <div class="form-group">
-                        <label for="device-display">
-                            Display<span class="optional-badge">optional</span>
-                        </label>
-                        <input type="text" id="device-display" placeholder="e.g., ZP11.251121.010">
-                    </div>
-                    <div class="form-group">
-                        <label for="device-host">
-                            Host<span class="optional-badge">optional</span>
-                        </label>
-                        <input type="text" id="device-host" placeholder="e.g., 58f21d9a5042">
-                    </div>
-                    <div class="form-group">
-                        <label for="device-incremental">
-                            Incremental<span class="optional-badge">optional</span>
-                        </label>
-                        <input type="text" id="device-incremental" placeholder="e.g., 14518957">
-                    </div>
-                    <div class="form-group">
-                        <label for="device-timestamp">
-                            Timestamp<span class="optional-badge">optional</span>
-                        </label>
-                        <input type="text" id="device-timestamp" placeholder="e.g., 1764628806">
-                    </div>
-                    <div class="form-group">
-                        <label for="device-preview_sdk">
-                            Preview SDK<span class="optional-badge">optional</span>
-                        </label>
-                        <input type="text" id="device-preview_sdk" placeholder="e.g., 20251117">
-                    </div>
-                    <div class="form-group">
-                        <label for="device-sdk_full">
-                            SDK Full<span class="optional-badge">optional</span>
-                        </label>
-                        <input type="text" id="device-sdk_full" placeholder="e.g., 36.1">
-                    </div>
-                    <div class="form-group">
-                        <label for="device-codename">
-                            Codename<span class="optional-badge">optional</span>
-                        </label>
-                        <input type="text" id="device-codename" placeholder="e.g., CANARY">
-                    </div>
-                    <div class="form-group">
-                        <label for="device-user">
-                            User<span class="optional-badge">optional</span>
-                        </label>
-                        <input type="text" id="device-user" placeholder="e.g., android-build">
-                    </div>
-                    <div class="form-group">
-                        <label for="device-sdk_fingerprint">
-                            SDK Fingerprint<span class="optional-badge">optional</span>
-                        </label>
-                        <input type="text" id="device-sdk_fingerprint" placeholder="e.g., 5884f561dec5f7cd98d06e1dc7ca80b1">
-                    </div>
-                    <div class="form-group">
-                        <label for="device-security_patch">
-                            Security Patch<span class="optional-badge">optional</span>
-                        </label>
-                        <input type="text" id="device-security_patch" placeholder="e.g., 2025-12-05">
-                    </div>
-                    <div class="form-group">
-                        <label for="device-android-version">
-                            Android Version<span class="optional-badge">optional</span>
-                        </label>
-                        <input type="text" id="device-android-version" placeholder="e.g., 16">
-                    </div>
-                    <div class="form-group">
-                        <label for="device-sdk-int">
-                            SDK Version<span class="optional-badge">optional</span>
-                        </label>
-                        <input type="text" id="device-sdk-int" placeholder="e.g., 36">
-                    </div>
-                </div>
-                <div class="form-buttons">
-                    <button type="button" class="cancel-btn" data-i18n="ui_006">Cancel</button>
-                    <button type="submit" class="action-btn" data-i18n="ui_029">Save</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <div id="error-popup" class="popup">
-        <div class="popup-content">
-            <h3 data-i18n="ui_015">Error</h3>
+        <div class="popup-content" role="dialog" aria-modal="true" aria-labelledby="error-popup-title">
+            <h3 id="error-popup-title" data-i18n="ui_015">Error</h3>
             <p id="error-message" data-i18n="ui_026">Please fill out the required fields.</p>
             <div class="popup-buttons">
                 <button id="error-ok" class="action-btn" data-i18n="ui_024">OK</button>
@@ -755,14 +568,9 @@
         </div>
     </div>
 
-    <div id="snackbar" class="snackbar">
-        <span id="snackbar-message"></span>
-        <button id="snackbar-undo" class="snackbar-btn" data-i18n="ui_038">Undo</button>
-    </div>
-
     <div id="backup-popup" class="popup">
-        <div class="popup-content">
-            <h3>Backup/Restore</h3>
+        <div class="popup-content" role="dialog" aria-modal="true" aria-labelledby="backup-popup-title">
+            <h3 id="backup-popup-title" data-i18n="ui_005">Backup/Restore</h3>
             <div class="popup-body backup-grid">
                 <div class="backup-row">
                     <div class="backup-info">
@@ -770,14 +578,14 @@
                         <div class="backup-desc" data-i18n="ui_025">Package names and devices</div>
                     </div>
                     <div class="button-group">
-                        <button class="small-btn backup-btn" data-file="COPG-VD.json">
+                        <button class="small-btn backup-btn" data-file="COPG-VD.json" aria-label="Back up" data-i18n-aria="ui_backup">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
                                 <polyline points="17 21 17 13 7 13 7 21"></polyline>
                                 <polyline points="7 3 7 8 15 8"></polyline>
                             </svg>
                         </button>
-                        <button class="small-btn restore-btn" data-file="COPG-VD.json">
+                        <button class="small-btn restore-btn" data-file="COPG-VD.json" aria-label="Restore" data-i18n-aria="ui_restore">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M3 15v4c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2v-4M17 9l-5-5-5 5M12 3.5V14"></path>
                             </svg>
@@ -789,8 +597,8 @@
     </div>
 
     <div class="popup" id="fetch-popup">
-        <div class="popup-content">
-            <h3 data-i18n="ui_fetch_title">Fetch Pixel profile</h3>
+        <div class="popup-content" role="dialog" aria-modal="true" aria-labelledby="fetch-popup-title">
+            <h3 id="fetch-popup-title" data-i18n="ui_fetch_title">Fetch Pixel profile</h3>
             <div class="popup-body">
                 <div class="fetch-source">Source: github.com/VictorGabriel7Dev/build.prop</div>
                 <div class="form-group">
@@ -807,7 +615,7 @@
                 </div>
                 <div class="fetch-status output" id="fetch-status"></div>
                 <div class="button-group">
-                    <button id="fetch-cancel" class="action-btn cancel-btn" data-i18n="ui_009">Cancel</button>
+                    <button id="fetch-cancel" class="action-btn cancel-btn" data-i18n="ui_009">Close</button>
                     <button id="fetch-apply" class="action-btn" data-i18n="ui_fetch_btn">Fetch</button>
                     <button id="fetch-restart" class="action-btn" data-i18n="ui_restart_gms_btn" style="display:none">Restart Play Services</button>
                 </div>
@@ -816,10 +624,10 @@
     </div>
 
     <div class="popup" id="file-picker-popup">
-        <div class="popup-content">
-            <h3 data-i18n="ui_031">Select File</h3>
+        <div class="popup-content" role="dialog" aria-modal="true" aria-labelledby="file-picker-popup-title">
+            <h3 id="file-picker-popup-title" data-i18n="ui_031">Select File</h3>
             <div class="breadcrumb-container">
-                <button class="small-btn back-btn" id="file-picker-back">
+                <button class="small-btn back-btn" id="file-picker-back" aria-label="Back" data-i18n-aria="ui_back">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M15 18l-6-6 6-6"></path>
                     </svg>
@@ -827,22 +635,22 @@
                 <div class="breadcrumb-path" id="file-picker-path">/sdcard</div>
             </div>
             <div class="search-container">
-                <input type="text" id="file-picker-search" placeholder="Search files...">
+                <input type="text" id="file-picker-search" placeholder="Search files..." data-i18n-ph="ui_search_files">
             </div>
             <div class="popup-body">
                 <div class="scroll-container" id="file-picker-list"></div>
             </div>
             <div class="popup-footer">
-                <button class="action-btn cancel-btn">Cancel</button>
+                <button class="action-btn cancel-btn" data-i18n="ui_006">Cancel</button>
             </div>
         </div>
     </div>
 
     <div id="save-log-popup" class="popup">
-        <div class="popup-content">
-            <h3 data-i18n="ui_030">Save Log</h3>
+        <div class="popup-content" role="dialog" aria-modal="true" aria-labelledby="save-log-popup-title">
+            <h3 id="save-log-popup-title" data-i18n="ui_030">Save Log</h3>
             <p data-i18n="ui_014">Do you want to save this log to /storage/emulated/0/Download/COPG-VD/LOGS?</p>
-            <p>File name: <span id="save-log-filename" style="font-family: monospace; font-weight: bold;">COPG-VD-LOG.txt</span></p>
+            <p><span data-i18n="ui_file_name">File name:</span> <span id="save-log-filename" style="font-family: monospace; font-weight: bold;">COPG-VD-LOG.txt</span></p>
             <div class="popup-buttons">
                 <button id="save-log-no" class="cancel-btn" data-i18n="ui_023">No</button>
                 <button id="save-log-yes" class="action-btn" data-i18n="ui_042">Yes</button>
@@ -850,9 +658,21 @@
         </div>
     </div>
     
+    <div id="version-popup" class="popup">
+        <div class="popup-content" role="dialog" aria-modal="true" aria-labelledby="version-popup-title">
+            <h3 id="version-popup-title" data-i18n="ui_016">Force</h3>
+            <p data-i18n="ver_force_confirm">Apps will see the version exactly as the profile has it, even one newer than this phone. Google apps may crash. If the phone starts looping, the change is undone by itself. Continue?</p>
+            <p id="version-popup-result"></p>
+            <div class="popup-buttons">
+                <button id="version-force-no" class="cancel-btn" data-i18n="ui_023">No</button>
+                <button id="version-force-yes" class="action-btn" data-i18n="ui_042">Yes</button>
+            </div>
+        </div>
+    </div>
+
     <div id="lang-popup" class="popup">
-        <div class="popup-content">
-            <h3 data-i18n="ui_lang">Language</h3>
+        <div class="popup-content" role="dialog" aria-modal="true" aria-labelledby="lang-popup-title">
+            <h3 id="lang-popup-title" data-i18n="ui_lang">Language</h3>
             <div class="popup-body">
                 <div id="lang-list" class="lang-list"></div>
             </div>
@@ -863,7 +683,7 @@
     </div>
 
     <div id="iteminfo-popup" class="popup">
-        <div class="popup-content">
+        <div class="popup-content" role="dialog" aria-modal="true" aria-labelledby="iteminfo-title">
             <h3 id="iteminfo-title"></h3>
             <p id="iteminfo-body"></p>
             <div class="popup-buttons">

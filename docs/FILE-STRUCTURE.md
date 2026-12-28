@@ -35,67 +35,90 @@ Where everything lives in the repository.
 COPG-VD/
 ├── zygisk/                     # native source (built into libspoof.so, per ABI)
 │   ├── spoof_module.cpp        # the Zygisk module: scope, engines, config
+│   ├── version_rule.hpp        # the Android version rule, the same as module/version.sh
 │   ├── prop_virtualizer.cpp    # clean-room per-process property remap (prop hook)
 │   ├── prop_virtualizer.hpp
 │   ├── atexit.cpp              # vendored (AOSP)
 │   ├── jsmn.h                  # vendored JSON parser (MIT)
+│   ├── zygisk.hpp              # the Zygisk API header
 │   └── CMakeLists.txt
 │
 ├── module/                     # the flashable module
 │   ├── module.prop             # id, name, version, versionCode, updateJson
 │   ├── customize.sh            # install-time setup
 │   ├── service.sh              # boot: applies the device-wide resetprop groups
-│   ├── post-fs-data.sh         # pre-zygote: VDLiveUpdate (VDLU) boot trigger + staged .so swap
+│   ├── post-fs-data.sh         # pre-zygote: Android version decision, VDLU boot trigger + staged .so swap
 │   ├── uninstall.sh            # removes the module and its transient state
 │   ├── fingerprint-update.sh   # profile fetcher + Analyze
+│   ├── version.sh              # Android version policy: the rule and the decision of each boot
 │   ├── sepolicy.rule           # lets the injected process read the config
 │   ├── update.json             # in-app updater manifest
 │   ├── COPG-VD.json.example     # a documented example config
+│   ├── COPG-VD.json.example.sig # signature of the example config
+│   ├── .vd/sha256-gate.sh      # install-time integrity check of the zip
 │   ├── zygisk/<abi>.so         # built library (added by CI at package time)
+│   ├── etc/copgvd_scope.dex    # built app list helper (added by CI at package time)
 │   ├── META-INF/               # installer stub
 │   ├── system/                 # files mounted into the system
 │   ├── vdlu/                   # VDLU self-updater (flashless incremental)
 │   │   ├── update.sh  vdlu-verify     # engine + ed25519-mini signature check
 │   │   ├── config.default  baseline.json   # profile + signed install seed
-│   │   ├── keyring/vd-2026.pub         # release pubkey (raw 32 bytes)
+│   │   ├── keyring/                    # public keys of the releases and of the profile feed (raw 32 bytes)
 │   │   └── verify/<abi>/ed25519-mini   # embedded verifier (device ABI kept on install)
 │   └── webroot/                # the WebUI
 │       ├── index.html  scripts.js  i18n.js  styles.css  fonts.css  config.json
-│       ├── marked.min.js  icon.png
-│       └── lang/               # en.js + en.json + 20 <code>.json translations
+│       ├── ns.js  boot.js  shell.js  theme.css  cs-dropdown.js  cs-dropdown.css  vdlu.js  vdlu.css
+│       ├── marked.min.js  icon.png  THIRD-PARTY.md
+│       ├── fonts/              # self-hosted fonts
+│       ├── lang/               # en.js + en.json + 21 <code>.json translations
+│       └── vdlu-i18n/
+│
+├── dex/                        # app and process list helper (built into module/etc)
 │
 ├── .github/
 │   ├── workflows/
 │   │   ├── COPG-VD.yml          # build + release (workflow_dispatch)
-│   │   ├── update-json.yml      # daily profile refresh
+│   │   ├── ci.yml               # checks on every push and pull request
+│   │   ├── update-json.yml      # manual preview of the newest profile
+│   │   ├── refresh-release-notes.yml  # rewrite the notes of a published release
 │   │   └── wiki-sync.yml        # mirror docs/ into the GitHub wiki
 │   └── scripts/
 │       ├── version.sh           # single source of the version (module.prop)
 │       ├── gen_wiki.sh          # render the wiki from docs/
-│       └── update_copg_json.py  # the daily refresh helper
+│       └── update_copg_json.py  # update helper for the shipped profile
+│
+├── tests/                      # the version rule test and the property hook probes
 │
 ├── tools/                      # documentation and i18n maintenance scripts
 │   ├── fix-switchers.py        # set the language switcher on every doc
 │   ├── fix-links.py            # normalize cross-doc links per location
 │   ├── readme-docs.py          # refresh the README documentation section
-│   └── sync-docs-example.py    # keep the docs example on the shipped profile
+│   ├── sync-docs-example.py    # keep the docs example on the shipped profile
+│   ├── doc-footer.py           # set the footer on every doc
+│   └── screenshots/            # takes the WebUI screenshots
 │
 ├── docs/                       # documentation (this folder)
-│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md
-│   └── <code>/                 # the same docs in each of the 20 languages
+│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md  AI-AGENTS.md
+│   ├── <code>/                 # the same docs in each of the 21 languages
+│   ├── screenshots/<code>/     # the WebUI in each language
+│   └── _tree-comments/         # translations of the comments in this tree
 │
-├── README.md + README.<code>.md   # 21 languages
+├── README.md + README.<code>.md   # 22 languages
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md
 ├── LICENSE                     # AGPL-3.0-or-later
-└── screenshots/                # images used by the README
+├── NOTICE.md  LICENSE-APACHE
+└── images/                     # images used by the README
 ```
 
 ## The runtime config (not in the repo)
 
 `/data/adb/COPG-VD/` on the device is the module's own directory: `COPG-VD.json` holds the profile
 and settings (see [CONFIGURATION.md](CONFIGURATION.md)), alongside `update.log`, `update.state` and
-`update.status`. The config is never committed, `module/COPG-VD.json.example` is the template.
+`update.status`, the Android version decision of each boot (`version.state`, and `version.trial`,
+`version.tripped` and `.force` when they apply), the previous config (`COPG-VD.json.bak`) and the
+folder of the module updater (`vdlu/`). The config is never committed,
+`module/COPG-VD.json.example` is the template.
 
 <!-- doc-footer -->
 

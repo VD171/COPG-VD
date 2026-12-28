@@ -7,7 +7,7 @@ window.VDLU_I18N_RU = {
   st_PLANNED: 'Запланировано', st_FETCHING: 'Загрузка', st_FETCHED: 'Загружено', st_APPLYING: 'Применение',
   st_APPLIED_LIVE: 'Применено (вживую)', st_PENDING_REBOOT: 'Ожидает перезагрузки', st_DONE: 'Готово', st_ERROR: 'Ошибка',
   processing: 'Обработка', updating: 'Обновление', close: 'Закрыть', ok: 'OK', cancel: 'Отмена',
-  bannerReboot: 'Перезагрузите, чтобы активировать новую', so: '.so',
+  bannerReboot: 'Перезагрузите, чтобы активировать новую <code>.so</code>',
   appliedV: 'применено', updated: 'Обновлено', allVerified: 'всё проверено',
   appliedLive: 'применено (вживую)', appliedShort: 'Применено', needRebootSo: 'требуется перезагрузка для активации <code>.so</code>',
   error: 'Ошибка', engineFail: 'сбой движка', retry: 'Повторить',
@@ -23,11 +23,11 @@ window.VDLU_I18N_RU = {
   source: 'Источник', saveSource: 'Сохранить источник', savedDot: 'Сохранено.',
   netPolicy: 'Сеть', netAny: 'Wi-Fi + моб. сеть', netWifi: 'Только Wi-Fi', netMobile: 'Только моб. сеть',
   savedToast: 'сохранено', saveFail: 'не удалось сохранить', sourceSaved: 'источник сохранён',
-  bootstrapping: 'Подготовка средства обновления…', bootstrapSub: 'однократная загрузка загрузчика', bootstrapFail: 'Не удалось подготовить средство обновления',
+  bootstrapping: 'Подготовка средства обновления…', bootstrapSub: 'однократная загрузка программы скачивания', bootstrapFail: 'Не удалось подготовить средство обновления',
   searching: 'Поиск…', upToDate: 'Актуально', nothingNew: 'ничего нового',
-  ahead: 'Новее, чем в ленте', aheadSub: 'ваша версия новее опубликованного обновления', silentUpdate: 'Тихое обновление', silentUpdateSub: 'Применяет обновления в фоне, не показывая панель перезагрузки.',
-  deferred: 'Загрузка отложена', deferredSub: 'ожидание разрешённой сети, возобновится при следующей проверке',
-  updateAvail: 'Доступно обновление', install: 'установить', fileOne: 'файл', fileMany: 'файлов',
+  ahead: 'Новее, чем в фиде', aheadSub: 'ваша версия новее опубликованного обновления', silentUpdate: 'Тихое обновление', silentUpdateSub: 'Применяет обновления в фоне, не показывая панель перезагрузки.',
+  deferred: 'Загрузка отложена', deferredSub: 'ожидание разрешённой сети, возобновится при следующей проверке', deferredBusy: 'модуль занят, возобновится при следующей проверке',
+  updateAvail: 'Доступно обновление', install: 'установить', fileOne: 'файл', fileFew: 'файла', fileMany: 'файлов',
   requiresReboot: 'требуется перезагрузка', checkFail: 'Ошибка проверки', offline: 'Не в сети', busy: 'Проверка уже выполняется', ksuUnavailable: 'API KSU недоступен',
-  pendingUpdate: 'Ожидающее обновление', notNow: 'Не сейчас', srcPlaceholder: 'https://…/&lt;модуль&gt;'
+  pendingUpdate: 'Ожидающее обновление', notNow: 'Не сейчас', srcPlaceholder: 'https://…/<модуль>'
 };

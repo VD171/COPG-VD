@@ -23,7 +23,7 @@
   ======================================================================
 -->
 
-# VDLU feed - COPG-VD release step (hardened profile)
+# VDLU feed: the COPG-VD release step (hardened profile)
 
 COPG-VD ships the VDLU engine (`vdlu/update.sh` + `vdlu/vdlu-verify`) and the public keyring
 (`vdlu/keyring/vd-2026.pub`). The `.zip` install is unchanged, VDLU is additive (flashless incremental
@@ -37,7 +37,7 @@ A VDLU feed is `manifest.json` + `blobs/<sha256>` served under the module's `sou
 engine downloads the manifest, verifies its signature against the embedded keyring, then fetches only the
 blobs whose sha256 changed.
 
-## Step 0 - re-vendor the canonical engine/webui/verifier FIRST (anti-lapse)
+## Step 0: re-vendor the canonical engine/webui/verifier FIRST (anti-lapse)
 
 Before packing, copy the CURRENT canonical VDLU files from `VD/Sources/VDLiveUpdate` into the module tree.
 Copy the files at the canonical HEAD at release time, NEVER a remembered sha. The v6.13 release shipped a
@@ -46,7 +46,7 @@ full source->dest map is therefore pinned here so nothing is missed again.
 
 | canonical source (`VDLiveUpdate/`) | module dest | notes |
 |---|---|---|
-| `engine/update.sh` | `vdlu/update.sh` | ENGINE_VERSION=9; mode 0755 |
+| `engine/update.sh` | `vdlu/update.sh` | mode 0755 |
 | `engine/vdlu-verify` | `vdlu/vdlu-verify` | mode 0755 |
 | `verify/ed25519-mini/<abi>/ed25519-mini` | `vdlu/verify/<abi>/ed25519-mini` | **COPG-VD ABIs: arm64-v8a, armeabi-v7a, x86, x86_64** (4-ABI, matches `zygisk/<abi>.so`). `customize.sh` keeps all ABIs so the on-device tree matches the manifest |
 | `webui/vdlu.js` | `webroot/vdlu.js` | **the one the v6.13 lapse dropped** |
@@ -89,7 +89,7 @@ VERSION=61200                    # module.prop versionCode (monotonic; the manif
 - The zygisk `.so` is class `reboot`: VDLU stages it and the pre-zygote `post-fs-data.sh` swaps it on the
   next boot (no second reboot). A device never swaps a `.so` into a live zygote.
 
-## On-device tools (slim - Abordagem B, v6.13+)
+## On-device tools (slim, v6.13+)
 
 The `.zip` ships ONLY the `ed25519-mini` verifier (per ABI under `vdlu/verify/<abi>/`) plus the raw
 keyring, no `openssl`, `curl` or `zstd`. The old `module/bin/<abi>/` bundle (openssl + curl + zstd +
@@ -132,12 +132,12 @@ with no retained manifest). Deleting a blob frees the Pages site but not git his
 on a dedicated, squashable/orphan branch, blobs are reproducible from the tagged commit by `vdlu-pack`, so
 resetting the feed branch loses nothing.
 
-## Publish (batch, spaced - GitHub is hostile/suspended)
+## Publish (one spaced batch)
 
 Push `manifest.json` + `blobs/` to `vd171.github.io/VD-Modules/COPG-VD/` in a spaced batch (never a write
-burst). The owner pushes, this repo's commits stay local.
+burst).
 
-**MANDATORY after the push (HARD, STANDARDS 7.2):** verify the LIVE feed head actually advanced, else a
+**MANDATORY after the push:** verify the LIVE feed head actually advanced, else a
 stale feed downgrades devices on boot. Run:
 
 ```

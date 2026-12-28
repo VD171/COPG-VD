@@ -25,6 +25,54 @@
 
 # Changelog
 
+## v6.27-vd
+
+- Fix the boot auto-update and Analyze rejecting valid configurations, including the one shipped with the module: a compact value such as `"process_overrides": {}` was reported as a broken file, so the profile silently stopped updating. The check now parses the JSON properly and points at the exact line when something is really wrong.
+- The WebUI can no longer lose your configuration. Every change is applied on top of the file as it is on disk, written atomically, and refused when the file cannot be read, instead of replacing it with an almost empty one.
+- Until the configuration is read, the interface says it is loading (or that it failed) instead of showing an empty profile. Saving the Device tab at that moment could erase the real one.
+- Restoring a backup now checks that the file is a COPG-VD configuration first, and keeps a copy of the one it replaces.
+- Saving the Device tab writes only the fields you changed, so it no longer undoes a profile that was updated in the background.
+- The pending restart notice compares the configuration with the one applied at boot, so interface preferences no longer trigger it.
+- Changing the language, verbose logs or the boot auto-update no longer restarts Google Play.
+- Large logs are exported completely (they could be saved as an empty file), and viewing the live log no longer clears the device log.
+- Unsaved edits in the Device tab survive switching tabs and languages.
+- The interface stays responsive when the root manager does not answer.
+- The whole interface can be used from the keyboard and with a screen reader, with dialogs that keep and return the focus.
+- **Spoof Android version** was rebuilt. **Up to this ROM** now applies a complete version, the same or older, instead of mixing an old SDK with the current version. **Force** works after a reboot and asks for confirmation first. The Device tab shows what each choice would do. The SDK number still never goes above the real one.
+- If the phone softloops or does not finish starting with a changed Android version, the change is undone by itself.
+- Fix the version policy selector, which always showed "Never", and the links in the module information window.
+- `sys.oem_unlock_allowed` is now spoofed on devices that create it late in the boot, where it was skipped.
+- A power loss during an update can no longer leave the old library in place while the screen says it is up to date, and a file changed before the restart no longer undoes the whole update.
+- With the update at boot turned off, an update started by hand now finishes on the next boot. Its library used to stay waiting.
+- On phones that also run 32-bit apps, updating the module over the internet left those apps with the old library. Both are updated now. The updater itself is only replaced by installing the zip, so install this version that way once.
+- Files created by the module are no longer writable by other users, and existing ones are corrected at boot.
+- Analyze follows the same version rules as the module.
+- An option changed while an update is running shows that it is waiting to be saved.
+- The result of a tool scrolls into view when it opens below the edge of the screen.
+- Long operations (checking, updating, fetching a profile, listing the apps) no longer freeze the interface while they run.
+- The module updater keeps trying until the network is up after a boot on existing installs too. Before, only fresh installs did.
+- A pending update of the native library is now swapped in before Android starts loading it, so it always takes effect on that same boot.
+- A Pixel profile is updated within its own channel, looked up by its exact build instead of guessed. When the build is not in the list nothing is applied, and Tools says so.
+- A field set for one app in `process_overrides` no longer leaks into the properties of the whole device or confuses the profile updater. Only the profile itself counts there. An override now also covers the sub-processes of its app, the way the scope lists do.
+- The Android version is decided by one rule everywhere: a lowered SDK always takes its `sdk_full` along, numbers with a leading zero are refused, and `android.os.Build`, the property hook and the boot properties can no longer show different versions.
+- The property hook leaves removed fields alone and reports `ro.soc.model` the way the rest of the module does.
+- The boot auto-update no longer rewrites the copy of what this boot applied, so the pending restart notice shows after it changes the profile.
+- Saving the Device tab with nothing changed no longer restarts Google Play, and changing the version policy does not either, since it only applies on the next boot.
+- A link to a section inside the module information window scrolls to it instead of opening a browser.
+- WebUI: after the version guard turns a changed version off, a "Try again" button retries the same choice. Picking the option already shown did nothing.
+- WebUI: a profile fetch or update that finishes while the page was paused no longer leaves the screen showing the old profile, and one failed status check no longer reports the whole command as failed.
+- WebUI: saving, typing on while it saves and then undoing the edit now saves the undo. Reloading the configuration keeps what you are typing. The scope switches stay disabled until the configuration was read.
+- Updating the profile no longer deletes properties the ROM is using. The cleanup group removes the ones that name a custom ROM at boot only, everything else is still re-applied right away.
+- Fix a rare corruption of the property memory on KernelSU and APatch, after which nothing could list the system properties until a restart. The memory is now compacted at boot only, and only in the areas where the module deleted something.
+- WebUI: dropdown lists stay within the screen when the phone is in landscape, and dragging past their end no longer closes them.
+- WebUI: when the list of installed apps cannot be read, the app picker says so instead of opening with only the apps already chosen.
+- WebUI: works again on the older WebViews that Android 9 to 11 phones may still have. The dialogs were drawn off the screen, the backup file picker, the README and the licenses did not open, and changing tabs raised an error.
+- WebUI: the backup file search lists the folder once and filters as you type.
+- Nothing is left in `/data/local/tmp`: the installer's headless markers are read once and removed, and the feed signature is checked in the module's private folder.
+- Uninstalling the module also removes what its updater left on the phone (download cache, rollback copies, logs). Your configuration and the updater choices stay.
+- Analyze no longer warns that the fingerprint is missing from the device properties in the scoped modes, where it is delivered to each app and never goes there.
+- Revise the translations in all 21 languages: restore lost accents, fix wrong or inverted meanings, and name each button the way it appears on screen.
+
 ## v6.26.1-vd
 
 - Packaging: the signed update baseline now matches the shipped build, so a fresh install no longer performs a one-time redundant self-update.

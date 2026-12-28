@@ -23,7 +23,6 @@
  *  E-mail         : vd.priv8@pm.me
  * ======================================================================
  */
-
 (function (w) {
   "use strict";
   var NS = w.__WEBUI_NS || "webui";
@@ -32,13 +31,28 @@
   var RTL = { ar: 1, fa: 1 };
   var EN = w.__I18N_EN || {};
   var strings = Object.assign({}, EN);
+  var shown = "en";   // the language on screen
+  var reqSeq = 0;   // language-switch sequence: only the latest-REQUESTED locale may paint, not the latest to RESOLVE
 
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
   function t(key, vars) {
-    var s = strings[key] != null ? strings[key] : (EN[key] != null ? EN[key] : key);
-    if (vars) for (var k in vars) s = s.split("${" + k + "}").join(vars[k]);
+    var s = (strings[key] != null && strings[key] !== "") ? strings[key]
+          : (EN[key] != null && EN[key] !== "") ? EN[key] : key;   // empty value falls back to EN, then to the key
+    if (!vars) return s;
+    // In a right-to-left language an inserted value (an app name, a path, "1.2 GB", a phone number) can be drawn
+    // out of order beside the text around it. Each one goes in as its own run (U+2068 ... U+2069), unless it
+    // lands inside a tag, where it is an attribute and not text on screen.
+    var iso = !!RTL[shown];
+    for (var k in vars) {
+      var v = vars[k] == null ? "" : String(vars[k]), parts = s.split("${" + k + "}"), out = parts[0];   // missing var -> "", never the literal "undefined"
+      for (var i = 1; i < parts.length; i++) {
+        var plain = !iso || v === "" || out.lastIndexOf("<") > out.lastIndexOf(">");
+        out += (plain ? v : "\u2068" + v + "\u2069") + parts[i];
+      }
+      s = out;
+    }
     return s;
   }
 
@@ -47,6 +61,7 @@
     root.querySelectorAll("[data-i18n]").forEach(function (e) { e.textContent = t(e.getAttribute("data-i18n")); });
     root.querySelectorAll("[data-i18n-ph]").forEach(function (e) { e.setAttribute("placeholder", t(e.getAttribute("data-i18n-ph"))); });
     root.querySelectorAll("[data-i18n-title]").forEach(function (e) { e.setAttribute("title", t(e.getAttribute("data-i18n-title"))); });
+    root.querySelectorAll("[data-i18n-aria]").forEach(function (e) { e.setAttribute("aria-label", t(e.getAttribute("data-i18n-aria"))); });
     // Notify embedded widgets (e.g. the VDLU updater) that the language repainted, so they re-render
     // their own nodes without a re-init. Full-document apply only (a scoped root apply is a sub-paint).
     // A module's glue listens and maps the shell strings to the widget: e.g.
@@ -60,39 +75,52 @@
     el.setAttribute("dir", RTL[code] ? "rtl" : "ltr");
   }
 
-  function detect() {
-    var last = lsGet(NS + "_i18n_last");
-    if (last && (last === "en" || AVAILABLE.indexOf(last) >= 0)) return last;
+  function systemLang() {
     var n = (navigator.language || "en").slice(0, 2).toLowerCase();
     if (n === "in") n = "id";
     if (n === "iw") n = "he";
     return AVAILABLE.indexOf(n) >= 0 ? n : "en";
   }
+  function detect() {   // the language last shown, else the system one
+    var last = lsGet(NS + "_i18n_last");
+    return (last && AVAILABLE.indexOf(last) >= 0) ? last : systemLang();
+  }
 
   function set(code) {
-    // "auto" (a common config sentinel) or any unrecognized code means DETECT, never a silent English
-    // fallback that strands the translations (a module passing init("auto") rendered English on every
-    // non-English device). A real available code - including an explicit "en" - is honored as a choice.
-    if (code !== "en" && AVAILABLE.indexOf(code) < 0) code = detect();
-    if (code === "en" || AVAILABLE.indexOf(code) < 0) {
-      strings = Object.assign({}, EN); setDir("en"); lsSet(NS + "_i18n_last", "en"); apply();
+    // "auto" follows the SYSTEM language (not the last one shown, or "auto" could never leave an earlier
+    // manual choice). Any other unknown code means detect(), never a silent English fallback.
+    if (code === "auto") code = systemLang();
+    else if (AVAILABLE.indexOf(code) < 0) code = detect();
+    var myReq = ++reqSeq;   // every switch supersedes the pending ones, English included
+    if (code === "en") {
+      strings = Object.assign({}, EN); shown = "en"; setDir("en"); lsSet(NS + "_i18n_last", "en"); apply();
       return Promise.resolve();
     }
-    var cached = lsGet(NS + "_i18n_" + code);
-    if (cached) { try { strings = Object.assign({}, EN, JSON.parse(cached)); setDir(code); apply(); } catch (e) {} }
-    return fetch("lang/" + code + ".json", { cache: "no-store" }).then(function (r) { return r.json(); })
+    var cached = lsGet(NS + "_i18n_" + code), painted = false;
+    if (cached) {
+      try {
+        strings = Object.assign({}, EN, JSON.parse(cached)); painted = true; shown = code;
+        setDir(code); lsSet(NS + "_i18n_last", code);   // before apply(): its listeners read detect()
+        apply();
+      } catch (e) {}
+    }
+    return fetch("lang/" + code + ".json", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
       .then(function (j) {
-        strings = Object.assign({}, EN, j); setDir(code);
-        lsSet(NS + "_i18n_" + code, JSON.stringify(j)); lsSet(NS + "_i18n_last", code); apply();
+        if (myReq !== reqSeq) return;   // a newer language was requested meanwhile: drop this stale result
+        var fresh = JSON.stringify(j);
+        if (painted && fresh === cached) return;   // already on screen: no second repaint
+        strings = Object.assign({}, EN, j); shown = code; setDir(code);
+        lsSet(NS + "_i18n_" + code, fresh); lsSet(NS + "_i18n_last", code); apply();
       })
-      .catch(function () { if (!cached) { strings = Object.assign({}, EN); setDir("en"); apply(); } });
+      // nothing to show for it: stay on the language already on screen
+      .catch(function () { if (myReq !== reqSeq) return; if (!painted) { setDir(shown); apply(); } });
   }
 
   function primeFromCache() {
     var last = lsGet(NS + "_i18n_last");
     if (!last || last === "en" || AVAILABLE.indexOf(last) < 0) return;
     var cached = lsGet(NS + "_i18n_" + last);
-    if (cached) { try { strings = Object.assign({}, EN, JSON.parse(cached)); setDir(last); apply(); } catch (e) {} }
+    if (cached) { try { strings = Object.assign({}, EN, JSON.parse(cached)); shown = last; setDir(last); apply(); } catch (e) {} }
   }
 
   function init(code) { return set(code || detect()); }

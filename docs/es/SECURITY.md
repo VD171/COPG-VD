@@ -36,6 +36,8 @@ tomamos la seguridad en serio.
 
 - **Site:** https://vd171.ru
 - **Site:** https://vd.priv8.ru
+- **Site:** https://vd171.github.io/VD-Modules/
+- **Source:** https://github.com/VD171/COPG-VD
 - **Issues:** https://github.com/VD171/COPG-VD/issues
 - **GitHub:** [@VD171](https://github.com/VD171)
 - **XDA-Developers:** [@VD171](https://xdaforums.com/m/vd171.4699873/)
@@ -55,10 +57,12 @@ cuanto podamos y te daremos crédito si lo deseas.
   contiene credenciales ni frases de contraseña.
 - Los hooks de spoofing están adjuntos a apps vivas y tienen comprobación de null, de modo
   que un perfil malformado se degrada con elegancia en lugar de hacer caer la app.
-- No hay **telemetría ni red** salvo la obtención opcional del perfil, que descarga un perfil
-  público de Pixel por HTTPS desde
+- No hay **telemetría**. La red solo la usan las funciones de actualización, y cada una de
+  ellas se puede desactivar: el refresco del perfil en el arranque (un archivo de este
+  repositorio), la obtención opcional de un perfil de Pixel desde
   [github.com/VictorGabriel7Dev/build.prop](https://github.com/VictorGabriel7Dev/build.prop)
-  usando el propio descargador incluido del módulo, no un `curl`/`wget` del `PATH`.
+  y el propio actualizador del módulo (el feed en `vd171.github.io/VD-Modules`). Todo lo que se
+  descarga llega por HTTPS y su firma se comprueba antes de usarlo.
 - Cada binario y biblioteca precompilados son rastreables hasta un upstream público fijado
   (pinned) y se compilan en CI a partir de código fuente que puedes inspeccionar.
 

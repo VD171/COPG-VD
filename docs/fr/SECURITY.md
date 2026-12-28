@@ -36,6 +36,8 @@ Zygisk. Nous prenons la sécurité au sérieux.
 
 - **Site :** https://vd171.ru
 - **Site :** https://vd.priv8.ru
+- **Site :** https://vd171.github.io/VD-Modules/
+- **Source :** https://github.com/VD171/COPG-VD
 - **Issues :** https://github.com/VD171/COPG-VD/issues
 - **GitHub :** [@VD171](https://github.com/VD171)
 - **XDA-Developers :** [@VD171](https://xdaforums.com/m/vd171.4699873/)
@@ -55,10 +57,12 @@ dès que possible et vous créditerons si vous le souhaitez.
   contient aucun identifiant ni phrase de passe.
 - Les hooks de spoofing sont attachés à des applications actives et sont null-checked afin
   qu'un profil malformé se dégrade en douceur au lieu de planter l'application.
-- Il n'y a **aucune télémétrie ni aucun réseau** hormis la récupération optionnelle du
-  profil, qui télécharge un profil Pixel public via HTTPS depuis
+- Il n'y a **aucune télémétrie**. Le réseau n'est utilisé que par les fonctions de mise à
+  jour, dont chacune peut être désactivée : le rafraîchissement du profil au démarrage (un
+  fichier de ce dépôt), la récupération optionnelle d'un profil Pixel depuis
   [github.com/VictorGabriel7Dev/build.prop](https://github.com/VictorGabriel7Dev/build.prop)
-  à l'aide du downloader intégré du module, pas un `curl`/`wget` du `PATH`.
+  et le programme de mise à jour du module lui-même (le flux à `vd171.github.io/VD-Modules`).
+  Tout ce qui est récupéré arrive via HTTPS et sa signature est vérifiée avant usage.
 - Chaque binaire et bibliothèque pré-compilé est traçable jusqu'à un upstream public épinglé
   et est compilé en CI depuis des sources que vous pouvez inspecter.
 

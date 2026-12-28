@@ -31,16 +31,17 @@
 
 Весь модуль управляется одним файлом: `/data/adb/COPG-VD/COPG-VD.json`. WebUI записывает его за
 вас, но вы можете редактировать его вручную. Поставляемый пример находится в `module/COPG-VD.json.example`.
-Это единственный источник истины, копия в каталоге модуля: лишь значение по умолчанию только для чтения.
+Это единственный источник истины. Копия в каталоге модуля служит лишь записью того, что применила последняя загрузка.
 Конфигурация, оставшаяся от более старой версии в `/data/adb/COPG-VD.json`, автоматически переносится в этот каталог.
-Собственные лог и состояние модуля (`update.log`, `update.state`) тоже находятся здесь.
+Собственные лог и состояние модуля (`update.log`, `update.state`, `version.state`) и папка механизма
+обновления модуля (`vdlu/`) тоже находятся здесь.
 
 Правила:
 
 - **Строки используют только двойные кавычки**, как в JSON.
 - **Каждое поле необязательно.** Поле, которое не указано, пропускается, и сохраняется собственное
   значение ROM.
-- Запускайте **Analyze** после ручного редактирования: файл, который не парсится, заставляет модуль подменять
+- Запускайте **Анализ** после ручного редактирования: файл, который не парсится, заставляет модуль не подменять
   **ничего**, и только logcat об этом скажет.
 
 ## Ключи верхнего уровня
@@ -50,15 +51,18 @@
 | `scope_mode` | string | `playstore` (по умолчанию), `global`, `whitelist` или `blacklist`. Смотрите [USER-GUIDE.md](USER-GUIDE.md). |
 | `scope_whitelist` | array | Пакеты, которые получают подмену, когда `scope_mode` равен `whitelist`. |
 | `scope_blacklist` | array | Пакеты, исключённые, когда `scope_mode` равен `blacklist`. |
+| `scope_playstore_targets` | array | Процессы, получающие подмену, когда `scope_mode` равен `playstore`. Пусто или отсутствует: сервисы Google Play, их процесс unstable и Play Store. |
 | `COPG-VD` | object | Профиль: поля Build для предоставления (смотрите ниже). |
 | `COPG-VD-Delete` | array | Имена полей для удаления вместо установки (поле Build становится null, свойство удаляется через `resetprop --delete`). |
 | `COPG-VD-Settings` | object | Настройки модуля, которые путешествуют вместе с профилем (смотрите ниже). |
 | `motor_jni` | bool | Движок полей Build (переписывает `android.os.Build.*`). По умолчанию `true`. |
-| `motor_prop_hook` | bool | Движок свойств для каждого процесса (clean-room переотображение свойств). По умолчанию `true`. |
+| `motor_prop_hook` | bool | Движок свойств для каждого процесса (clean-room переотображение свойств). Работает только когда `prop_method` равен `mmap`. |
+| `prop_method` | string | `off` (по умолчанию) или `mmap`. При `off` движок свойств ничего не делает. |
+| `resetprop` | object | Группы свойств на уровне всего устройства: `{ "enabled": true, "grupos": { "identity": true } }`. Группы: `identity`, `version`, `boot_state`, `selinux_bootmode`, `adb_usb`, `anti_emulator` и `cleanup`. Пропущенная группа включена. |
 | `motor_drm` | bool | Движок DRM / Widevine. По умолчанию `false`. |
 | `drm_targets` | array | Приложения, которые получают подмену DRM независимо от `scope_mode`. Пусто = следовать за областью действия. |
 | `global_fields` | array | Поля Build, применяемые на уровне всего устройства даже в режиме с областью действия, только для полей, безопасных с точки зрения согласованности. |
-| `process_overrides` | object | Переопределения полей для каждого процесса: `{ "process.name": { "FIELD": "value" } }`. |
+| `process_overrides` | object | Переопределения полей для каждого процесса: `{ "process.name": { "FIELD": "value" } }`. Запись распространяется и на подпроцессы этого приложения. |
 | `verbose_logs` | bool | Дополнительная детализация logcat для отладки. По умолчанию `false`. |
 
 ## Объект профиля `COPG-VD`
@@ -68,19 +72,19 @@
 | Группа | Поля |
 |---|---|
 | Идентичность | `BRAND`, `DEVICE`, `MANUFACTURER`, `MODEL`, `PRODUCT`, `FINGERPRINT`, `BOARD`, `HARDWARE` |
-| Build id | `DISPLAY`, `ID`, `INCREMENTAL`, `TIMESTAMP`, `TIME`, `HOST`, `USER`, `TYPE`, `TAGS`, `BOOTLOADER` |
-| Аттестация | `SECURITY_PATCH`, `FIRST_API_LEVEL`, `DEVICE_INITIAL_SDK_INT`, `UUID`, `SDK_FINGERPRINT` |
-| Версия (особая) | `ANDROID_VERSION`, `RELEASE`, `SDK_INT`, `SDK`, `SDK_FULL`, `CODENAME`, `PREVIEW_SDK` |
+| Build id | `DISPLAY`, `ID`, `INCREMENTAL`, `TIMESTAMP`, `HOST`, `USER`, `BOOTLOADER`, `ODM_SKU`, `SKU` |
+| Аттестация | `SECURITY_PATCH`, `FIRST_API_LEVEL`, `UUID`, `SDK_FINGERPRINT` |
+| Версия (особая) | `ANDROID_VERSION`, `SDK_INT`, `SDK_FULL`, `CODENAME`, `PREVIEW_SDK` |
 
-Варианты `*_FOR_ATTESTATION` (`BRAND_FOR_ATTESTATION`, `DEVICE_FOR_ATTESTATION`,
-`MANUFACTURER_FOR_ATTESTATION`, `MODEL_FOR_ATTESTATION`, `PRODUCT_FOR_ATTESTATION`) позволяют пути
-аттестации сообщать значение, отличное от обычного, чтобы keystore оставался
-согласованным.
+Поля Build `*_FOR_ATTESTATION` (`BRAND_FOR_ATTESTATION`, `DEVICE_FOR_ATTESTATION`,
+`MANUFACTURER_FOR_ATTESTATION`, `MODEL_FOR_ATTESTATION`, `PRODUCT_FOR_ATTESTATION`) не являются отдельными
+ключами: они всегда повторяют обычное поле, так что эти два значения никогда не расходятся. `TYPE` и `TAGS`
+всегда представляются как `user` и `release-keys`.
 
 > **Группа версии особая.** `ANDROID_VERSION`, `SDK_INT`, `SDK_FULL` и `CODENAME`
-> описывают вашу ROM, а не подменяемое устройство. Повышение SDK выше ROM уводит телефон в softloop, поэтому начиная с v6.19 SDK ограничивается значением ROM при любой политике (включая Force). Их нет
-> в поставляемом профиле, и они применяются только тогда, когда это разрешает `COPG-VD-Settings.spoof_version` -
-> смотрите [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
+> описывают вашу ROM, а не подменяемое устройство. Их нет в поставляемом профиле, и они применяются
+> только тогда, когда это разрешает `COPG-VD-Settings.spoof_version`. Номер SDK никогда не превышает
+> номер ROM, потому что это уводит телефон в softloop. Смотрите [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
 
 ### Состояния полей
 
@@ -103,7 +107,8 @@
 |---|---|---|
 | `resetprop` | bool | Запускается ли движок resetprop на уровне всего устройства. |
 | `autoupdate` | bool | Запускается ли `fingerprint-update.sh` один раз за загрузку. По умолчанию включено. |
-| `spoof_version` | `never` / `rom` / `force` | Как применяется группа версии Android. `never`: значение по умолчанию. Начиная с v6.19 SDK ограничивается значением ROM при любой политике, поэтому `force` принудительно задаёт строковые поля, но не может поднять SDK, `force` отклоняется при восстановлении резервной копии. |
+| `lang` | код языка | Язык, выбранный в WebUI в последний раз. |
+| `spoof_version` | `never` / `rom` / `force` | Как применяется группа версии Android. `never`: значение по умолчанию. `rom` применяет такую же или более старую версию, все четыре поля вместе или ни одного. `force` применяет версию и кодовое имя так, как они записаны, и требует ещё и подтверждения, данного в WebUI этого телефона. SDK никогда не превышает SDK ROM. |
 
 ## `global_fields`
 
@@ -114,6 +119,24 @@
 ```json
 "global_fields": ["SECURITY_PATCH"]
 ```
+
+## Механизм обновления модуля
+
+Механизм обновления самого модуля хранит свои настройки в `/data/adb/COPG-VD/vdlu/config`, по одной паре
+`key=value` на строку. Вкладка **Обновления** записывает этот файл за вас.
+
+| Ключ | По умолчанию | Значение |
+|---|---|---|
+| `source` | `https://vd171.github.io/VD-Modules/COPG-VD` | Откуда читается подписанная лента обновлений. |
+| `channel` | `stable` | За какой линией релизов следить. |
+| `auto_on_reboot` | `1` | Искать новую версию при каждой загрузке. Уже начатое обновление в любом случае доводится до конца. |
+| `auto_on_webui_open` | `1` | Искать новую версию при открытии WebUI. |
+| `net_policy` | `any` | Какие сети может использовать автоматическая проверка. |
+| `boot_retry_minutes` | `1440` | Как долго загрузка продолжает попытки, пока сети ещё нет. |
+| `profile`, `pubkey_dir`, `key_id` | `hardened`, `keyring`, `vd-2026` | Как проверяется лента. Оставьте их как есть: без правильного ключа любое обновление отклоняется. |
+
+Отсутствующие `source`, `channel`, `key_id` или `boot_retry_minutes` возвращаются на место при загрузке. Два
+переключателя `auto_*` остаются вашим выбором и никогда не восстанавливаются.
 
 ## Пример
 

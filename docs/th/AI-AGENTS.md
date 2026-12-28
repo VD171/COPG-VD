@@ -42,19 +42,22 @@ WebUI ทำ) ใช้ทั้งสองแบบ:
 
 `/data/adb/COPG-VD/COPG-VD.json` เป็นออบเจกต์ JSON ธรรมดา โมดูลอ่านไฟล์นี้จากโปรเซสที่ถูกแทรกผ่านกฎ
 SELinux เฉพาะที่มันจัดส่งมาเอง, มันไม่เก็บข้อมูลรับรองใด ๆ ตัวอย่างที่มาพร้อมอยู่ที่
-`module/COPG-VD.json.example` ซึ่งรีเฟรชทุกวันจาก Google factory image ที่ใหม่ที่สุด
+`module/COPG-VD.json.example` ซึ่งรีเฟรชทุกครั้งที่ออกรุ่นจาก Google factory image ที่ใหม่ที่สุด
 
 กฎที่เอเจนต์ต้องปฏิบัติตาม:
 
 - **สตริงใช้เครื่องหมายอัญประกาศคู่เท่านั้น** เช่นเดียวกับใน JSON
 - **ทุกฟิลด์เป็นตัวเลือก** ฟิลด์ที่ไม่ได้ระบุจะถูกข้ามและคงค่าของ ROM เองไว้
-- คีย์ระดับบนสุดที่ควบคุมโมดูลคือ `scope_mode`, `scope_whitelist`, `scope_blacklist`, `motor_drm`,
-  `drm_targets`, `global_fields`, `process_overrides`, ออบเจกต์ `COPG-VD` (Build fields), รายการ
+- คีย์ระดับบนสุดที่ควบคุมโมดูลคือ `scope_mode`, `scope_whitelist`, `scope_blacklist`, `motor_jni`,
+  `motor_prop_hook`, `prop_method`, `motor_drm`, `drm_targets`, `global_fields`, `process_overrides`,
+  `resetprop`, ออบเจกต์ `COPG-VD` (Build fields), รายการ
   `COPG-VD-Delete` และออบเจกต์ `COPG-VD-Settings` (`resetprop`, `autoupdate`, `spoof_version`)
   [ข้อมูลอ้างอิงการตั้งค่า](CONFIGURATION.md) อธิบายแต่ละรายการ
-- `"spoof_version": "force"` จะถูกปฏิเสธเมื่อมันมาจากไฟล์บนดิสก์และถูกลดระดับเมื่ออ่าน ดังนั้นการกู้คืน
-  สำรองข้อมูลเก่าจึงไม่สามารถเปิดใช้งานมันกลับมาอย่างเงียบ ๆ ได้ ให้ตั้งนโยบายเวอร์ชันผ่านการตั้งค่า ไม่ใช่
-  ด้วยการเขียน `force` ด้วยมือ
+- `"spoof_version": "force"` ทำงานได้ก็ต่อเมื่อมีการยืนยันที่ทำใน WebUI ของโทรศัพท์เครื่องนั้นด้วย ดังนั้นการ
+  กู้คืนสำรองข้อมูลเก่าจึงไม่สามารถเปิดใช้งานมันอย่างเงียบ ๆ ได้ การเขียน `force` ด้วยมือไม่มีผลใด ๆ:
+  ให้ขอให้ผู้ใช้เลือกมันในแท็บ อุปกรณ์
+- `sh /data/adb/modules/COPG-VD/version.sh preview [never|rom|force]` บอกว่านโยบายเวอร์ชันจะทำอะไรกับ
+  การตั้งค่าปัจจุบัน โดยไม่เปลี่ยนแปลงอะไรเลย
 - หลังจากแก้ไขไฟล์ ให้รัน **`analyze`** (ด้านล่าง): ไฟล์ที่พาร์สไม่ได้จะทำให้โมดูลสปูฟ **ไม่มีอะไรเลย** และมี
   เพียง logcat เท่านั้นที่บอก
 
@@ -73,16 +76,16 @@ sh /data/adb/modules/COPG-VD/fingerprint-update.sh <verb> [arg]
 
 | Verb | ทำอะไร | ผลลัพธ์ทั่วไป |
 |---|---|---|
-| `check` | เปรียบเทียบโปรไฟล์ที่ติดตั้งกับ upstream build ที่ใหม่ที่สุด ไม่เขียนอะไรเลย | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: no-config` |
-| `apply` | ดึงโปรไฟล์ที่ใหม่ที่สุดและผสานเข้ากับการตั้งค่า (เฉพาะ build fields, คีย์อื่นของคุณถูกรักษาไว้) | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: failed` |
-| `analyze` | ตรวจสอบการตั้งค่าตามที่เป็นอยู่ (การพาร์ส, เวอร์ชันเทียบกับ ROM, ความสอดคล้องของ fingerprint, คีย์ที่ไม่รู้จัก, วันที่, props) พิมพ์รายงาน, รหัสออกสะท้อนผลที่เป็น red/warn | รายงานแบบข้อความ |
-| `fetch-index` | ดาวน์โหลดและตรวจสอบดัชนีอุปกรณ์ที่ลงนามแล้ว และพิมพ์มันออกมา (`index.json`) | JSON ของดัชนี \| `status: sig-failed` \| `status: download-failed` |
-| `fetch <path>` | ดาวน์โหลด `build.prop` ของอุปกรณ์หนึ่ง (เส้นทางจากดัชนี เช่น `pixel-9a/latest.prop`) และเขียน build fields ของมันลงในการตั้งค่า | `status: fetched` \| `status: bad-path` \| `status: map-failed` \| `status: write-failed` |
+| `check` | เปรียบเทียบโปรไฟล์ที่ติดตั้งกับ upstream build ที่ใหม่ที่สุด ไม่เขียนอะไรเลย | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: unknown-build` \| `status: skipped-custom-device` \| `status: no-config` \| `status: failed` |
+| `apply` | ดึงโปรไฟล์ที่ใหม่ที่สุดและผสานเข้ากับการตั้งค่า (เฉพาะ build fields, คีย์อื่นของคุณถูกรักษาไว้) | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: unknown-build` \| `status: failed` |
+| `analyze` | ตรวจสอบการตั้งค่าตามที่เป็นอยู่ (การพาร์ส, เวอร์ชันเทียบกับ ROM, ความสอดคล้องของ fingerprint, คีย์ที่ไม่รู้จัก, วันที่, props) พิมพ์รายงาน และออกด้วยรหัสที่ไม่ใช่ศูนย์เฉพาะเมื่อพบผลที่เป็น red เท่านั้น | รายงานแบบข้อความ จากนั้น `status: analyze-ok` \| `status: analyze-warn` \| `status: analyze-red` |
+| `fetch-index` | ดาวน์โหลดและตรวจสอบดัชนีอุปกรณ์ที่ลงนามแล้ว และพิมพ์มันออกมา (`index.json`) | JSON ของดัชนี \| `status: sig-failed` \| `status: download-failed` \| `status: bad-index` \| `status: no-downloader` |
+| `fetch <path>` | ดาวน์โหลด `build.prop` ของอุปกรณ์หนึ่ง (เส้นทางจากดัชนี เช่น `pixel-9a/latest.prop`) และเขียน build fields ของมันลงในการตั้งค่า | `status: fetched` \| `status: no-arg` \| `status: bad-path` \| `status: no-downloader` \| `status: download-failed` \| `status: sig-failed` \| `status: bad-prop` \| `status: map-failed` \| `status: no-config` \| `status: write-failed` |
 | `sync-settings` | ย้ายสถานะ/การตั้งค่าจากโครงร่างแบบแบนเดิมไปยัง `/data/adb/COPG-VD/` | - |
 | `migrate` | การย้ายการตั้งค่าแบบครั้งเดียวระหว่างเวอร์ชันของโมดูล | `status: migrated` \| `status: nothing-to-migrate` |
 | `boot` | การอัปเดตอัตโนมัติหนึ่งครั้งต่อการบูต, มีไว้สำหรับ `service.sh` ไม่ใช่การใช้งานแบบโต้ตอบ | เขียน `update.status` |
 
-การดาวน์โหลดทุกครั้งถูกตรวจสอบก่อนใช้งาน (ตัวดาวน์โหลดบนอุปกรณ์เพียงตัวเดียวคือ busybox `wget` ซึ่งไม่
+การดาวน์โหลดทุกครั้งถูกตรวจสอบก่อนใช้งาน (ใช้ `curl` เมื่ออุปกรณ์มีให้ใช้ มิฉะนั้นใช้ busybox `wget` ซึ่งไม่
 สามารถตรวจสอบ TLS ได้) และตัวอัปเดตโปรไฟล์จะไม่ย้อนกลับ: upstream build ที่เก่ากว่าตัวที่ติดตั้งไว้จะถูก
 ปฏิเสธ ดัชนีฟีดและ `.prop` ทุกไฟล์มีลายเซ็น ed25519 แบบแยกที่ถูกตรวจสอบก่อนที่จะอ่านเนื้อหา
 

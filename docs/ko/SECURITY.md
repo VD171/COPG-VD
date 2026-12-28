@@ -36,6 +36,8 @@ COPG-VD는 root로 실행되며 Zygisk를 통해 앱 프로세스에 주입됩�
 
 - **사이트:** https://vd171.ru
 - **사이트:** https://vd.priv8.ru
+- **사이트:** https://vd171.github.io/VD-Modules/
+- **Source:** https://github.com/VD171/COPG-VD
 - **Issues:** https://github.com/VD171/COPG-VD/issues
 - **GitHub:** [@VD171](https://github.com/VD171)
 - **XDA-Developers:** [@VD171](https://xdaforums.com/m/vd171.4699873/)
@@ -55,10 +57,11 @@ COPG-VD는 root로 실행되며 Zygisk를 통해 앱 프로세스에 주입됩�
   보유하지 않습니다.
 - 스푸핑 후크는 라이브 앱에 붙어 있고 null 체크되어 있어, 잘못된 프로파일이 앱을 충돌시키는 대신
   우아하게 저하됩니다.
-- 선택적인 프로파일 가져오기를 제외하고 **텔레메트리도 네트워크도 없습니다**. 그 가져오기는
+- **텔레메트리는 없습니다**. 네트워크는 업데이트 기능만 사용하며, 각각 끌 수 있습니다: 부팅 시
+  프로파일 새로 고침(이 저장소의 파일 하나),
   [github.com/VictorGabriel7Dev/build.prop](https://github.com/VictorGabriel7Dev/build.prop)에서
-  HTTPS를 통해 공개 Pixel 프로파일을 다운로드하며, `PATH`의 `curl`/`wget`이 아니라 모듈 자체의 번들
-  다운로더를 사용합니다.
+  가져오는 선택적인 Pixel 프로파일, 그리고 모듈 자체의 업데이터(`vd171.github.io/VD-Modules`의 피드)입니다.
+  가져오는 모든 것은 HTTPS로 오며, 사용 전에 서명이 확인됩니다.
 - 모든 사전 빌드된 바이너리와 라이브러리는 고정된 공개 upstream까지 추적 가능하며, 당신이 검사할 수
   있는 소스로부터 CI에서 빌드됩니다.
 

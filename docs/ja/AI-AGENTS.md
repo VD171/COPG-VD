@@ -43,19 +43,21 @@ COPG-VD は AI およびエージェントの貢献者を歓迎しており、�
 
 `/data/adb/COPG-VD/COPG-VD.json` は単純な JSON オブジェクトです。モジュールは、自身が同梱する専用の SELinux
 ルールを通じて、注入されたプロセスからこれを読み取ります。認証情報は一切含まれません。同梱の例は
-`module/COPG-VD.json.example` にあり、最新の Google 工場出荷イメージから毎日更新されます。
+`module/COPG-VD.json.example` にあり、最新の Google 工場出荷イメージからリリースごとに更新されます。
 
 エージェントが従うべきルール:
 
 - **文字列は二重引用符のみを使用します**(JSON と同様)。
 - **すべてのフィールドは任意です。** 提供されなかったフィールドはスキップされ、ROM 自身の値が保持されます。
 - モジュールを操作するトップレベルのキーは、`scope_mode`、`scope_whitelist`、`scope_blacklist`、
-  `motor_drm`、`drm_targets`、`global_fields`、`process_overrides`、`COPG-VD` オブジェクト(Build
+  `motor_jni`、`motor_prop_hook`、`prop_method`、`motor_drm`、`drm_targets`、`global_fields`、`process_overrides`、`resetprop`、`COPG-VD` オブジェクト(Build
   フィールド)、`COPG-VD-Delete` リスト、そして `COPG-VD-Settings` オブジェクト(`resetprop`、
   `autoupdate`、`spoof_version`)です。[設定リファレンス](CONFIGURATION.md) がそれぞれを説明しています。
-- `"spoof_version": "force"` は、ディスク上のファイルから来た場合は拒否され、読み取り時にダウングレードされ
-  ます。そのため、古いバックアップを復元しても、ひそかに再び有効化されることはありません。バージョンポリシー
-  は、`force` を手書きするのではなく、設定を通じて指定してください。
+- `"spoof_version": "force"` は、その端末の WebUI で行った確認と揃って初めて機能します。そのため、古い
+  バックアップを復元しても、ひそかに有効になることはありません。`force` を手書きしても効果はありません:
+  デバイス タブで選択するようユーザーに依頼してください。
+- `sh /data/adb/modules/COPG-VD/version.sh preview [never|rom|force]` は、現在の設定でバージョンポリシーが
+  何をするかを、何も変更せずに示します。
 - ファイルを編集した後は、**`analyze`**(下記)を実行してください。パースできないファイルはモジュールに
   **何も**スプーフさせず、logcat だけがそれを示します。
 
@@ -74,17 +76,17 @@ sh /data/adb/modules/COPG-VD/fingerprint-update.sh <verb> [arg]
 
 | 動詞 | 何をするか | 典型的な出力 |
 |---|---|---|
-| `check` | インストール済みのプロファイルを最新の上流ビルドと比較し、何も書き込みません。 | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: no-config` |
-| `apply` | 最新のプロファイルを取得し、設定にマージします(Build フィールドのみ。他のキーは保持されます)。 | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: failed` |
-| `analyze` | 設定を現状のまま監査します(パース、バージョン対 ROM、fingerprint の整合性、未知のキー、日付、props)。レポートを出力し、終了コードは red/warn の所見を反映します。 | テキストレポート |
-| `fetch-index` | 署名済みのデバイスインデックスをダウンロードして検証し、出力します(`index.json`)。 | インデックス JSON \| `status: sig-failed` \| `status: download-failed` |
-| `fetch <path>` | 1 つのデバイスの `build.prop` をダウンロードし(パスはインデックスから、例: `pixel-9a/latest.prop`)、その Build フィールドを設定に書き込みます。 | `status: fetched` \| `status: bad-path` \| `status: map-failed` \| `status: write-failed` |
+| `check` | インストール済みのプロファイルを最新の上流ビルドと比較し、何も書き込みません。 | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: unknown-build` \| `status: skipped-custom-device` \| `status: no-config` \| `status: failed` |
+| `apply` | 最新のプロファイルを取得し、設定にマージします(Build フィールドのみ。他のキーは保持されます)。 | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: unknown-build` \| `status: failed` |
+| `analyze` | 設定を現状のまま監査します(パース、バージョン対 ROM、fingerprint の整合性、未知のキー、日付、props)。レポートを出力し、red の所見があるときだけ非ゼロで終了します。 | テキストレポート、続いて `status: analyze-ok` \| `status: analyze-warn` \| `status: analyze-red` |
+| `fetch-index` | 署名済みのデバイスインデックスをダウンロードして検証し、出力します(`index.json`)。 | インデックス JSON \| `status: sig-failed` \| `status: download-failed` \| `status: bad-index` \| `status: no-downloader` |
+| `fetch <path>` | 1 つのデバイスの `build.prop` をダウンロードし(パスはインデックスから、例: `pixel-9a/latest.prop`)、その Build フィールドを設定に書き込みます。 | `status: fetched` \| `status: no-arg` \| `status: bad-path` \| `status: no-downloader` \| `status: download-failed` \| `status: sig-failed` \| `status: bad-prop` \| `status: map-failed` \| `status: no-config` \| `status: write-failed` |
 | `sync-settings` | state/config を古いフラットレイアウトから `/data/adb/COPG-VD/` へ移行します。 | - |
 | `migrate` | モジュールバージョン間の一度限りの設定移行。 | `status: migrated` \| `status: nothing-to-migrate` |
 | `boot` | 起動ごとに一度の自動更新。`service.sh` 向けであり、対話的な使用向けではありません。 | `update.status` を書き込みます |
 
-すべてのダウンロードは使用前に検証されます(デバイス上の唯一のダウンローダーは TLS を検証できない busybox の
-`wget` です)。また、プロファイルアップデーターは決して後退しません。インストール済みより古い上流ビルドは拒否
+すべてのダウンロードは使用前に検証されます(デバイスに `curl` があればそれを使い、なければ TLS を検証できない busybox の
+`wget` を使います)。また、プロファイルアップデーターは決して後退しません。インストール済みより古い上流ビルドは拒否
 されます。フィードインデックスと各 `.prop` には分離された ed25519 署名が付いており、内容が読み取られる前に
 検証されます。
 

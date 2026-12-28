@@ -59,7 +59,7 @@ AI 어시스턴트와 에이전트는 여기서 나중에 생각난 것이 아�
 - 테스트하려면 Zygisk(KernelSU, APatch 또는 Magisk)를 갖춘 루팅된 디바이스나 에뮬레이터가 필요합니다.
 - NDK(r29)와 CMake로 ABI별로 네이티브 라이브러리를 빌드하세요: 정확한 명령은
   [`.github/workflows/COPG-VD.yml`](../../.github/workflows/COPG-VD.yml)의 `Build zygisk libraries`
-  단계를 참조하세요. CI가 당신을 위해 세 가지 ABI 모두를 빌드합니다.
+  단계를 참조하세요. CI가 당신을 위해 네 가지 ABI 모두를 빌드합니다.
 - 플래시 가능한 zip을 빌드하세요: 빌드된 `libspoof.so`를 `module/zygisk/<abi>.so`로 복사한 다음,
   `cd module && zip -r9 ../COPG-VD-dev.zip .`를 실행하고 플래시하세요.
 - WebUI는 `module/webroot/`입니다(root 관리자에서 엽니다). 스푸핑 로직은 `zygisk/spoof_module.cpp`;
@@ -78,7 +78,7 @@ AI 어시스턴트와 에이전트는 여기서 나중에 생각난 것이 아�
 ## 국제화 (i18n)
 
 - UI 문자열은 `module/webroot/lang/`에 있습니다. 영어가 정식 폴백(`en.js` + `en.json`)입니다, 다른
-  20개 언어는 `<code>.json`입니다.
+  21개 언어는 `<code>.json`입니다.
 - 문자열을 추가하거나 변경하려면: `en.js` **와** `en.json`을 편집한 다음, 모든 `<code>.json`을
   업데이트하세요. 보이는 레이블을 건드리는 것은 **모든** 언어 파일과 **모든** `README.<code>.md`를
   업데이트하는 것을 의미합니다.

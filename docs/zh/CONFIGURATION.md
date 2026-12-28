@@ -31,14 +31,15 @@
 
 整个模块由一个文件驱动：`/data/adb/COPG-VD/COPG-VD.json`。WebUI 会为你写入它，但你也可以手动编辑。
 一个随附的示例位于 `module/COPG-VD.json.example`。
-这是唯一的事实来源；模块目录下的副本只是一个只读的默认值。位于 `/data/adb/COPG-VD.json` 的旧版本遗留配置会被
-自动移动到此目录中。模块自己的日志和状态（`update.log`、`update.state`）也存放在这里。
+这是唯一的事实来源。模块目录下的副本只是上一次开机所应用内容的记录。位于 `/data/adb/COPG-VD.json` 的旧版本遗留配置会被
+自动移动到此目录中。模块自己的日志和状态（`update.log`、`update.state`、`version.state`）以及模块更新程序的
+文件夹（`vdlu/`）也存放在这里。
 
 规则：
 
 - **字符串只使用双引号**，就像在 JSON 中一样。
 - **每个字段都是可选的。** 未提供的字段会被跳过，并保留 ROM 自己的值。
-- 手动编辑后运行 **Analyze**：一个无法解析的文件会使模块**什么都不**伪装，而只有 logcat 才
+- 手动编辑后运行 **分析**：一个无法解析的文件会使模块**什么都不**伪装，而只有 logcat 才
   会说明。
 
 ## 顶层键
@@ -48,15 +49,18 @@
 | `scope_mode` | string | `playstore`（默认）、`global`、`whitelist` 或 `blacklist`。参见 [USER-GUIDE.md](USER-GUIDE.md)。 |
 | `scope_whitelist` | array | 当 `scope_mode` 为 `whitelist` 时获得伪装的软件包。 |
 | `scope_blacklist` | array | 当 `scope_mode` 为 `blacklist` 时被排除的软件包。 |
+| `scope_playstore_targets` | array | 当 `scope_mode` 为 `playstore` 时获得伪装的进程。为空或缺失表示 Google Play 服务、它的 unstable 进程和 Play 商店。 |
 | `COPG-VD` | object | 配置文件：要呈现的 Build 字段（见下文）。 |
 | `COPG-VD-Delete` | array | 要移除而非设置的字段名（Build 字段变为 null；属性则用 `resetprop --delete` 移除）。 |
 | `COPG-VD-Settings` | object | 随配置文件一起携带的模块设置（见下文）。 |
 | `motor_jni` | bool | Build 字段引擎（重写 `android.os.Build.*`）。默认 `true`。 |
-| `motor_prop_hook` | bool | 按进程属性引擎（净室属性重映射）。默认 `true`。 |
+| `motor_prop_hook` | bool | 按进程属性引擎（净室属性重映射）。仅当 `prop_method` 为 `mmap` 时运行。 |
+| `prop_method` | string | `off`（默认）或 `mmap`。为 `off` 时属性引擎什么都不做。 |
+| `resetprop` | object | 设备范围的属性组：`{ "enabled": true, "grupos": { "identity": true } }`。这些组是 `identity`、`version`、`boot_state`、`selinux_bootmode`、`adb_usb`、`anti_emulator` 和 `cleanup`。未列出的组为开启。 |
 | `motor_drm` | bool | DRM / Widevine 引擎。默认 `false`。 |
 | `drm_targets` | array | 无论 `scope_mode` 如何都获得 DRM 伪装的应用。空 = 遵循作用范围。 |
 | `global_fields` | array | 即使在有范围限制的模式下也在设备范围内应用的 Build 字段，仅用于一致性安全的字段。 |
-| `process_overrides` | object | 按进程的字段覆盖：`{ "process.name": { "FIELD": "value" } }`。 |
+| `process_overrides` | object | 按进程的字段覆盖：`{ "process.name": { "FIELD": "value" } }`。一个条目也涵盖该应用的子进程。 |
 | `verbose_logs` | bool | 用于调试的额外 logcat 细节。默认 `false`。 |
 
 ## `COPG-VD` 配置文件对象
@@ -66,17 +70,17 @@
 | 组 | 字段 |
 |---|---|
 | Identity | `BRAND`、`DEVICE`、`MANUFACTURER`、`MODEL`、`PRODUCT`、`FINGERPRINT`、`BOARD`、`HARDWARE` |
-| Build id | `DISPLAY`、`ID`、`INCREMENTAL`、`TIMESTAMP`、`TIME`、`HOST`、`USER`、`TYPE`、`TAGS`、`BOOTLOADER` |
-| Attestation | `SECURITY_PATCH`、`FIRST_API_LEVEL`、`DEVICE_INITIAL_SDK_INT`、`UUID`、`SDK_FINGERPRINT` |
-| Version（特殊） | `ANDROID_VERSION`、`RELEASE`、`SDK_INT`、`SDK`、`SDK_FULL`、`CODENAME`、`PREVIEW_SDK` |
+| Build id | `DISPLAY`、`ID`、`INCREMENTAL`、`TIMESTAMP`、`HOST`、`USER`、`BOOTLOADER`、`ODM_SKU`、`SKU` |
+| Attestation | `SECURITY_PATCH`、`FIRST_API_LEVEL`、`UUID`、`SDK_FINGERPRINT` |
+| Version（特殊） | `ANDROID_VERSION`、`SDK_INT`、`SDK_FULL`、`CODENAME`、`PREVIEW_SDK` |
 
-`*_FOR_ATTESTATION` 变体（`BRAND_FOR_ATTESTATION`、`DEVICE_FOR_ATTESTATION`、
-`MANUFACTURER_FOR_ATTESTATION`、`MODEL_FOR_ATTESTATION`、`PRODUCT_FOR_ATTESTATION`）让认证
-（attestation）路径报告一个与普通值不同的值，从而使 keystore 保持一致。
+`*_FOR_ATTESTATION` Build 字段（`BRAND_FOR_ATTESTATION`、`DEVICE_FOR_ATTESTATION`、
+`MANUFACTURER_FOR_ATTESTATION`、`MODEL_FOR_ATTESTATION`、`PRODUCT_FOR_ATTESTATION`）不是独立的键：
+它们始终镜像普通字段，因此两者永远不会不一致。`TYPE` 和 `TAGS` 始终呈现为 `user` 和 `release-keys`。
 
 > **version 组是特殊的。** `ANDROID_VERSION`、`SDK_INT`、`SDK_FULL` 和 `CODENAME` 描述的是你
-> 的 ROM，而不是被伪装的设备。把 SDK 提到高于 ROM 会使手机软循环，因此自 v6.19 起 SDK 在所有策略下（包括 Force）都被限制在 ROM 的值。它们不在随附的配置文件中，只有在
-> `COPG-VD-Settings.spoof_version` 允许时才会应用 -
+> 的 ROM，而不是被伪装的设备。它们不在随附的配置文件中，只有在
+> `COPG-VD-Settings.spoof_version` 允许时才会应用。SDK 编号绝不会超过 ROM 的值，因为那会使手机软循环。
 > 参见 [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap)。
 
 ### 字段状态
@@ -100,7 +104,8 @@
 |---|---|---|
 | `resetprop` | bool | 设备范围的 resetprop 引擎是否运行。 |
 | `autoupdate` | bool | `fingerprint-update.sh` 是否每次开机运行一次。默认开启。 |
-| `spoof_version` | `never` / `rom` / `force` | Android 版本组如何应用。`never` 是默认值。自 v6.19 起 SDK 在所有策略下都被限制在 ROM 的值，因此 `force` 会强制字符串字段但无法提高 SDK；在恢复备份时 `force` 会被拒绝。 |
+| `lang` | 语言代码 | 上次在 WebUI 中选择的语言。 |
+| `spoof_version` | `never` / `rom` / `force` | Android 版本组如何应用。`never` 是默认值。`rom` 应用相同或更旧的版本，四个字段要么全部一起应用，要么都不应用。`force` 按所写内容应用版本和代号，并且还需要在该手机的 WebUI 中进行过确认。SDK 绝不会超过 ROM 的值。 |
 
 ## `global_fields`
 
@@ -111,6 +116,24 @@ Android 版本组放在这里。
 ```json
 "global_fields": ["SECURITY_PATCH"]
 ```
+
+## 模块更新程序
+
+模块自身的更新程序把自己的设置保存在 `/data/adb/COPG-VD/vdlu/config` 中，每行一个
+`key=value`。**更新** 标签页会为你写入它。
+
+| 键 | 默认值 | 含义 |
+|---|---|---|
+| `source` | `https://vd171.github.io/VD-Modules/COPG-VD` | 从哪里读取已签名的更新订阅源。 |
+| `channel` | `stable` | 跟随哪一条发布线。 |
+| `auto_on_reboot` | `1` | 每次开机时查找新版本。已经在进行中的更新无论如何都会完成。 |
+| `auto_on_webui_open` | `1` | WebUI 打开时查找新版本。 |
+| `net_policy` | `any` | 自动检查可以使用哪些网络。 |
+| `boot_retry_minutes` | `1440` | 在还没有网络时，一次开机会持续尝试多久。 |
+| `profile`、`pubkey_dir`、`key_id` | `hardened`、`keyring`、`vd-2026` | 订阅源的验证方式。保持原样即可：没有正确的密钥，每次更新都会被拒绝。 |
+
+缺失的 `source`、`channel`、`key_id` 或 `boot_retry_minutes` 会在开机时被补回。两个 `auto_*`
+开关由你选择，绝不会被恢复。
 
 ## 示例
 

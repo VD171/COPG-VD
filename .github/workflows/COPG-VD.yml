@@ -59,10 +59,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up JDK
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: 'zulu'
           java-version: '17'
@@ -72,6 +72,7 @@ jobs:
           echo "ANDROID_HOME=$HOME/android-sdk" >> $GITHUB_ENV
           mkdir -p $ANDROID_HOME/cmdline-tools
           wget https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdline-tools.zip
+          echo "2d2d50857e4eb553af5a6dc3ad507a17adf43d115264b1afc116f95c92e5e258  cmdline-tools.zip" | sha256sum -c -   # the published archive, and nothing else
           unzip cmdline-tools.zip -d $ANDROID_HOME/cmdline-tools
           if [ -d "$ANDROID_HOME/cmdline-tools/cmdline-tools" ]; then
             mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
@@ -86,6 +87,7 @@ jobs:
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.1"
           mkdir -p $ANDROID_HOME/ndk
           wget https://dl.google.com/android/repository/android-ndk-r29-linux.zip -O ndk.zip
+          echo "4abbbcdc842f3d4879206e9695d52709603e52dd68d3c1fff04b3b5e7a308ecf  ndk.zip" | sha256sum -c -   # the published archive, and nothing else
           unzip -q ndk.zip -d $ANDROID_HOME/ndk
           NDK_DIR=$(find $ANDROID_HOME/ndk -maxdepth 1 -type d -name "android-ndk-r29*" | head -n 1)
           echo "NDK_PATH=$NDK_DIR" >> $GITHUB_ENV
@@ -159,7 +161,7 @@ jobs:
           # LICENSE-APACHE ships too so the Apache-2.0 upstream code travels with its license (Apache-2.0 section 4).
           cp README.md LICENSE LICENSE-APACHE module/webroot/
 
-          chmod 755 module/customize.sh module/service.sh module/fingerprint-update.sh module/post-fs-data.sh module/vdlu/update.sh module/vdlu/vdlu-verify module/META-INF/com/google/android/update-binary
+          chmod 755 module/customize.sh module/service.sh module/fingerprint-update.sh module/version.sh module/post-fs-data.sh module/vdlu/update.sh module/vdlu/vdlu-verify module/META-INF/com/google/android/update-binary
 
           # VDLU bundled tools (openssl/curl/zstd per ABI): ship them executable and
           # refuse to release any ABI that lacks its supply-chain provenance.
@@ -171,7 +173,7 @@ jobs:
             done
           fi
 
-      # Provenance guard (STANDARDS 8, HARD): every bundled per-ABI binary (the VDLU
+      # Provenance guard: every bundled per-ABI binary (the VDLU
       # verifier, and any module/bin tool) must ship a PROVENANCE.json that names it.
       # Runs on the staged tree so an un-auditable blob fails the build before release.
       - name: Binary provenance guard
@@ -186,10 +188,10 @@ jobs:
           bash dex/build.sh
           [ -f module/etc/copgvd_scope.dex ] || { echo "::error::copgvd_scope.dex not built"; exit 1; }
 
-      # Per-file sha256 companions (STANDARDS 8): a flash-time, human-checkable fail-safe
+      # Per-file sha256 companions: a flash-time, human-checkable fail-safe
       # (sha256sum -c) next to every shipped file. Runs on the final tree right before zipping.
       # Build artifact (gitignored, not in the VDLU feed); the signed baseline stays the integrity root.
-      # Prune-before-hash (STANDARDS 8): remove everything the zip excludes BEFORE gen-sha256, so no
+      # Prune-before-hash: remove everything the zip excludes BEFORE gen-sha256, so no
       # orphan <file>.sha256 ships (a companion whose target is absent ABORTS the on-device flash gate).
       - name: Prune non-shipped files before hashing
         run: rm -f module/bin/*/.gitkeep module/vdlu/RELEASE.md
@@ -202,13 +204,13 @@ jobs:
           cd module && zip -r9 "../${{ steps.version.outputs.zip_name }}" . -x '.git*' -x 'vdlu/RELEASE.md' -x 'vdlu/RELEASE.md.sha256' -x 'bin/*/.gitkeep'
           cd .. && unzip -l "${{ steps.version.outputs.zip_name }}" | tail -n 1
 
-      # Orphan .sha256 guard (STANDARDS 8): fail the build if the shipped zip carries an orphan
+      # Orphan .sha256 guard: fail the build if the shipped zip carries an orphan
       # <file>.sha256 (companion present, target absent = unflashable), catching a prune/exclude slip.
       - name: Zip orphan .sha256 guard
         run: sh .github/scripts/zip-orphan-check.sh "${{ steps.version.outputs.zip_name }}"
 
       - name: Upload module artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: COPG-VD-${{ steps.version.outputs.version }}
           path: ${{ steps.version.outputs.zip_name }}
@@ -235,7 +237,7 @@ jobs:
               echo "::warning::no CHANGELOG section for $VERSION"
               notes="See the commit history for the changes in this version."
           fi
-          # Lean release body (owner 28/11): the version's CHANGELOG section plus the
+          # Lean release body: the version's CHANGELOG section plus the
           # @Priv8_VD banner as the last line - no checksums block, no SHA256SUMS asset
           # (they took too much space; auditability is unchanged, the per-file .sha256
           # companions inside the zip stay the integrity gate). Assets = the .zip only.
@@ -252,7 +254,7 @@ jobs:
       - name: Commit the bump
         # AFTER a successful publish, and only on a real release: record the bump on main. Gated on
         # inputs.release so the auto-fingerprint preview (release=false) never bot-commits a bump;
-        # placed after Publish so a failed publish never leaves main bumped with a 404 zipUrl (CI#5).
+        # placed after Publish so a failed publish never leaves main bumped with a 404 zipUrl.
         if: inputs.release && steps.version.outputs.bumped == 'true'
         run: |
           git config user.name 'github-actions[bot]'

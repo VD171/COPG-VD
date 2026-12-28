@@ -63,7 +63,7 @@ Asisten dan agen AI di sini adalah kontributor kelas satu, bukan sekadar pelengk
   Magisk) untuk menguji.
 - Bangun library native per ABI dengan NDK (r29) dan CMake: lihat langkah `Build zygisk
   libraries` di [`.github/workflows/COPG-VD.yml`](../../.github/workflows/COPG-VD.yml) untuk
-  perintah yang tepat. CI membangun ketiga ABI untuk Anda.
+  perintah yang tepat. CI membangun keempat ABI untuk Anda.
 - Bangun zip yang dapat di-flash: salin `libspoof.so` yang sudah dibangun ke
   `module/zygisk/<abi>.so`, lalu `cd module && zip -r9 ../COPG-VD-dev.zip .` dan flash.
 - WebUI adalah `module/webroot/` (buka dari root manager). Logika spoofing ada di
@@ -84,7 +84,7 @@ Asisten dan agen AI di sini adalah kontributor kelas satu, bukan sekadar pelengk
 ## Internasionalisasi (i18n)
 
 - String UI berada di `module/webroot/lang/`. Bahasa Inggris adalah fallback kanonik
-  (`en.js` + `en.json`), 20 bahasa lainnya adalah `<code>.json`.
+  (`en.js` + `en.json`), 21 bahasa lainnya adalah `<code>.json`.
 - Untuk menambah atau mengubah string: edit `en.js` **dan** `en.json`, lalu perbarui setiap
   `<code>.json`. Menyentuh label yang terlihat berarti memperbarui **semua** file bahasa dan
   **semua** `README.<code>.md`.

@@ -31,9 +31,10 @@
 
 The whole module is driven by one file: `/data/adb/COPG-VD/COPG-VD.json`. The WebUI writes it for
 you, but you can edit it by hand. A shipped example lives at `module/COPG-VD.json.example`.
-This is the single source of truth, the copy under the module directory is only a read-only default.
-A config left over from an older version at `/data/adb/COPG-VD.json` is moved into this directory
-automatically. The module's own log and state (`update.log`, `update.state`) live here too.
+This is the single source of truth. The copy under the module directory is only a record of what the
+last boot applied. A config left over from an older version at `/data/adb/COPG-VD.json` is moved into
+this directory automatically. The module's own log and state (`update.log`, `update.state`,
+`version.state`) and the folder of the module updater (`vdlu/`) live here too.
 
 Rules:
 
@@ -50,15 +51,18 @@ Rules:
 | `scope_mode` | string | `playstore` (default), `global`, `whitelist` or `blacklist`. See [USER-GUIDE.md](USER-GUIDE.md). |
 | `scope_whitelist` | array | Packages that get the spoof when `scope_mode` is `whitelist`. |
 | `scope_blacklist` | array | Packages excluded when `scope_mode` is `blacklist`. |
+| `scope_playstore_targets` | array | Processes that get the spoof when `scope_mode` is `playstore`. Empty or absent means Google Play services, its unstable process and the Play Store. |
 | `COPG-VD` | object | The profile: the Build fields to present (see below). |
 | `COPG-VD-Delete` | array | Field names to remove instead of set (Build field becomes null, a property is removed with `resetprop --delete`). |
 | `COPG-VD-Settings` | object | Module settings that travel with the profile (see below). |
 | `motor_jni` | bool | Build-fields engine (rewrites `android.os.Build.*`). Default `true`. |
-| `motor_prop_hook` | bool | Per-process property engine (clean-room property remap). Default `true`. |
+| `motor_prop_hook` | bool | Per-process property engine (clean-room property remap). It only runs when `prop_method` is `mmap`. |
+| `prop_method` | string | `off` (default) or `mmap`. With `off` the property engine does nothing. |
+| `resetprop` | object | The device-wide property groups: `{ "enabled": true, "grupos": { "identity": true } }`. The groups are `identity`, `version`, `boot_state`, `selinux_bootmode`, `adb_usb`, `anti_emulator` and `cleanup`. A group left out is on. |
 | `motor_drm` | bool | DRM / Widevine engine. Default `false`. |
 | `drm_targets` | array | Apps that get the DRM spoof regardless of `scope_mode`. Empty = follow the scope. |
 | `global_fields` | array | Build fields applied device-wide even in a scoped mode, for coherence-safe fields only. |
-| `process_overrides` | object | Per-process field overrides: `{ "process.name": { "FIELD": "value" } }`. |
+| `process_overrides` | object | Per-process field overrides: `{ "process.name": { "FIELD": "value" } }`. An entry also covers the sub-processes of that app. |
 | `verbose_logs` | bool | Extra logcat detail for debugging. Default `false`. |
 
 ## The `COPG-VD` profile object
@@ -68,20 +72,19 @@ Each entry is a device field presented to the targeted processes. The common one
 | Group | Fields |
 |---|---|
 | Identity | `BRAND`, `DEVICE`, `MANUFACTURER`, `MODEL`, `PRODUCT`, `FINGERPRINT`, `BOARD`, `HARDWARE` |
-| Build id | `DISPLAY`, `ID`, `INCREMENTAL`, `TIMESTAMP`, `TIME`, `HOST`, `USER`, `TYPE`, `TAGS`, `BOOTLOADER` |
-| Attestation | `SECURITY_PATCH`, `FIRST_API_LEVEL`, `DEVICE_INITIAL_SDK_INT`, `UUID`, `SDK_FINGERPRINT` |
-| Version (special) | `ANDROID_VERSION`, `RELEASE`, `SDK_INT`, `SDK`, `SDK_FULL`, `CODENAME`, `PREVIEW_SDK` |
+| Build id | `DISPLAY`, `ID`, `INCREMENTAL`, `TIMESTAMP`, `HOST`, `USER`, `BOOTLOADER`, `ODM_SKU`, `SKU` |
+| Attestation | `SECURITY_PATCH`, `FIRST_API_LEVEL`, `UUID`, `SDK_FINGERPRINT` |
+| Version (special) | `ANDROID_VERSION`, `SDK_INT`, `SDK_FULL`, `CODENAME`, `PREVIEW_SDK` |
 
-The `*_FOR_ATTESTATION` variants (`BRAND_FOR_ATTESTATION`, `DEVICE_FOR_ATTESTATION`,
-`MANUFACTURER_FOR_ATTESTATION`, `MODEL_FOR_ATTESTATION`, `PRODUCT_FOR_ATTESTATION`) let the
-attestation path report a different value from the plain one, so the keystore stays
-coherent.
+The `*_FOR_ATTESTATION` Build fields (`BRAND_FOR_ATTESTATION`, `DEVICE_FOR_ATTESTATION`,
+`MANUFACTURER_FOR_ATTESTATION`, `MODEL_FOR_ATTESTATION`, `PRODUCT_FOR_ATTESTATION`) are not keys of
+their own: they always mirror the plain field, so the two never disagree. `TYPE` and `TAGS` are
+always presented as `user` and `release-keys`.
 
 > **The version group is special.** `ANDROID_VERSION`, `SDK_INT`, `SDK_FULL` and `CODENAME`
-> describe your ROM, not the spoofed device. Raising the SDK above the ROM softloops the phone, so
-> since v6.19 the SDK is capped at the ROM's value under every policy (Force included). They are not
-> in the shipped profile and only apply when `COPG-VD-Settings.spoof_version` allows it -
-> see [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
+> describe your ROM, not the spoofed device. They are not in the shipped profile and only apply when
+> `COPG-VD-Settings.spoof_version` allows it. The SDK number never goes above the ROM's, because that
+> softloops the phone. See [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
 
 ### Field states
 
@@ -104,7 +107,8 @@ Settings that travel with the profile, so a backup carries your choices.
 |---|---|---|
 | `resetprop` | bool | Whether the device-wide resetprop engine runs. |
 | `autoupdate` | bool | Whether `fingerprint-update.sh` runs once per boot. Default on. |
-| `spoof_version` | `never` / `rom` / `force` | How the Android version group applies. `never` is the default. Since v6.19 the SDK is capped at the ROM's value under every policy, so `force` forces the string fields but cannot raise the SDK, `force` is refused when restoring a backup. |
+| `lang` | language code | The language last chosen in the WebUI. |
+| `spoof_version` | `never` / `rom` / `force` | How the Android version group applies. `never` is the default. `rom` applies a version that is the same or older, all four fields together or none. `force` applies the version and codename as written, and also needs the confirmation given in the WebUI of that phone. The SDK never goes above the ROM's. |
 
 ## `global_fields`
 
@@ -115,6 +119,24 @@ usual one. **Never** put identity or the Android version group here.
 ```json
 "global_fields": ["SECURITY_PATCH"]
 ```
+
+## The module updater
+
+The updater of the module itself keeps its own settings in `/data/adb/COPG-VD/vdlu/config`, one
+`key=value` per line. The **Updates** tab writes it for you.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `source` | `https://vd171.github.io/VD-Modules/COPG-VD` | Where the signed update feed is read from. |
+| `channel` | `stable` | Which line of releases to follow. |
+| `auto_on_reboot` | `1` | Look for a new version at every boot. An update already under way is finished either way. |
+| `auto_on_webui_open` | `1` | Look for a new version when the WebUI opens. |
+| `net_policy` | `any` | Which networks an automatic check may use. |
+| `boot_retry_minutes` | `1440` | How long a boot keeps trying while there is no network yet. |
+| `profile`, `pubkey_dir`, `key_id` | `hardened`, `keyring`, `vd-2026` | How the feed is verified. Leave them as they are: without the right key every update is refused. |
+
+A missing `source`, `channel`, `key_id` or `boot_retry_minutes` is put back at boot. The two `auto_*`
+switches are your choice and are never restored.
 
 ## Example
 

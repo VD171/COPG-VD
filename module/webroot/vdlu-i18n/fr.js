@@ -7,7 +7,7 @@ window.VDLU_I18N_FR = {
   st_PLANNED: 'Planifié', st_FETCHING: 'Téléchargement', st_FETCHED: 'Téléchargé', st_APPLYING: 'Application',
   st_APPLIED_LIVE: 'Appliqué (à chaud)', st_PENDING_REBOOT: 'Redémarrage requis', st_DONE: 'Terminé', st_ERROR: 'Erreur',
   processing: 'Traitement', updating: 'Mise à jour', close: 'Fermer', ok: 'OK', cancel: 'Annuler',
-  bannerReboot: 'Redémarrez pour activer la nouvelle', so: '.so',
+  bannerReboot: 'Redémarrez pour activer la nouvelle <code>.so</code>',
   appliedV: 'appliqué', updated: 'Mis à jour', allVerified: 'tout vérifié',
   appliedLive: 'appliqué (à chaud)', appliedShort: 'Appliqué', needRebootSo: 'nécessite un redémarrage pour activer la <code>.so</code>',
   error: 'Erreur', engineFail: 'échec du moteur', retry: 'Réessayer',
@@ -26,8 +26,8 @@ window.VDLU_I18N_FR = {
   bootstrapping: 'Préparation du programme de mise à jour…', bootstrapSub: 'téléchargement unique du récupérateur', bootstrapFail: 'Impossible de préparer le programme de mise à jour',
   searching: 'Recherche…', upToDate: 'À jour', nothingNew: 'rien de nouveau',
   ahead: 'Plus récent que le flux', aheadSub: 'votre version est plus récente que la mise à jour publiée', silentUpdate: 'Mise à jour silencieuse', silentUpdateSub: 'Applique les mises à jour en arrière-plan sans afficher la barre de redémarrage.',
-  deferred: 'Téléchargement différé', deferredSub: 'en attente du réseau autorisé, reprend à la prochaine vérification',
-  updateAvail: 'Mise à jour disponible', install: 'installer', fileOne: 'fichier', fileMany: 'fichiers',
+  deferred: 'Téléchargement différé', deferredSub: 'en attente du réseau autorisé, reprend à la prochaine vérification', deferredBusy: 'le module est occupé, reprend à la prochaine vérification',
+  updateAvail: 'Mise à jour disponible', install: 'installer', fileOne: 'fichier', fileFew: 'fichiers', fileMany: 'fichiers',
   requiresReboot: 'nécessite un redémarrage', checkFail: 'Échec de la vérification', offline: 'Hors ligne', busy: 'Une vérification est déjà en cours', ksuUnavailable: 'API KSU indisponible',
-  pendingUpdate: 'Mise à jour en attente', notNow: 'Pas maintenant', srcPlaceholder: 'https://…/&lt;module&gt;'
+  pendingUpdate: 'Mise à jour en attente', notNow: 'Pas maintenant', srcPlaceholder: 'https://…/<module>'
 };

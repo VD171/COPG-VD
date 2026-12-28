@@ -86,9 +86,10 @@ parsea significa que el módulo no falsifica nada.
 ## Mantener el perfil fresco
 
 `fingerprint-update.sh` refresca los campos build desde la imagen de fábrica de Google más
-reciente, desde la WebUI o una vez por arranque. Usa el propio descargador incluido del
-módulo (no un `curl`/`wget` del `PATH`), valida cada valor antes de usarlo, nunca retrocede y
-rechaza un perfil que falsifica un dispositivo distinto. `android.os.Build` se escribe en el
+reciente, desde la WebUI o una vez por arranque. Usa `curl` cuando el dispositivo lo tiene, y
+si no el busybox `wget` del gestor de root, comprueba una firma en todo lo que descarga, valida
+cada valor antes de usarlo, nunca retrocede y no aplica nada cuando el dispositivo o el build
+del perfil no están en la lista. `android.os.Build` se escribe en el
 arranque de zygote, así que los nuevos valores llegan a las apps en el siguiente reinicio.
 Consulta [USER-GUIDE.md](USER-GUIDE.md) para el lado del usuario y
 [CONFIGURATION.md](CONFIGURATION.md) para los campos.
@@ -98,9 +99,19 @@ Consulta [USER-GUIDE.md](USER-GUIDE.md) para el lado del usuario y
 Subir `SDK_INT` / `ANDROID_VERSION` por encima de lo que realmente es el framework de la ROM
 hace que las apps llamen a APIs que no existen, lo que hace caer las apps de Google y
 reinicia el teléfono en un softloop. Por eso el grupo de versión está desactivado de forma
-predeterminada y protegido tras `spoof_version`, y desde v6.19 el SDK además se limita al valor del framework real en **todas** las políticas (Force incluido), de modo que ni siquiera un perfil forzado con un SDK más alto puede causar un softloop (Force sigue forzando los campos de versión de texto). El módulo lee la versión real de
-`/system/build.prop`, nunca de `getprop`, porque `getprop` es justo lo que falsifica.
-Consulta la trampa en [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
+predeterminada y protegido tras `spoof_version`, y el número de SDK nunca se sube por encima del
+real, sea cual sea la política.
+
+La política se decide una vez por arranque, antes de zygote, en `module/version.sh`, que la escribe
+en `/data/adb/COPG-VD/version.state`. Tanto la biblioteca como los scripts leen esa decisión. La
+regla que convierte una política y un perfil en valores está en el mismo archivo, con una gemela
+para la biblioteca en `zygisk/version_rule.hpp`, y `tests/version-rule-test.sh` comprueba que las
+dos siempre coinciden. Un arranque con una versión cambiada está a prueba: si el proceso central de
+Android tiene que iniciarse de nuevo, o el arranque nunca se completa, la política vuelve a `never`
+hasta que el usuario elija de nuevo.
+
+El módulo lee la versión real de `/system/build.prop`, nunca de `getprop`, porque `getprop` es justo
+lo que falsifica. Consulta la trampa en [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
 
 <!-- doc-footer -->
 

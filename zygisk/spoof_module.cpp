@@ -41,6 +41,7 @@
 #define JSMN_STATIC
 #define JSMN_STRICT
 #include "jsmn.h"
+#include "version_rule.hpp"
 
 #define LOG_TAG "COPG-VD"
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
@@ -51,15 +52,10 @@ static bool g_verbose = false;
 static const std::string config_file = "/data/adb/COPG-VD/COPG-VD.json";
 static const std::string legacy_config = "/data/adb/COPG-VD.json";
 static const std::string rom_prop_file = "/system/build.prop";
-static const std::string force_marker = "/data/adb/COPG-VD/.force";
+static const std::string version_state = "/data/adb/COPG-VD/version.state";
 
-enum class VersionPolicy { Never, Rom, Force };
-
-struct RomVersion {
-    std::string release;
-    std::string codename;
-    int sdk = 0;
-};
+using copgvd::version::Policy;
+using copgvd::version::Rom;
 
 struct DeviceInfo {
     std::string brand;
@@ -168,41 +164,47 @@ static void forEachLine(const std::string& text, void (*fn)(const std::string&, 
     }
 }
 
-static RomVersion readRomVersion() {
-    RomVersion rom;
+// A field value is a string or a bare number. true, false and null are not values to show to an app.
+static bool fieldValue(const std::string& text, const jsmntok_t& tok) {
+    if (tok.type == JSMN_STRING) return true;
+    if (tok.type != JSMN_PRIMITIVE || tok.end <= tok.start) return false;
+    const char c = text[tok.start];
+    return (c >= '0' && c <= '9') || c == '-';
+}
+
+static Rom readRomVersion() {
+    Rom rom;
     std::string text;
     if (!readFile(rom_prop_file, text)) return rom;
     forEachLine(text, [](const std::string& line, void* ctx) {
-        RomVersion& r = *static_cast<RomVersion*>(ctx);
+        Rom& r = *static_cast<Rom*>(ctx);
         auto take = [&line](const char* key, std::string& out) {
             const std::string needle = std::string(key) + "=";
-            if (line.rfind(needle, 0) == 0) out = trim(line.substr(needle.size()));
+            if (out.empty() && line.rfind(needle, 0) == 0) out = trim(line.substr(needle.size()));   // the first one, as the boot script reads it
         };
         take("ro.build.version.release", r.release);
         take("ro.build.version.codename", r.codename);
+        take("ro.build.version.sdk_full", r.sdk_full);
         std::string sdk;
         take("ro.build.version.sdk", sdk);
-        long long v;
-        if (!sdk.empty() && parseInt(sdk, v)) r.sdk = static_cast<int>(v);
+        if (!sdk.empty()) copgvd::version::number(sdk, r.sdk);
     }, &rom);
+    if (rom.codename.empty()) rom.codename = "REL";
+    if (rom.sdk_full.empty()) rom.sdk_full = std::to_string(rom.sdk) + ".0";
     return rom;
 }
 
-static VersionPolicy readVersionPolicy() {
-    struct stat st;
-    if (stat(force_marker.c_str(), &st) == 0) return VersionPolicy::Force;
+// The boot script decides the policy once, before zygote (module/version.sh). Without a decision, never.
+static Policy readVersionPolicy() {
     std::string text;
-    if (!readFile(config_file, text) && !readFile(legacy_config, text)) return VersionPolicy::Never;
-    size_t p = text.find("\"spoof_version\"");
-    if (p != std::string::npos && (p = text.find(':', p)) != std::string::npos) {
-        const size_t q = text.find('"', p);
-        if (q != std::string::npos) {
-            const size_t e = text.find('"', q + 1);
-            if (e != std::string::npos && text.substr(q + 1, e - q - 1) == "rom")
-                return VersionPolicy::Rom;
-        }
-    }
-    return VersionPolicy::Never;
+    if (!readFile(version_state, text)) return Policy::Never;
+    Policy policy = Policy::Never;
+    forEachLine(text, [](const std::string& line, void* ctx) {
+        const std::string v = trim(line);
+        if (v == "policy=rom") *static_cast<Policy*>(ctx) = Policy::Rom;
+        else if (v == "policy=force") *static_cast<Policy*>(ctx) = Policy::Force;
+    }, &policy);
+    return policy;
 }
 
 static std::string releaseOrCodename(const std::string& codename, const std::string& release) {
@@ -374,7 +376,7 @@ static bool readConfig(const std::string& path, Config& out, std::set<std::strin
             for (int n = 0; n < val.size; n++) {
                 const jsmntok_t& k2 = tokens[p];
                 const jsmntok_t& v2 = tokens[p + 1];
-                if (k2.type == JSMN_STRING && (v2.type == JSMN_STRING || v2.type == JSMN_PRIMITIVE)) {
+                if (k2.type == JSMN_STRING && fieldValue(text, v2)) {
                     out[tokenText(text, k2)] = jsonUnescape(tokenText(text, v2));
                 }
                 p = skipToken(tokens, p);
@@ -422,7 +424,7 @@ static bool readConfig(const std::string& path, Config& out, std::set<std::strin
                     for (int m = 0; m < procVal.size; m++) {
                         const jsmntok_t& fk = tokens[q];
                         const jsmntok_t& fv = tokens[q + 1];
-                        if (fk.type == JSMN_STRING && (fv.type == JSMN_STRING || fv.type == JSMN_PRIMITIVE))
+                        if (fk.type == JSMN_STRING && fieldValue(text, fv))
                             fields[tokenText(text, fk)] = jsonUnescape(tokenText(text, fv));
                         q = skipToken(tokens, q);
                     }
@@ -524,8 +526,9 @@ private:
     bool restrict_global = false;
     // Version policy + ROM version resolved once at load (onLoad / config reload) and cached:
     // spoofDevice() runs in the app domain, which cannot read /data/adb.
-    RomVersion cached_rom;
-    VersionPolicy cached_policy = VersionPolicy::Never;
+    Rom cached_rom;
+    Policy cached_policy = Policy::Never;
+    copgvd::version::Result version_now;
     bool isGlobalField(const char* key) const {
         for (const auto& k : scope_cfg.global_fields) if (k == key) return true;
         return false;
@@ -587,6 +590,7 @@ private:
         jfieldID build_userField = getField(buildClass, "USER", "Ljava/lang/String;");
 
         jclass versionClass = env->FindClass("android/os/Build$VERSION");
+        if (!versionClass && env->ExceptionCheck()) env->ExceptionClear();
         jfieldID build_version_releaseField = nullptr;
         jfieldID build_version_sdk_intField = nullptr;
         jfieldID build_version_codenameField = nullptr;
@@ -627,60 +631,15 @@ private:
                     if (parseInt(get(device, "TIMESTAMP"), ts)) spoof_info.time = ts * 1000;
                 }
 
-                const RomVersion& rom = cached_rom;
-                const VersionPolicy policy = cached_policy;
-                auto allowed = [&rom, policy](const char* field, const std::string& value) {
-                    if (policy == VersionPolicy::Never) return false;
-                    const std::string f(field);
-                    // The numeric SDK is never raised above the real framework SDK, under any
-                    // policy including Force; Force still forces the string version fields below.
-                    if (f == "SDK_INT" || f == "SDK_FULL") {
-                        if (rom.sdk == 0) return false;
-                        long long v;
-                        const size_t dot = value.find('.');
-                        if (!parseInt(dot == std::string::npos ? value : value.substr(0, dot), v)) return false;
-                        // SDK_INT caps at <= real; SDK_FULL's major must EQUAL real (a below-real full
-                        // version is an incoherence tell). Kept in step with service.sh version_allowed.
-                        return (f == "SDK_INT") ? (v <= rom.sdk) : (v == rom.sdk);
-                    }
-                    if (policy == VersionPolicy::Force) return true;
-                    if (f == "ANDROID_VERSION") return !rom.release.empty() && value == rom.release;
-                    if (f == "CODENAME") return !rom.codename.empty() && value == rom.codename;
-                    return false;
-                };
-
-                const std::string cfg_codename = get(device, "CODENAME");
-                if (!trim(cfg_codename).empty() && allowed("CODENAME", cfg_codename)) {
-                    spoof_info.version_codename = cfg_codename;
+                const Rom& rom = cached_rom;
+                const auto& version = version_now;
+                spoof_info.android_version = version.release;
+                spoof_info.version_codename = version.codename;
+                if (version.sdk) {
+                    spoof_info.version_sdk_int = version.sdk;
+                    spoof_info.version_sdk = std::to_string(version.sdk);
                 }
-
-                if (device.count("ANDROID_VERSION")) {
-                    const std::string value = get(device, "ANDROID_VERSION");
-                    if (allowed("ANDROID_VERSION", value)) spoof_info.android_version = value;
-                }
-
-                if (device.count("SDK_INT")) {
-                    const std::string value = get(device, "SDK_INT");
-                    long long v;
-                    if (allowed("SDK_INT", value) && parseInt(value, v)) {
-                        spoof_info.version_sdk_int = static_cast<int>(v);
-                        spoof_info.version_sdk = std::to_string(spoof_info.version_sdk_int);
-                    }
-                }
-
-                if (device.count("SDK_FULL")) {
-                    const std::string value = get(device, "SDK_FULL");
-                    if (allowed("SDK_FULL", value)) {
-                        const auto dot_position = value.find('.');
-                        long long major = 0, minor = 0;
-                        const bool okMajor = parseInt(dot_position == std::string::npos ? value : value.substr(0, dot_position), major);
-                        const bool okMinor = dot_position == std::string::npos || parseInt(value.substr(dot_position + 1), minor);
-                        if (okMajor && okMinor) spoof_info.version_sdk_int_full = static_cast<int>(major * 100000 + minor);
-                    }
-                }
-                if (!spoof_info.version_sdk_int_full && spoof_info.version_sdk_int) {
-                    spoof_info.version_sdk_int_full = spoof_info.version_sdk_int * 100000;
-                }
+                if (version.full_major) spoof_info.version_sdk_int_full = version.full_major * 100000 + version.full_minor;
 
                 if (device.count("FIRST_API_LEVEL") && !del.count("FIRST_API_LEVEL")) {
                     long long v;
@@ -799,8 +758,10 @@ private:
     }
 
     void installPropHook() {
-        if (scope_cfg.motor_prop_hook && scope_cfg.prop_method == "mmap")
-            copgvd::propvirt::install(cfg_effective);
+        if (!scope_cfg.motor_prop_hook || scope_cfg.prop_method != "mmap") return;
+        Config values = cfg_effective;
+        for (const auto& key : del_effective) values.erase(key);   // a removed field is not written back as a property
+        copgvd::propvirt::install(values);
     }
 
     void installDrmHook() {
@@ -830,17 +791,41 @@ private:
         return name;
     }
 
+    // Resolve the Android version once per process, and leave the outcome in cfg_effective, so android.os.Build
+    // and the property hook cannot show two different versions.
+    void resolveVersion() {
+        auto field = [this](const char* key) { return get(cfg_effective, key); };
+        version_now = copgvd::version::resolve(cached_policy, cached_rom, field("ANDROID_VERSION"),
+                                               field("SDK_INT"), field("SDK_FULL"), field("CODENAME"));
+        auto put = [this](const char* key, const std::string& value) {
+            if (value.empty()) cfg_effective.erase(key); else cfg_effective[key] = value;
+        };
+        const auto& v = version_now;
+        put("ANDROID_VERSION", v.release);
+        put("CODENAME", v.codename);
+        put("SDK_INT", v.sdk ? std::to_string(v.sdk) : std::string());
+        put("SDK_FULL", v.full_major ? std::to_string(v.full_major) + "." + std::to_string(v.full_minor) : std::string());
+        put("RELEASE_OR_CODENAME", v.release.empty() && v.codename.empty() ? std::string()
+            : releaseOrCodename(v.codename.empty() ? cached_rom.codename : v.codename,
+                                v.release.empty() ? cached_rom.release : v.release));
+    }
+
     void applyEngines() {
         cfg_effective = cfg_device;
         del_effective = cfg_del;
         if (!current_proc.empty()) {
+            // the entry of this very process, else the one of its app, the way the scope lists match
             auto it = scope_cfg.process_overrides.find(current_proc);
+            if (it == scope_cfg.process_overrides.end())
+                for (auto o = scope_cfg.process_overrides.begin(); o != scope_cfg.process_overrides.end(); ++o)
+                    if (procMatches(o->first, current_proc)) { it = o; break; }
             if (it != scope_cfg.process_overrides.end())
                 for (const auto& kv : it->second) {
                     cfg_effective[kv.first] = kv.second;
                     del_effective.erase(kv.first);
                 }
         }
+        resolveVersion();
         LOGV("applyEngines: proc=%s effective_fields=%zu del=%zu",
              current_proc.empty() ? "(global)" : current_proc.c_str(),
              cfg_effective.size(), del_effective.size());
@@ -852,6 +837,7 @@ private:
         if (!scope_cfg.motor_jni || scope_cfg.global_fields.empty()) return;
         cfg_effective = cfg_device;
         del_effective = cfg_del;
+        resolveVersion();
         restrict_global = true;
         spoofDevice();
         restrict_global = false;

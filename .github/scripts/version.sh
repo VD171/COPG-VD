@@ -93,7 +93,7 @@ else
     _base="$(printf 'v%s.%02d' "$1" "$2")"
     if [ "$3" -gt 0 ]; then printf '%s.%d' "$_base" "$3"; else printf '%s' "$_base"; fi
   }
-  code() { printf '%d' "$(( $1*100000 + $2*100 + $3 ))"; }   # base 100000 (owner X.999.99, 30/11), era 10000
+  code() { printf '%d' "$(( $1*100000 + $2*100 + $3 ))"; }   # room for v<major>.999.99
   case "$verb" in
     read) : ;;
     bump)  counter=$((counter+1)); patch=0; if [ "$counter" -ge 1000 ]; then major=$((major+1)); counter=0; fi ;;
@@ -124,8 +124,9 @@ sed -i "s/^versionCode=.*/versionCode=${CODE}/" "$PROP"
 # update manifest. Preserve the module's own zipUrl + changelog and substitute only the
 # version token, so this bumper stays generic across modules: a flavored
 # "-<ver>-universal-full.zip" and a single-flavor "<module>-<ver>.zip" both survive, with no
-# per-module name baked in. size/sha256/notes are filled by the release workflow once the
-# zip exists (version.sh runs before the build); the in-app update-check verb reads these.
+# per-module name baked in. size/sha256/notes are OPTIONAL vestigial placeholders: no release
+# workflow fills them and the in-app updater (MMRL, or the KernelSU/APatch/Magisk manager) reads
+# only version/versionCode/zipUrl/changelog. They are seeded empty and carried harmlessly.
 [ -f "$UJSON" ] || { echo "version.sh: $UJSON missing; seed update.json with the module's zipUrl once, then bump" >&2; exit 1; }
 old_zip="$(sed -n 's/.*"zipUrl"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$UJSON" | head -n1)"
 old_cl="$(sed -n 's/.*"changelog"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$UJSON" | head -n1)"
@@ -134,7 +135,7 @@ new_zip="${old_zip//"$cur_name"/$NAME}"
 # A SUFFIX module whose release zip carries the BARE version (no suffix) will not match cur_name,
 # so this substitution is a no-op and the zipUrl stays stale. Warn loud (non-fatal: don't break releases).
 if [ -n "$old_zip" ] && [ "$NAME" != "$cur_name" ] && [ "$new_zip" = "$old_zip" ]; then
-  echo "::warning::version.sh: zipUrl not updated - it does not contain '$cur_name'; a SUFFIX module whose release zip omits the suffix will advertise a stale download link" >&2
+  echo "::warning::version.sh: zipUrl not updated, it does not contain '$cur_name'; a SUFFIX module whose release zip omits the suffix will advertise a stale download link" >&2
 fi
 [ -n "$old_cl" ] || old_cl="https://raw.githubusercontent.com/${REPO}/main/CHANGELOG.md"
 ZIP="$(basename "$new_zip")"

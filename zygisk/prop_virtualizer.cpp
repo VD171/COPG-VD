@@ -61,12 +61,18 @@ std::string overrideFor(const char* raw, const std::map<std::string, std::string
     if (ends(".build.id") || name == "ro.build.id") return get("ID");
     if (ends(".security_patch"))           return get("SECURITY_PATCH");
     if (name == "ro.product.first_api_level") return get("FIRST_API_LEVEL");
+    if (name == "ro.soc.model")            return get("HARDWARE");   // as android.os.Build and the boot script have it
     if (ends(".brand"))                    return get("BRAND");
     if (ends(".model"))                    return get("MODEL");
     if (ends(".device"))                   return get("DEVICE");
     if (ends(".product.name") || ends(".build.product")) return get("PRODUCT");
     if (ends(".manufacturer"))             return get("MANUFACTURER");
     if (ends(".build.version.release"))    return get("ANDROID_VERSION");
+    if (ends(".build.version.sdk"))        return get("SDK_INT");
+    if (ends(".build.version.sdk_full"))   return get("SDK_FULL");
+    if (ends(".build.version.codename") || ends(".build.version.all_codenames")) return get("CODENAME");
+    if (ends(".build.version.release_or_codename") || ends(".build.version.release_or_preview_display"))
+        return get("RELEASE_OR_CODENAME");
     if (ends(".build.version.incremental")) return get("INCREMENTAL");
     return std::string();
 }

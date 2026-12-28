@@ -28,6 +28,28 @@ rm -f /data/adb/COPG-VD/update.log
 rm -f /data/adb/COPG-VD/update.status
 rm -f /data/adb/COPG-VD/COPG-VD.json.bak
 rm -f /data/adb/COPG-VD/.force
+rm -f /data/adb/COPG-VD/version.state /data/adb/COPG-VD/version.trial /data/adb/COPG-VD/version.tripped
 rm -f /data/adb/COPG-VD/.update.*
+rm -f /data/adb/COPG-VD/.job-* /data/adb/COPG-VD/*.tmp /data/adb/COPG-VD/update.log.trim
+rm -rf /data/adb/COPG-VD/.fpsig.*
+rm -f /data/local/tmp/.copgvd_cli /data/local/tmp/.copgvd_gphoto
 rm -f /data/adb/COPG-VD.update.state /data/adb/COPG-VD.update.log
 rm -f /data/adb/COPG-VD.json.bak /data/adb/.COPG-VD.update.*
+
+# The updater keeps its state outside the module: remove it, keep the choices in its config.
+VDLU_DIR=/data/adb/COPG-VD/vdlu
+# >>> vdlu-uninstall >>>  (uninstall-lint: byte-identical to the canonical uninstall.sh)
+# The update state belongs to this install, not to the user. Left behind, it keeps the rollback copies and the
+# download cache on the device for good and hands a later install a transaction that is not its own. `config`
+# holds the user's choices and stays.
+# A state dir that is a link is left alone: what it points to is not this module's to empty.
+case "${VDLU_DIR:-}" in
+  /data/adb/?*/vdlu)
+    if [ -d "$VDLU_DIR" ] && [ ! -L "$VDLU_DIR" ]; then
+      for _v in "$VDLU_DIR"/* "$VDLU_DIR"/.[!.]* "$VDLU_DIR"/..?*; do
+        [ -e "$_v" ] || [ -L "$_v" ] || continue
+        [ "${_v##*/}" = config ] || rm -rf "$_v"
+      done
+    fi ;;
+esac
+# <<< vdlu-uninstall <<<

@@ -22,54 +22,79 @@
 #  E-mail         : vd.priv8@pm.me
 # ======================================================================
 
+# Fast check on every push and pull request: lint, translations, accessibility and a build smoke test.
+# The flashable release is built by COPG-VD.yml.
+
 name: CI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [main, master]
   pull_request:
 
 jobs:
-  lint:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Shell lint
         run: |
           sudo apt-get update && sudo apt-get install -y shellcheck
-          shellcheck -S error -s sh module/*.sh module/vdlu/update.sh module/vdlu/vdlu-verify
+          shellcheck -S error -s sh module/*.sh
           shellcheck -S error .github/scripts/*.sh
 
       - name: Validate JSON
         run: |
-          for f in module/update.json module/webroot/config.json module/webroot/lang/*.json module/COPG-VD.json.example; do
-            python3 -c "import json,sys; json.load(open('$f'))" && echo "ok $f"
+          for f in module/update.json module/update-*.json module/webroot/config.json module/webroot/lang/*.json module/COPG-VD.json.example; do
+            [ -e "$f" ] || continue
+            python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$f" || { echo "invalid JSON: $f"; exit 1; }
           done
+
+      # Translations must keep their diacritics (no ASCII-folded files).
+      - name: Translation accents
+        run: sh .github/scripts/i18n-accents.sh .
+
+      # Dialogs, tabs and buttons of the WebUI must declare complete WAI-ARIA.
+      - name: WebUI accessibility
+        run: sh .github/scripts/a11y-lint.sh .
+
+      # Releases are published directly by CI, never from a draft.
+      - name: Release workflow lint
+        run: sh .github/scripts/release-workflow-lint.sh .
+
+      - name: SELinux install staging
+        run: sh .github/scripts/selinux-pm-stage-lint.sh .
+
+      # Each guard injects a known violation and must catch it: one that cannot fail proves nothing.
+      - name: Guard self-tests
+        run: |
+          rc=0; ran=0
+          for g in .github/scripts/*.sh module/.vd/*.sh; do
+            grep -q -- '--self-test' "$g" || continue
+            ran=$((ran+1))
+            sh "$g" --self-test || { echo "SELF-TEST FAILED: $g"; rc=1; }
+          done
+          echo "$ran guard(s) tested"
+          [ "$ran" -gt 0 ] && exit $rc
+
+      - name: Android version rule (script and library agree)
+        run: tests/version-rule-test.sh
 
       - name: JS syntax check
         run: |
           for f in module/webroot/*.js module/webroot/lang/en.js; do
-            node --check "$f" && echo "ok $f"
+            node --check "$f" || { echo "syntax error: $f"; exit 1; }
           done
 
-      - name: Kit guards (release-workflow-lint)
-        run: |
-          # Self-contained release-model lint - gates HERE (checks only this repo's workflows).
-          # vendor-parity (vs the private kit) and engine-parity (vs VDLiveUpdate) compare against
-          # separate canonical repos not fetched in CI, so they are enforced in the local pre-push
-          # ritual, not here (no CI secret for the private kit, by design).
-          sh .github/scripts/release-workflow-lint.sh .
-          echo "vendor-parity + engine-parity: enforced in the local pre-push ritual"
-
       - name: Set up JDK 17
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
           packages: ''
 
@@ -83,7 +108,7 @@ jobs:
         run: |
           cd module && zip -r9 ../COPG-VD-ci.zip . -x '.git*' -x 'vdlu/RELEASE.md' -x 'bin/*/.gitkeep'
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: COPG-VD-ci
           path: COPG-VD-ci.zip

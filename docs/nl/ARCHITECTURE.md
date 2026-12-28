@@ -83,9 +83,10 @@ ingebedde JSON-parser (`jsmn`), een bestand dat niet parseert betekent dat de mo
 ## Het profiel vers houden
 
 `fingerprint-update.sh` ververst de build-velden vanaf de nieuwste Google factory image,
-vanuit de WebUI of eenmaal per boot. Het gebruikt de eigen meegeleverde downloader van de module (geen `PATH`-
-`curl`/`wget`), valideert elke waarde voor gebruik, gaat nooit achteruit, en weigert een
-profiel dat een ander apparaat spooft. `android.os.Build` wordt geschreven bij de zygote-start, zodat
+vanuit de WebUI of eenmaal per boot. Het gebruikt `curl` wanneer het apparaat er een heeft, anders de busybox
+`wget` van de rootmanager, controleert een handtekening op alles wat het ophaalt, valideert elke waarde
+voor gebruik, gaat nooit achteruit, en past niets toe wanneer het apparaat of de build van het
+profiel niet in de lijst staat. `android.os.Build` wordt geschreven bij de zygote-start, zodat
 nieuwe waarden de apps bij de volgende herstart bereiken. Zie [USER-GUIDE.md](USER-GUIDE.md) voor de gebruikers-
 kant en [CONFIGURATION.md](CONFIGURATION.md) voor de velden.
 
@@ -94,8 +95,18 @@ kant en [CONFIGURATION.md](CONFIGURATION.md) voor de velden.
 `SDK_INT` / `ANDROID_VERSION` verhogen boven wat het framework van de ROM werkelijk is, laat apps
 API's aanroepen die niet bestaan, wat Google's apps laat crashen en de telefoon in een softloop laat
 herstarten. De versiegroep is daarom standaard uit en afgeschermd achter
-`spoof_version`, en sinds v6.19 wordt de SDK bovendien afgetopt op de waarde van het echte framework onder **elk** beleid (Force inbegrepen), zodat zelfs een profiel met een geforceerd hogere SDK niet kan softloopen (Force forceert nog steeds de stringversievelden). De module leest de echte versie uit `/system/build.prop`, nooit uit
-`getprop`, omdat `getprop` precies is wat het vervalst. Zie de valkuil in
+`spoof_version`, en het SDK-nummer wordt nooit boven het echte verhoogd, welk beleid er ook geldt.
+
+Het beleid wordt eenmaal per boot bepaald, vóór zygote, door `module/version.sh`, dat het naar
+`/data/adb/COPG-VD/version.state` schrijft. De bibliotheek en de scripts lezen allebei die
+beslissing. De regel die een beleid en een profiel omzet in waarden staat in hetzelfde bestand, met
+een tweeling voor de bibliotheek in `zygisk/version_rule.hpp`, en `tests/version-rule-test.sh`
+controleert dat de twee altijd overeenstemmen. Een start met een gewijzigde versie is op proef: als
+het kernproces van Android opnieuw moet starten, of de boot nooit voltooit, gaat het beleid terug
+naar `never` totdat de gebruiker opnieuw kiest.
+
+De module leest de echte versie uit `/system/build.prop`, nooit uit `getprop`, omdat `getprop`
+precies is wat het vervalst. Zie de valkuil in
 [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
 
 <!-- doc-footer -->

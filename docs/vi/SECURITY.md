@@ -36,6 +36,8 @@ tôi xem trọng vấn đề bảo mật.
 
 - **Trang web:** https://vd171.ru
 - **Trang web:** https://vd.priv8.ru
+- **Trang web:** https://vd171.github.io/VD-Modules/
+- **Source:** https://github.com/VD171/COPG-VD
 - **Issues:** https://github.com/VD171/COPG-VD/issues
 - **GitHub:** [@VD171](https://github.com/VD171)
 - **XDA-Developers:** [@VD171](https://xdaforums.com/m/vd171.4699873/)
@@ -55,10 +57,12 @@ sớm nhất có thể và ghi nhận công lao của bạn nếu bạn muốn.
   thông tin xác thực (credential) hay cụm mật khẩu nào.
 - Các hook giả mạo được gắn vào các ứng dụng đang chạy và được kiểm tra null để một hồ sơ
   sai định dạng suy giảm nhẹ nhàng thay vì làm sập ứng dụng.
-- **Không có telemetry và không có mạng** ngoại trừ việc tải hồ sơ tùy chọn, vốn tải xuống
-  một hồ sơ Pixel công khai qua HTTPS từ
+- **Không có telemetry**. Mạng chỉ được dùng bởi các tính năng cập nhật, mỗi tính năng đều
+  có thể tắt: việc làm mới hồ sơ khi khởi động (một tệp từ kho lưu trữ này), việc tải hồ sơ
+  Pixel tùy chọn từ
   [github.com/VictorGabriel7Dev/build.prop](https://github.com/VictorGabriel7Dev/build.prop)
-  bằng trình tải xuống đi kèm của riêng mô-đun, không phải một `curl`/`wget` từ `PATH`.
+  và trình cập nhật của riêng mô-đun (nguồn cấp tại `vd171.github.io/VD-Modules`). Mọi thứ được tải về
+  đều đi qua HTTPS và chữ ký của nó được kiểm tra trước khi sử dụng.
 - Mọi tệp nhị phân và thư viện được biên dịch sẵn đều có thể truy nguyên về một thượng nguồn
   (upstream) công khai được ghim, và được build trong CI từ mã nguồn mà bạn có thể kiểm tra.
 

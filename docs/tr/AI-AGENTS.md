@@ -43,7 +43,7 @@ yaptığı gibi) her ikisini de kullanır:
 
 `/data/adb/COPG-VD/COPG-VD.json` düz bir JSON nesnesidir. Modül, onu enjekte edilen işlemlerden, kendi
 sağladığı özel bir SELinux kuralı aracılığıyla okur, hiçbir kimlik bilgisi tutmaz. Birlikte gelen bir
-örnek `module/COPG-VD.json.example` konumunda bulunur ve en yeni Google fabrika imajından her gün
+örnek `module/COPG-VD.json.example` konumunda bulunur ve en yeni Google fabrika imajından her sürümde
 yenilenir.
 
 Bir ajanın uyması gereken kurallar:
@@ -51,12 +51,15 @@ Bir ajanın uyması gereken kurallar:
 - **Dizeler yalnızca çift tırnak kullanır**, JSON'daki gibi.
 - **Her alan isteğe bağlıdır.** Sağlanmayan bir alan atlanır ve ROM'un kendi değeri korunur.
 - Modülü yönlendiren üst düzey anahtarlar şunlardır: `scope_mode`, `scope_whitelist`, `scope_blacklist`,
-  `motor_drm`, `drm_targets`, `global_fields`, `process_overrides`, `COPG-VD` nesnesi (Build alanları),
+  `motor_jni`, `motor_prop_hook`, `prop_method`, `motor_drm`, `drm_targets`, `global_fields`,
+  `process_overrides`, `resetprop`, `COPG-VD` nesnesi (Build alanları),
   bir `COPG-VD-Delete` listesi ve bir `COPG-VD-Settings` nesnesi (`resetprop`, `autoupdate`,
   `spoof_version`). [Yapılandırma referansı](CONFIGURATION.md) her birini belgeler.
-- `"spoof_version": "force"`, diskteki dosyadan geldiğinde reddedilir ve okunduğunda düşürülür, böylece
-  eski bir yedeği geri yüklemek onu sessizce yeniden etkinleştiremez. Sürüm politikasını `force`
-  değerini elle yazarak değil, ayarlar aracılığıyla belirleyin.
+- `"spoof_version": "force"` yalnızca o telefonun WebUI'sinde verilen onayla birlikte çalışır, böylece
+  eski bir yedeği geri yüklemek onu sessizce açamaz. `force` değerini elle yazmanın hiçbir etkisi yoktur:
+  kullanıcıdan onu Cihaz sekmesinde seçmesini isteyin.
+- `sh /data/adb/modules/COPG-VD/version.sh preview [never|rom|force]`, bir sürüm politikasının mevcut
+  yapılandırmayla ne yapacağını, hiçbir şeyi değiştirmeden söyler.
 - Dosyayı düzenledikten sonra **`analyze`** çalıştırın (aşağıda): ayrıştırılamayan bir dosya, modülün
   **hiçbir şeyi** sahtelememesine neden olur ve bunu yalnızca logcat söyler.
 
@@ -76,17 +79,17 @@ başlar. Çıkış kodu başarıda `0` ve başarısızlıkta sıfırdan farklıd
 
 | Fiil | Ne yapar | Tipik çıktı |
 |---|---|---|
-| `check` | Yüklü profili en yeni upstream build ile karşılaştırır, hiçbir şey yazmaz. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: no-config` |
-| `apply` | En yeni profili getirir ve yapılandırmaya birleştirir (yalnızca build alanları, diğer anahtarlarınız korunur). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: failed` |
-| `analyze` | Yapılandırmayı olduğu haliyle denetler (ayrıştırma, sürüm ve ROM karşılaştırması, fingerprint tutarlılığı, bilinmeyen anahtarlar, tarihler, props). Bir rapor yazdırır, çıkış kodu red/warn bulgularını yansıtır. | bir metin raporu |
-| `fetch-index` | İmzalı cihaz dizinini indirir ve doğrular, ardından yazdırır (`index.json`). | dizin JSON'u \| `status: sig-failed` \| `status: download-failed` |
-| `fetch <path>` | Bir cihazın `build.prop` dosyasını indirir (dizinden gelen yol, örn. `pixel-9a/latest.prop`) ve build alanlarını yapılandırmaya yazar. | `status: fetched` \| `status: bad-path` \| `status: map-failed` \| `status: write-failed` |
+| `check` | Yüklü profili en yeni upstream build ile karşılaştırır, hiçbir şey yazmaz. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: unknown-build` \| `status: skipped-custom-device` \| `status: no-config` \| `status: failed` |
+| `apply` | En yeni profili getirir ve yapılandırmaya birleştirir (yalnızca build alanları, diğer anahtarlarınız korunur). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: unknown-build` \| `status: failed` |
+| `analyze` | Yapılandırmayı olduğu haliyle denetler (ayrıştırma, sürüm ve ROM karşılaştırması, fingerprint tutarlılığı, bilinmeyen anahtarlar, tarihler, props). Bir rapor yazdırır ve yalnızca red bir bulguda sıfırdan farklı bir kodla çıkar. | bir metin raporu, ardından `status: analyze-ok` \| `status: analyze-warn` \| `status: analyze-red` |
+| `fetch-index` | İmzalı cihaz dizinini indirir ve doğrular, ardından yazdırır (`index.json`). | dizin JSON'u \| `status: sig-failed` \| `status: download-failed` \| `status: bad-index` \| `status: no-downloader` |
+| `fetch <path>` | Bir cihazın `build.prop` dosyasını indirir (dizinden gelen yol, örn. `pixel-9a/latest.prop`) ve build alanlarını yapılandırmaya yazar. | `status: fetched` \| `status: no-arg` \| `status: bad-path` \| `status: no-downloader` \| `status: download-failed` \| `status: sig-failed` \| `status: bad-prop` \| `status: map-failed` \| `status: no-config` \| `status: write-failed` |
 | `sync-settings` | Durumu/yapılandırmayı eski düz yerleşimden `/data/adb/COPG-VD/` konumuna taşır. | - |
 | `migrate` | Modül sürümleri arasında tek seferlik yapılandırma taşıma. | `status: migrated` \| `status: nothing-to-migrate` |
 | `boot` | Önyükleme başına bir kez otomatik güncelleme, `service.sh` için tasarlanmıştır, etkileşimli kullanım için değil. | `update.status` yazar |
 
-Her indirme, kullanılmadan önce doğrulanır (cihazdaki tek indirici, TLS'yi doğrulayamayan busybox
-`wget`'tir) ve profil güncelleyicisi asla geriye gitmez: yüklü olandan daha eski bir upstream build
+Her indirme, kullanılmadan önce doğrulanır (cihazda varsa `curl`, yoksa TLS'yi doğrulayamayan busybox
+`wget` kullanılır) ve profil güncelleyicisi asla geriye gitmez: yüklü olandan daha eski bir upstream build
 reddedilir. Besleme dizini ve her `.prop`, içerik okunmadan önce doğrulanan ayrı bir ed25519 imzası
 taşır.
 

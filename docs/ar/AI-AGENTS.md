@@ -32,7 +32,7 @@
 يرحّب COPG-VD بالمساهمين من الذكاء الاصطناعي والوكلاء، والموديول بأكمله مبني ليُدار بلا واجهة (headless)،
 دون كشط (scraping) الـ WebUI. هناك سطحان، والوكيل الذي يعمل بصلاحية root (كما تفعل الـ WebUI) يستخدم كليهما:
 
-1. **ملف الإعداد** `/data/adb/COPG-VD/COPG-VD.json`, المصدر الوحيد للحقيقة. كل حقل من حقول الملف الشخصي وكل
+1. **ملف الإعداد** `/data/adb/COPG-VD/COPG-VD.json`, المصدر الوحيد للحقيقة. كل حقل من حقول ملف التعريف وكل
    إعداد موجود هنا؛ قراءة هذا الملف والكتابة إليه هي الطريقة التي تغيّر بها ما ينتحله الموديول.
 2. **نقطة دخول shell** `fingerprint-update.sh`, سكربت واحد بأفعال مستقرة للفحص والتطبيق وجلب الملفات
    الشخصية.
@@ -41,18 +41,22 @@
 
 `/data/adb/COPG-VD/COPG-VD.json` كائن JSON بسيط. يقرؤه الموديول من العمليات المحقونة عبر قاعدة SELinux
 مخصصة يوفّرها بنفسه؛ وهو لا يحمل أي بيانات اعتماد. يوجد مثال مرفق في `module/COPG-VD.json.example`،
-يُحدَّث يومياً من أحدث صورة مصنع (factory image) من Google.
+يُحدَّث مع كل إصدار من أحدث صورة مصنع (factory image) من Google.
 
 قواعد يجب على الوكيل اتباعها:
 
 - **الـ strings بين علامات اقتباس مزدوجة فقط**، كما في JSON.
 - **كل حقل اختياري.** أي حقل لا يُقدَّم يُتخطّى وتُبقى قيمة الـ ROM نفسها.
 - المفاتيح ذات المستوى الأعلى التي توجّه الموديول هي `scope_mode` و`scope_whitelist` و`scope_blacklist`
-  و`motor_drm` و`drm_targets` و`global_fields` و`process_overrides`، وكائن `COPG-VD` (حقول Build)، وقائمة
+  و`motor_jni` و`motor_prop_hook` و`prop_method` و`motor_drm` و`drm_targets` و`global_fields`
+  و`process_overrides` و`resetprop`، وكائن `COPG-VD` (حقول Build)، وقائمة
   `COPG-VD-Delete`، وكائن `COPG-VD-Settings` (`resetprop` و`autoupdate` و`spoof_version`). يوثّق [مرجع
   الإعداد](CONFIGURATION.md) كلاً منها.
-- `"spoof_version": "force"` يُرفض عندما يأتي من الملف على القرص ويُخفَّض عند القراءة، بحيث لا يمكن لاستعادة
-  نسخة احتياطية قديمة أن تعيد تفعيله بصمت. اضبط سياسة الإصدار عبر الإعدادات، لا بكتابة `force` يدوياً.
+- `"spoof_version": "force"` لا يعمل إلا مع التأكيد الممنوح في WebUI على ذلك الهاتف، بحيث لا يمكن لاستعادة
+  نسخة احتياطية قديمة أن تفعّله بصمت. كتابة `force` يدوياً لا تأثير لها: اطلب من المستخدم أن يختاره في
+  علامة تبويب الجهاز.
+- `sh /data/adb/modules/COPG-VD/version.sh preview [never|rom|force]` يخبرك بما ستفعله سياسة إصدار ما
+  بالإعداد الحالي، دون تغيير أي شيء.
 - بعد تعديل الملف، شغّل **`analyze`** (أدناه): ملف لا يُحلَّل يجعل الموديول ينتحل **لا شيء**، ولا يخبر بذلك
   سوى logcat.
 
@@ -71,22 +75,22 @@ sh /data/adb/modules/COPG-VD/fingerprint-update.sh <verb> [arg]
 
 | الفعل | ما الذي يفعله | المخرجات النموذجية |
 |---|---|---|
-| `check` | يقارن الملف الشخصي المثبّت بأحدث build من upstream، ولا يكتب شيئاً. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: no-config` |
-| `apply` | يجلب أحدث ملف شخصي ويدمجه في الإعداد (حقول build فقط؛ وتُحفظ مفاتيحك الأخرى). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: failed` |
-| `analyze` | يدقّق الإعداد كما هو (التحليل، الإصدار مقابل الـ ROM، اتساق الـ fingerprint، المفاتيح المجهولة، التواريخ، الـ props). يطبع تقريراً؛ ويعكس رمز الخروج النتائج الحمراء/التحذيرية. | تقرير نصي |
-| `fetch-index` | ينزّل فهرس الأجهزة الموقّع ويتحقق منه ويطبعه (`index.json`). | JSON الفهرس \| `status: sig-failed` \| `status: download-failed` |
-| `fetch <path>` | ينزّل `build.prop` لجهاز واحد (المسار من الفهرس، مثل `pixel-9a/latest.prop`) ويكتب حقول build الخاصة به في الإعداد. | `status: fetched` \| `status: bad-path` \| `status: map-failed` \| `status: write-failed` |
+| `check` | يقارن ملف التعريف المثبّت بأحدث build من upstream، ولا يكتب شيئاً. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: unknown-build` \| `status: skipped-custom-device` \| `status: no-config` \| `status: failed` |
+| `apply` | يجلب أحدث ملف تعريف ويدمجه في الإعداد (حقول build فقط؛ وتُحفظ مفاتيحك الأخرى). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: unknown-build` \| `status: failed` |
+| `analyze` | يدقّق الإعداد كما هو (التحليل، الإصدار مقابل الـ ROM، اتساق الـ fingerprint، المفاتيح المجهولة، التواريخ، الـ props). يطبع تقريراً ولا يخرج برمز غير صفري إلا عند نتيجة حمراء. | تقرير نصي، ثم `status: analyze-ok` \| `status: analyze-warn` \| `status: analyze-red` |
+| `fetch-index` | ينزّل فهرس الأجهزة الموقّع ويتحقق منه ويطبعه (`index.json`). | JSON الفهرس \| `status: sig-failed` \| `status: download-failed` \| `status: bad-index` \| `status: no-downloader` |
+| `fetch <path>` | ينزّل `build.prop` لجهاز واحد (المسار من الفهرس، مثل `pixel-9a/latest.prop`) ويكتب حقول build الخاصة به في الإعداد. | `status: fetched` \| `status: no-arg` \| `status: bad-path` \| `status: no-downloader` \| `status: download-failed` \| `status: sig-failed` \| `status: bad-prop` \| `status: map-failed` \| `status: no-config` \| `status: write-failed` |
 | `sync-settings` | يرحّل الحالة/الإعداد من التخطيط المسطّح القديم إلى `/data/adb/COPG-VD/`. | - |
 | `migrate` | ترحيل إعداد لمرة واحدة بين إصدارات الموديول. | `status: migrated` \| `status: nothing-to-migrate` |
 | `boot` | التحديث التلقائي مرة واحدة لكل إقلاع؛ مُعدّ لـ `service.sh`، لا للاستخدام التفاعلي. | يكتب `update.status` |
 
-يُتحقَّق من كل تنزيل قبل استخدامه (أداة التنزيل الوحيدة على الجهاز هي busybox `wget`، التي لا تستطيع التحقق
+يُتحقَّق من كل تنزيل قبل استخدامه (يُستخدم `curl` عندما يكون متوفراً على الجهاز، وإلا فـ busybox `wget`، التي لا تستطيع التحقق
 من TLS)، ومحدِّث الملفات الشخصية لا يرجع إلى الوراء أبداً: يُرفض أي build من upstream أقدم من المثبّت.
 يحمل فهرس الـ feed وكل ملف `.prop` توقيع ed25519 منفصلاً يُتحقَّق منه قبل قراءة المحتوى.
 
 ## تدفقات الوكيل النموذجية
 
-- **إبقاء الملف الشخصي محدّثاً:** `check`؛ إذا كان `status: update-available`، فـ `apply`؛ ثم أعد التشغيل
+- **إبقاء ملف التعريف محدّثاً:** `check`؛ إذا كان `status: update-available`، فـ `apply`؛ ثم أعد التشغيل
   لكي تصل `Build.*` الجديدة إلى التطبيقات.
 - **التبديل إلى ملف Pixel شخصي آخر:** `fetch-index`، اختر مسار جهاز من الفهرس، `fetch <path>`، شغّل
   `analyze` للتأكد من أن الإعداد متسق، ثم أعد التشغيل.
@@ -95,9 +99,9 @@ sh /data/adb/modules/COPG-VD/fingerprint-update.sh <verb> [arg]
 
 ## حواجز الأمان
 
-- تغيير الإعداد أو تطبيق ملف شخصي يغيّر ما يراه كل تطبيق مستهدف؛ أكّد النية قبل الكتابة، كما تفعل الـ WebUI.
+- تغيير الإعداد أو تطبيق ملف تعريف يغيّر ما يراه كل تطبيق مستهدف؛ أكّد النية قبل الكتابة، كما تفعل الـ WebUI.
 - لا تُرخِ أبداً أي حارس اتساق حقيقي: الـ SDK مُقيَّد بالـ framework الحقيقي تحت كل سياسة، وتبقى الشركة
-  المصنّعة متناغمة مع بقية الملف الشخصي، ويُرفض ملف شخصي لجهاز مختلف. هذه متعمَّدة ويجب ألا تُتجاوز.
+  المصنّعة متناغمة مع بقية ملف التعريف، ويُرفض ملف تعريف لجهاز مختلف. هذه متعمَّدة ويجب ألا تُتجاوز.
 - الإعداد هو السطح المدعوم. لا تكشط الـ WebUI نفسها ولا تُؤتمتها.
 
 <!-- doc-footer -->

@@ -33,69 +33,92 @@ Gdzie wszystko znajduje się w repozytorium.
 
 ```
 COPG-VD/
-├── zygisk/                     # natywne źródło (budowane do libspoof.so, per ABI)
+├── zygisk/                     # kod natywny (wbudowany w libspoof.so, na ABI)
 │   ├── spoof_module.cpp        # moduł Zygisk: zakres, silniki, konfiguracja
-│   ├── prop_virtualizer.cpp    # clean-room remapowanie właściwości per proces (hak prop)
+│   ├── version_rule.hpp        # reguła wersji Androida, taka sama jak w module/version.sh
+│   ├── prop_virtualizer.cpp    # clean-room remapowanie właściwości na proces (prop hook)
 │   ├── prop_virtualizer.hpp
-│   ├── atexit.cpp              # vendored (AOSP)
-│   ├── jsmn.h                  # vendored parser JSON (MIT)
+│   ├── atexit.cpp              # dołączony (AOSP)
+│   ├── jsmn.h                  # dołączony parser JSON (MIT)
+│   ├── zygisk.hpp              # nagłówek API Zygisk
 │   └── CMakeLists.txt
 │
 ├── module/                     # moduł do flashowania
-│   ├── module.prop             # id, name, version, versionCode, updateJson
-│   ├── customize.sh            # konfiguracja w czasie instalacji
-│   ├── service.sh              # rozruch: stosuje grupy resetprop obejmujące całe urządzenie
-│   ├── post-fs-data.sh         # pre-zygote: VDLiveUpdate (VDLU) boot trigger + staged .so swap
+│   ├── module.prop             # id, nazwa, wersja, versionCode, updateJson
+│   ├── customize.sh            # konfiguracja podczas instalacji
+│   ├── service.sh              # boot: stosuje grupy resetprop dla całego urządzenia
+│   ├── post-fs-data.sh         # pre-zygote: decyzja o wersji Androida, wyzwalacz boot VDLU + przygotowana zamiana .so
 │   ├── uninstall.sh            # usuwa moduł i jego stan przejściowy
 │   ├── fingerprint-update.sh   # pobieranie profilu + Analyze
+│   ├── version.sh              # polityka wersji Androida: reguła i decyzja przy każdym rozruchu
 │   ├── sepolicy.rule           # pozwala wstrzykniętemu procesowi odczytać konfigurację
-│   ├── update.json             # manifest aktualizatora w aplikacji
+│   ├── update.json             # manifest aktualizatora in-app
 │   ├── COPG-VD.json.example     # udokumentowana przykładowa konfiguracja
-│   ├── zygisk/<abi>.so         # zbudowana biblioteka (dodawana przez CI przy pakowaniu)
+│   ├── COPG-VD.json.example.sig # podpis przykładowej konfiguracji
+│   ├── .vd/sha256-gate.sh      # kontrola integralności zipa podczas instalacji
+│   ├── zygisk/<abi>.so         # zbudowana biblioteka (dodawana przez CI podczas pakowania)
+│   ├── etc/copgvd_scope.dex    # zbudowany helper listy aplikacji (dodawany przez CI podczas pakowania)
 │   ├── META-INF/               # stub instalatora
-│   ├── system/                 # pliki montowane do systemu
-│   ├── vdlu/                   # VDLU self-updater (flashless incremental)
-│   │   ├── update.sh  vdlu-verify     # engine + ed25519-mini signature check
-│   │   ├── config.default  baseline.json   # profile + signed install seed
-│   │   ├── keyring/vd-2026.pub         # release pubkey (raw 32 bytes)
-│   │   └── verify/<abi>/ed25519-mini   # embedded verifier (device ABI kept on install)
+│   ├── system/                 # pliki zamontowane w systemie
+│   ├── vdlu/                   # samoaktualizator VDLU (przyrostowy, bez flashowania)
+│   │   ├── update.sh  vdlu-verify     # silnik + weryfikacja podpisu ed25519-mini
+│   │   ├── config.default  baseline.json   # profil + podpisany seed instalacji
+│   │   ├── keyring/                    # klucze publiczne wydań i kanału profili (surowe 32 bajty)
+│   │   └── verify/<abi>/ed25519-mini   # wbudowany weryfikator (ABI urządzenia zachowywana przy instalacji)
 │   └── webroot/                # WebUI
 │       ├── index.html  scripts.js  i18n.js  styles.css  fonts.css  config.json
-│       ├── marked.min.js  icon.png
-│       └── lang/               # en.js + en.json + 20 tłumaczeń <code>.json
+│       ├── ns.js  boot.js  shell.js  theme.css  cs-dropdown.js  cs-dropdown.css  vdlu.js  vdlu.css
+│       ├── marked.min.js  icon.png  THIRD-PARTY.md
+│       ├── fonts/              # samodzielnie hostowane czcionki
+│       ├── lang/               # en.js + en.json + 21 tłumaczeń <code>.json
+│       └── vdlu-i18n/
+│
+├── dex/                        # pomocnik listy aplikacji i procesów (budowany do module/etc)
 │
 ├── .github/
 │   ├── workflows/
 │   │   ├── COPG-VD.yml          # build + release (workflow_dispatch)
-│   │   ├── update-json.yml      # codzienne odświeżanie profilu
-│   │   └── wiki-sync.yml        # lustrzanie docs/ do wiki GitHub
+│   │   ├── ci.yml               # kontrole przy każdym pushu i pull requeście
+│   │   ├── update-json.yml      # ręczny podgląd najnowszego profilu
+│   │   ├── refresh-release-notes.yml  # przepisuje notatki opublikowanego wydania
+│   │   └── wiki-sync.yml        # lustrzane kopiowanie docs/ do wiki GitHub
 │   └── scripts/
 │       ├── version.sh           # jedyne źródło wersji (module.prop)
-│       ├── gen_wiki.sh          # renderowanie wiki z docs/
-│       └── update_copg_json.py  # pomocnik codziennego odświeżania
+│       ├── gen_wiki.sh          # renderuje wiki z docs/
+│       └── update_copg_json.py  # pomocnik aktualizacji dołączonego profilu
 │
-├── tools/                      # documentation and i18n maintenance scripts
-│   ├── fix-switchers.py        # set the language switcher on every doc
-│   ├── fix-links.py            # normalize cross-doc links per location
-│   ├── readme-docs.py          # refresh the README documentation section
-│   └── sync-docs-example.py    # keep the docs example on the shipped profile
+├── tests/                      # test reguły wersji i sondy haka właściwości
+│
+├── tools/                      # skrypty konserwacji dokumentacji i i18n
+│   ├── fix-switchers.py        # ustawia przełącznik języka w każdym dokumencie
+│   ├── fix-links.py            # normalizuje odnośniki między dokumentami według lokalizacji
+│   ├── readme-docs.py          # odświeża sekcję dokumentacji w README
+│   ├── sync-docs-example.py    # utrzymuje przykład z dokumentacji w dostarczanym profilu
+│   ├── doc-footer.py           # ustawia stopkę w każdym dokumencie
+│   └── screenshots/            # robi zrzuty ekranu WebUI
 │
 ├── docs/                       # dokumentacja (ten folder)
-│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md
-│   └── <code>/                 # te same dokumenty w każdym z 20 języków
+│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md  AI-AGENTS.md
+│   ├── <code>/                 # te same dokumenty w każdym z 21 języków
+│   ├── screenshots/<code>/     # WebUI w każdym języku
+│   └── _tree-comments/         # tłumaczenia komentarzy w tym drzewie
 │
-├── README.md + README.<code>.md   # 21 języków
+├── README.md + README.<code>.md   # 22 języki
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md
 ├── LICENSE                     # AGPL-3.0-or-later
-└── screenshots/                # obrazy używane przez README
+├── NOTICE.md  LICENSE-APACHE
+└── images/                     # obrazy używane przez README
 ```
 
 ## Konfiguracja runtime (nie w repozytorium)
 
 `/data/adb/COPG-VD/` na urządzeniu to własny katalog modułu: `COPG-VD.json` przechowuje profil
 i ustawienia (zobacz [CONFIGURATION.md](CONFIGURATION.md)), obok `update.log`, `update.state` i
-`update.status`. Konfiguracja nigdy nie jest commitowana, `module/COPG-VD.json.example` to szablon.
+`update.status`, decyzji o wersji Androida z każdego rozruchu (`version.state`, a także `version.trial`,
+`version.tripped` i `.force`, gdy mają zastosowanie), poprzedniej konfiguracji (`COPG-VD.json.bak`) oraz
+folderu aktualizatora modułu (`vdlu/`). Konfiguracja nigdy nie jest commitowana,
+`module/COPG-VD.json.example` to szablon.
 
 <!-- doc-footer -->
 

@@ -86,9 +86,10 @@ tệp không phân tích cú pháp được nghĩa là mô-đun giả mạo khô
 ## Giữ hồ sơ luôn mới
 
 `fingerprint-update.sh` làm mới các trường build từ factory image mới nhất của Google, từ
-WebUI hoặc một lần mỗi lần khởi động. Nó sử dụng trình tải xuống đi kèm của riêng mô-đun
-(không phải một `curl`/`wget` từ `PATH`), xác thực mọi giá trị trước khi dùng, không bao giờ
-lùi lại, và từ chối một hồ sơ giả mạo một thiết bị khác. `android.os.Build` được ghi lúc
+WebUI hoặc một lần mỗi lần khởi động. Nó dùng `curl` khi thiết bị có sẵn, nếu không thì dùng
+busybox `wget` của trình quản lý root, kiểm tra chữ ký trên mọi thứ nó tải về, xác thực mọi giá trị
+trước khi dùng, không bao giờ lùi lại, và không áp dụng gì khi thiết bị hoặc bản build của hồ sơ
+không có trong danh sách. `android.os.Build` được ghi lúc
 zygote khởi động, nên các giá trị mới đến được với ứng dụng vào lần khởi động lại tiếp theo.
 Xem [USER-GUIDE.md](USER-GUIDE.md) cho phía người dùng và [CONFIGURATION.md](CONFIGURATION.md)
 cho các trường.
@@ -98,7 +99,17 @@ cho các trường.
 Nâng `SDK_INT` / `ANDROID_VERSION` lên cao hơn framework thực tế của ROM khiến các ứng dụng
 gọi các API không tồn tại, điều này làm sập các ứng dụng của Google và khởi động lại điện
 thoại vào một softloop. Nhóm version do đó tắt theo mặc định và bị kiểm soát sau
-`spoof_version`, và kể từ v6.19 SDK còn được giới hạn thêm ở giá trị framework thực tế dưới **mọi** chính sách (bao gồm cả Force), nên ngay cả một hồ sơ có SDK bị buộc cao hơn cũng không thể softloop (Force vẫn buộc các trường chuỗi của phiên bản). Mô-đun đọc phiên bản thật từ `/system/build.prop`, không bao giờ từ
+`spoof_version`, và số SDK không bao giờ được nâng cao hơn giá trị thật, bất kể chính sách nào.
+
+Chính sách được quyết định một lần mỗi lần khởi động, trước zygote, bởi `module/version.sh`, tệp này ghi
+nó vào `/data/adb/COPG-VD/version.state`. Thư viện và các script đều đọc quyết định đó. Quy tắc biến một
+chính sách và một hồ sơ thành các giá trị nằm trong cùng tệp đó, với một bản song sinh dành cho thư viện
+trong `zygisk/version_rule.hpp`, và `tests/version-rule-test.sh` kiểm tra rằng cả hai luôn khớp nhau. Một
+lần khởi động với phiên bản đã đổi được coi là chạy thử: nếu tiến trình cốt lõi của Android phải khởi động
+lại, hoặc quá trình khởi động không bao giờ hoàn tất, chính sách sẽ quay về `never` cho đến khi người dùng
+chọn lại.
+
+Mô-đun đọc phiên bản thật từ `/system/build.prop`, không bao giờ từ
 `getprop`, bởi vì `getprop` chính là thứ nó làm giả. Xem cái bẫy trong
 [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
 

@@ -59,7 +59,7 @@ Gli assistenti e agenti AI qui sono contributori di prima classe, non un ripensa
 - Ti serve un dispositivo o emulatore rootato con Zygisk (KernelSU, APatch o Magisk) per testare.
 - Compila la libreria nativa per ABI con l'NDK (r29) e CMake: vedi lo step `Build zygisk
   libraries` in [`.github/workflows/COPG-VD.yml`](../../.github/workflows/COPG-VD.yml) per
-  il comando esatto. La CI compila tutte e tre le ABI per te.
+  il comando esatto. La CI compila tutte e quattro le ABI per te.
 - Costruisci uno zip flashabile: copia la `libspoof.so` compilata in `module/zygisk/<abi>.so`, poi
   `cd module && zip -r9 ../COPG-VD-dev.zip .` e flashalo.
 - La WebUI è `module/webroot/` (aprila dal root manager). La logica di spoofing è
@@ -79,7 +79,7 @@ Gli assistenti e agenti AI qui sono contributori di prima classe, non un ripensa
 ## Internazionalizzazione (i18n)
 
 - Le stringhe della UI si trovano in `module/webroot/lang/`. L'inglese è il fallback canonico
-  (`en.js` + `en.json`), le altre 20 lingue sono `<code>.json`.
+  (`en.js` + `en.json`), le altre 21 lingue sono `<code>.json`.
 - Per aggiungere o cambiare una stringa: modifica `en.js` **e** `en.json`, poi aggiorna ogni
   `<code>.json`. Toccare un'etichetta visibile significa aggiornare **tutti** i file di lingua e
   **tutti** i `README.<code>.md`.

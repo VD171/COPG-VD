@@ -60,7 +60,7 @@ AI सहायक और एजेंट यहाँ प्रथम-श्र
 - परीक्षण के लिए आपको Zygisk (KernelSU, APatch या Magisk) के साथ एक rooted डिवाइस या एमुलेटर चाहिए।
 - native लाइब्रेरी को प्रति ABI NDK (r29) और CMake के साथ बनाएँ: सटीक कमांड के लिए
   [`.github/workflows/COPG-VD.yml`](../../.github/workflows/COPG-VD.yml) में `Build zygisk libraries`
-  चरण देखें। CI आपके लिए तीनों ABI बनाती है।
+  चरण देखें। CI आपके लिए चारों ABI बनाती है।
 - एक flashable zip बनाएँ: बने हुए `libspoof.so` को `module/zygisk/<abi>.so` में कॉपी करें, फिर
   `cd module && zip -r9 ../COPG-VD-dev.zip .` और इसे फ़्लैश करें।
 - WebUI `module/webroot/` है (इसे root मैनेजर से खोलें)। spoofing तर्क `zygisk/spoof_module.cpp`
@@ -80,7 +80,7 @@ AI सहायक और एजेंट यहाँ प्रथम-श्र
 ## अंतर्राष्ट्रीयकरण (i18n)
 
 - UI स्ट्रिंग `module/webroot/lang/` में रहती हैं। अंग्रेज़ी विहित fallback है (`en.js` + `en.json`);
-  बाकी 20 भाषाएँ `<code>.json` हैं।
+  बाकी 21 भाषाएँ `<code>.json` हैं।
 - एक स्ट्रिंग जोड़ने या बदलने के लिए: `en.js` **और** `en.json` को संपादित करें, फिर हर `<code>.json`
   को अपडेट करें। एक दृश्यमान लेबल को छूने का अर्थ है **सभी** भाषा फ़ाइलों और **सभी** `README.<code>.md`
   को अपडेट करना।

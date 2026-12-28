@@ -62,7 +62,7 @@
 
 ## Neden
 
-Uygulamalar, gördükleri cihaz temiz ve sertifikalı bir telefon olmadığında giderek daha sık çalışmayı reddediyor ya da sessizce düşük kalitede çalışıyor: Play Integrity, DRM seviyeleri ve uygulamaya özgü cihaz denetimlerinin tümü build fingerprint'ini ve sistem özelliklerini okur. COPG-VD bu kimliği yeniden yazar, böylece uygulamalar gerçek cihazınız yerine tutarlı bir Pixel (ya da yapılandırdığınız herhangi bir cihazı) görür. Çalışan bir fingerprint ile genellikle PlayIntegrityFix veya GooglePhotosUnlimited'e ihtiyacınız olmaz: daha hafif ve daha sağlam bir alternatiftir ve varsayılan olarak sahtelemeyi Google Play yığınına sınırlar, böylece sisteminizin geri kalanına dokunulmaz.
+Uygulamalar, gördükleri cihaz temiz ve sertifikalı bir telefon olmadığında giderek daha sık çalışmayı reddediyor ya da sessizce düşük kalitede çalışıyor: sertifika denetimleri, DRM seviyeleri ve uygulamaya özgü cihaz denetimlerinin tümü build fingerprint'ini ve sistem özelliklerini okur. COPG-VD bu kimliği yeniden yazar, böylece uygulamalar gerçek cihazınız yerine tutarlı bir Pixel (ya da yapılandırdığınız herhangi bir cihazı) görür. Çalışan bir fingerprint ile genellikle PlayIntegrityFix veya GooglePhotosUnlimited'e ihtiyacınız olmaz: daha hafif ve daha sağlam bir alternatiftir ve varsayılan olarak sahtelemeyi Google Play yığınına sınırlar, böylece sisteminizin geri kalanına dokunulmaz.
 
 ## Özellikler
 
@@ -71,8 +71,8 @@ Uygulamalar, gördükleri cihaz temiz ve sertifikalı bir telefon olmadığında
 - **Alan başına denetim:** her Build alanı ayarlanabilir, boşaltılabilir, silinebilir veya atlanabilir, cihaz genelinde tutarlı kalması gereken değerler için bir `global_fields` listesiyle birlikte.
 - **Her zaman taze fingerprint:** bir Pixel profili paketle birlikte gelir ve her önyüklemede bir kez en yeni Google fabrika imajından kendini yeniler, WebUI'den başka bir Pixel profili de getirebilirsiniz. Asla sürüm düşürmez ve farklı bir cihaza ait profili reddeder.
 - **Güvenli Android sürüm politikası:** SDK, her politika altında gerçek framework'ünüzün üzerine asla yükseltilmez (yükseltmek telefonu yalnızca softloop'a sokar).
-- **Analyze:** yapılandırmayı ROM'unuza ve props'larınıza karşı denetler ve uygulamalara ulaşmadan önce tutarsız olan her şeyi işaretler.
-- **WebUI:** her şeyi yönetmek için beş sekme, yerel olarak çalışırlar ve yalnızca güncelleme işlevleri, siz onları kullandığınızda internete erişir. Yapılandırma dosyası tüm ayarları taşır, böylece bunlar bir modül güncellemesinden sağ çıkar.
+- **Analiz Et:** yapılandırmayı ROM'unuza ve props'larınıza karşı denetler ve uygulamalara ulaşmadan önce tutarsız olan her şeyi işaretler.
+- **WebUI:** her şeyi yönetmek için altı sekme, yerel olarak çalışırlar ve yalnızca güncelleme işlevleri, siz onları kullandığınızda internete erişir. Yapılandırma dosyası tüm ayarları taşır, böylece bunlar bir modül güncellemesinden sağ çıkar.
 - **Artımlı kendi kendini güncelleme (VDLU)** ve **dört ABI'li** bir native kütüphane (arm64-v8a, armeabi-v7a, x86, x86_64).
 
 ## AI ajanları
@@ -95,30 +95,30 @@ Her zaman release, asla debug değil. Native kütüphane ve kapsam yardımcısı
 Modülü kurun, yeniden başlatın, böylece birlikte gelen profil (bir Pixel) hedeflenen uygulamalara sahtelenir. Çalışan bir fingerprint ile PlayIntegrityFix veya GooglePhotosUnlimited'e ihtiyacınız olmaz.  
 Her şey `/data/adb/COPG-VD/COPG-VD.json` içinde ya da WebUI'den yapılandırılır. Tüm alanlar İSTEĞE BAĞLIDIR: sağlanmayan bir alan atlanır.  
 
-### Scope: sahteciliği kim görür
+### Kapsam: sahteciliği kim görür
 `scope_mode`, sahtelenen kimliği hangi süreçlerin alacağına karar verir. Kapsamı daraltılmış bir modda kimlik, Zygisk tarafından süreç başına teslim edilir ve global özellikler aracılığıyla sistemin geri kalanına sızmaz.  
 * **Google Play** (`playstore`, varsayılan): yalnızca Play yığını (Google Play services, onun kararsız (unstable) süreci ve Play Store).  
 * **Global**: tüm cihaz, her süreç onu görür.  
-* **Whitelist**: yalnızca `scope_whitelist` içindeki uygulamalar.  
-* **Blacklist**: `scope_blacklist` içindekiler dışındaki her uygulama.  
+* **Beyaz liste**: yalnızca `scope_whitelist` içindeki uygulamalar.  
+* **Kara liste**: `scope_blacklist` içindekiler dışındaki her uygulama.  
 
-### Engines: sahtecilik nasıl teslim edilir
+### Motorlar: sahtecilik nasıl teslim edilir
 Her biri bağımsızdır ve kapatılabilir:  
-* **Build fields (JNI)**: hedeflenen süreçlerde `android.os.Build.*` ögesini yeniden yazar.  
+* **Build alanları (JNI)**: hedeflenen süreçlerde `android.os.Build.*` ögesini yeniden yazar.  
 * **Property hook**: sahtelenen sistem özelliklerini hedeflenen süreçlere sunar (özellik alanının süreç başına clean-room yeniden eşlemesi, işlev hook'u yok).  
 * **resetprop**: sistem özelliklerini yeniden yazar, grup halinde yönetilir: identity, version, boot state, SELinux, adb/usb, anti-emulator ve bir temizlik geçişi. Kapsamı daraltılmış bir modda identity ve version grupları cihaz genelindeki resetprop'un dışında kalır (Zygisk bunları süreç başına teslim eder), boot/lock/SELinux grupları global kalır.  
 * **DRM / Widevine** (varsayılan olarak kapalı): seçilen bir Widevine güvenlik seviyesini, L1 veya L3, onu okuyan uygulamalara bildirir. Varsayılan olarak yukarıdaki kapsamı izler, DRM spoof'unu yalnızca belirli uygulamalara uygulamak için `drm_targets` (bir uygulama listesi) ayarlayın, `scope_mode`'dan bağımsız olarak: modül, listelenen bir uygulamada yalnızca DRM hook için yüklü kalır, o uygulama ana kapsamın dışında olsa bile. Boş veya yok, kapsamı izlemek anlamına gelir. (Kapsamlı bir mod gerektirir, Global değil.)  
 
-### Fields: set, empty, delete veya skip
+### Alanlar: ayarla, boş, sil veya atla
 `COPG-VD` nesnesinin içinde her Build alanının dört durumu vardır:  
-* **Set**: `"KEY": "value"` değeri yazar.  
-* **Empty**: `"KEY": ""` boş bir değer yazar.  
-* **Delete**: kaldırmak için anahtarı üst seviyedeki `"COPG-VD-Delete": [ ... ]` içinde listeleyin (bir Build alanı null olur, bir özellik `resetprop --delete` ile kaldırılır).  
-* **Skip**: anahtarı tamamen dışarıda bırakın, ROM'un kendi değeri korunur.  
+* **Ayarla**: `"KEY": "value"` değeri yazar.  
+* **Boş**: `"KEY": ""` boş bir değer yazar.  
+* **Sil**: kaldırmak için anahtarı üst seviyedeki `"COPG-VD-Delete": [ ... ]` içinde listeleyin (bir Build alanı null olur, bir özellik `resetprop --delete` ile kaldırılır).  
+* **Atla**: anahtarı tamamen dışarıda bırakın, ROM'un kendi değeri korunur.  
 
 Bir `"global_fields": [ ... ]` listesi, bir değeri her yerde tutarlı tutmak için, kapsamı daraltılmış bir modda bile adı verilen Build alanlarını cihaz genelinde uygular: yalnızca tutarlılık açısından güvenli alanlar için (örneğin güvenlik yaması), asla identity için ve asla Android sürüm grubu için değil.  
 
-### Example JSON config file
+### Örnek JSON yapılandırma dosyası
 `/data/adb/COPG-VD/COPG-VD.json`
 ```json
 {
@@ -155,36 +155,38 @@ Bir `"global_fields": [ ... ]` listesi, bir değeri her yerde tutarlı tutmak i�
 }
 ```
 Dizeleri yalnızca çift tırnak içinde kullandığınızdan emin olun.  
-Yukarıdaki blok ve `module/COPG-VD.json.example`, en yeni Google fabrika imajından doğrudan alınarak [Update COPG-VD.json](.github/workflows/update-json.yml) iş akışı tarafından her gün yenilenir.  
+Yukarıdaki blok ve `module/COPG-VD.json.example`, her sürümde doğrudan en yeni Google fabrika imajından yenilenir.  
 
 ### Fingerprint'i güncel tutmak
-`fingerprint-update.sh` o dosyayı çeker ve yapılandırmanızı günceller, bunu ya WebUI'den (**Check Update** / **Update Now**) ya da kendi kendine **her açılışta bir kez** (**Auto-update JSON on boot**, varsayılan olarak açık) yapar.  
+`fingerprint-update.sh` o dosyayı çeker ve yapılandırmanızı günceller, bunu ya WebUI'den (**Güncellemeyi Denetle** / **Şimdi Güncelle**) ya da kendi kendine **her açılışta bir kez** (**Açılışta JSON'u otomatik güncelle**, varsayılan olarak açık) yapar.  
 * `/data/adb/COPG-VD/COPG-VD.json` yerinde güncellenir ve önceki içerik yanında `COPG-VD.json.bak` olarak saklanır.  
-* Yalnızca build alanları yeniden yazılır (fingerprint, ID, incremental, timestamp, güvenlik yaması, SDK, UUID, host, user). Özelleştirdiğiniz diğer her şey korunur: ek anahtarlar, `scope_mode`, `BOOTLOADER`/`BOARD`/`HARDWARE`, diğer nesneler, anahtar sırası ve biçimlendirme.  
-* Asla geriye gitmez: yüklü olandan daha eski bir üst kaynak (upstream) build reddedilir. Bu olağandır (repo, elle güncellediğiniz bir yapılandırmanın gerisinde kalabilir) ve ayrıca Android'de en çok önem taşıyan korumadır, çünkü Android'de mevcut tek indirici busybox `wget`'tir ve bu da TLS sertifikalarını doğrulayamaz: aynı nedenle her değer kullanılmadan önce doğrulanır.  
-* Profiliniz **başka bir cihazı** sahteliyorsa (farklı `BRAND`/`DEVICE`/`MANUFACTURER`/`MODEL`/`PRODUCT`), hiçbir şey uygulanmaz: başka bir profildeki bir Pixel fingerprint'i, eski bir fingerprint'ten daha kötüdür.  
+* Yalnızca build alanları yeniden yazılır (fingerprint, ID, display, incremental, timestamp, güvenlik yaması, preview SDK, SDK fingerprint, UUID, host, user). Özelleştirdiğiniz diğer her şey korunur: ek anahtarlar, `scope_mode`, `BOOTLOADER`/`BOARD`/`HARDWARE`, diğer nesneler, anahtar sırası ve biçimlendirme.  
+* Asla geriye gitmez: yüklü olandan daha eski bir üst kaynak (upstream) build reddedilir. Bu olağandır (repo, elle güncellediğiniz bir yapılandırmanın gerisinde kalabilir). İndirmeler, cihazda varsa `curl` ile, yoksa kök yöneticisinin TLS sertifikalarını doğrulayamayan busybox `wget`'i ile yapılır: bu yüzden indirilen her şey önce denetlenen bir imza taşır ve her değer kullanılmadan önce doğrulanır.  
+* Profiliniz **başka bir Pixel** ise, tam build'i üzerinden bulunan kendi kanalı içinde güncellenir. Cihaz veya build listede yoksa (farklı `BRAND`/`DEVICE`/`MANUFACTURER`/`MODEL`/`PRODUCT`), hiçbir şey uygulanmaz: başka bir profildeki bir Pixel fingerprint'i, eski bir fingerprint'ten daha kötüdür.  
 * Açılışta arka planda çalışır ve yaklaşık 10 dakika boyunca tekrar denemeyi sürdürür, çünkü açılış tamamlandığında genellikle wifi henüz hazır değildir. Açılışı asla geciktirmez.  
 * `resetprop`, bir güncellemeden hemen sonra yeniden uygulanır, ancak `android.os.Build`, zygote başladığında zygisk modülü tarafından yazılır: yeni değerlerin uygulamalara ulaşması için **yeniden başlatın**.  
 * Günlük `/data/adb/COPG-VD/update.log` konumundadır.  
 
-### Android sürümü: ve neden sahtelenmiyor
-`ANDROID_VERSION`, `SDK_INT`, `SDK_FULL` ve `CODENAME`, sahtelenen cihazı değil **sizin ROM'unuzu** tanımlar. Uygulamalara SDK'nın framework'ün gerçekte olduğundan daha yeni olduğunu söylemek, onların var olmayan API'leri çağırmasına neden olur: Google'ın uygulamaları çöker, telefon yeniden başlar ve her şey baştan başlar. Açılışın kendisi tamamlandığı için bu bir **softloop**'tur ve açılış günlüklerinde hiçbir şey görünmez.  
+### Android sürümü
+`ANDROID_VERSION`, `SDK_INT`, `SDK_FULL` ve `CODENAME`, sahtelenen cihazı değil **sizin ROM'unuzu** tanımlar, bu yüzden varsayılan olarak değiştirilmezler. Uygulamaların başka bir sürüm görmesini istiyorsanız buna Cihaz sekmesindeki **Android sürümünü sahtele** ile siz karar verirsiniz, bu sekme her seçimin ne yapacağını siz yeniden başlatmadan önce gösterir.  
 * Bunlar paketlenmiş yapılandırmada yer almaz ve güncelleyici bunları asla yazmaz.  
-* WebUI'deki **Spoof Android version**, bunların hiç uygulanıp uygulanmayacağına karar verir:  
-  * **Never** (varsayılan): ROM'un kendi sürümü kullanılır.  
-  * **Up to this ROM**: yalnızca bunu aşmayan kısım, ki bu pratikte SDK'yı düşürmek demektir.  
-  * **Force**: diğer sürüm alanlarını tam olarak yapılandırmanın istediği gibi zorlar, ancak SDK burada bile hâlâ ROM'unuzun değerinde sınırlanır (SDK'yı gerçek framework'ün üzerine çıkarmak yalnızca softloop'a yol açar ve meşru bir kullanımı yoktur), bu yüzden v6.19'dan beri **Force artık softloop yapmaz**.  
+* Seçenekler:  
+  * **Asla** (varsayılan): ROM'un kendi sürümü kullanılır.  
+  * **Bu ROM'a kadar**: aynı ya da daha eskiyse profildeki sürüm. Sürüm, SDK ve kod adı ya birlikte uygulanır ya da hiç uygulanmaz: bunlardan biri yeterlidir ve geri kalanı doldurulur, birbiriyle uyuşmayan değerler ise reddedilir.  
+  * **Zorla**: sürüm ve kod adı, ROM'unuzdan yeni olsa bile, tam olarak profildeki gibi. Uygulamalar uyuşmayan değerleri fark edebilir ve Google'ın uygulamaları çökebilir. Siz değiştirene kadar açık kalır.  
+* **SDK numarası asla gerçeğinin üzerine çıkmaz**, seçim ne olursa olsun: uygulamalar var olmayan API'leri çağırırdı, Google'ın uygulamaları çöker ve telefon durmadan yeniden başlar (bir **softloop**).  
+* **Kendiliğinden geri alınır.** Telefon değiştirilmiş bir sürümle softloop'a girerse veya açılışı tamamlayamazsa modül **Asla** seçeneğine döner ve WebUI bunu bildirir. Yeniden denemek için **Tekrar Dene** düğmesine dokunun.  
 * Gerçek sürüm `/system/build.prop`'tan okunur, asla `getprop`'tan değil: çünkü bu modülün sahtelediği şey tam da odur.  
 
-### Analyze
-WebUI'deki **Analyze** (veya `fingerprint-update.sh analyze`), yapılandırmayı olduğu haliyle denetler: sürümü ROM'a karşı, dosyanın hâlâ ayrıştırılabilir olup olmadığını (bozuk bir dosya modülün **hiçbir şeyi** sahtelememesine yol açar ve bunu yalnızca logcat söyler), fingerprint'in çevresindeki alanlarla uyuşup uyuşmadığını, modülün okumadığı anahtarları, tarihleri ve propların yapılandırmanın istediği değerleri zaten taşıyıp taşımadığını kontrol eder.  
+### Analiz Et
+WebUI'deki **Analiz Et** (veya `fingerprint-update.sh analyze`), yapılandırmayı olduğu haliyle denetler: sürümü ROM'a karşı, dosyanın hâlâ ayrıştırılabilir olup olmadığını (bozuk bir dosya modülün **hiçbir şeyi** sahtelememesine yol açar ve bunu yalnızca logcat söyler), fingerprint'in çevresindeki alanlarla uyuşup uyuşmadığını, modülün okumadığı anahtarları, tarihleri ve propların yapılandırmanın istediği değerleri zaten taşıyıp taşımadığını kontrol eder.  
 
 ### WebUI
-WebUI isteğe bağlıdır (her şey doğrudan JSON yapılandırmasında düzenlenebilir) ancak modülü sürmenin kolay yolu odur. Beş sekmesi vardır: **About**, **Device** (her alan, duruma göre ayarlanır, kategoriye göre gruplanır), **Spoofing** (scope ve engines), **System** (resetprop grupları) ve **Tools** (Analyze, Check Update, Update Now, Backup/Restore ve açılışta otomatik güncelleme). İhtiyaç duyduğu her şey modülün içinde gelir, yalnızca güncelleme işlevleri, siz onları kullandığınızda internete erişir.  
+WebUI isteğe bağlıdır (her şey doğrudan JSON yapılandırmasında düzenlenebilir) ancak modülü sürmenin kolay yolu odur. Altı sekmesi vardır: **Hakkında**, **Cihaz** (her alan, duruma göre ayarlanır, kategoriye göre gruplanır), **Spoofing** (kapsam ve motorlar), **Sistem** (resetprop grupları), **Araçlar** (Analiz Et, Güncellemeyi Denetle, Şimdi Güncelle, Pixel profili getir, Yedekle/Geri Yükle, açılışta otomatik güncelleme, canlı günlük ve Tanılama) ve **Güncellemeler** (modülün kendi güncellemeleri). İhtiyaç duyduğu her şey modülün içinde gelir, yalnızca güncelleme işlevleri, siz onları kullandığınızda internete erişir.  
 Magisk kullanıcısıysanız, KOW tarafından geliştirilen KsuWebUI'yi kullanın (https://github.com/KOWX712/KsuWebUIStandalone/releases). Ayrıca MMRL tarafından geliştirilen WebUI-X Portable'ı da kullanabilirsiniz (https://github.com/MMRLApp/WebUI-X-Portable/releases) veya STingerLab-SN (https://github.com/dnascorpionofficial/STingerLab-SN/releases).  
 
 ### Yapılandırmadaki ayarlar
-`COPG-VD.json` ayarlarını profilin yanında taşır, böylece seçimleriniz bir yedekle birlikte taşınır ve elle düzenlenebilir: `scope_mode`, engine anahtarları, resetprop grupları, `global_fields` ve bir `COPG-VD-Settings` nesnesi (`resetprop`, `autoupdate`, `spoof_version`). Her şey bu tek dosyada bulunur: açılış betikleri ve WebUI ayarları doğrudan oradan okur, böylece seçimleriniz bir modül güncellemesinden sağ çıkar. `"spoof_version": "force"` dosyadan reddedilir ve düşürülür: eski bir yedeği geri yüklemek, onu arkanızdan yeniden etkinleştirmemelidir.  
+`COPG-VD.json` ayarlarını profilin yanında taşır, böylece seçimleriniz bir yedekle birlikte taşınır ve elle düzenlenebilir: `scope_mode`, motor anahtarları, resetprop grupları, `global_fields` ve bir `COPG-VD-Settings` nesnesi (`resetprop`, `autoupdate`, `spoof_version`). Her şey bu tek dosyada bulunur: açılış betikleri ve WebUI ayarları doğrudan oradan okur, böylece seçimleriniz bir modül güncellemesinden sağ çıkar. `"spoof_version": "force"` ayrıca o telefonun WebUI'sinde verilen onayı da gerektirir, bu yüzden eski bir yedeği geri yüklemek onu arkanızdan açamaz.  
 
 ## Artımlı güncellemeler (VDLU)
 
@@ -193,7 +195,7 @@ COPG-VD, **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate) (VDLU)** motoru
 - **`vdlu/`** (zip içinde gelir): `update.sh` (motor) + `vdlu-verify` + `config.default` + `keyring/` (genel anahtar).
 - **Durum** `/data/adb/COPG-VD/vdlu/` içinde (config/journal/blobs/staged/rollback), modülün dışında, yeniden flashlamadan sonra da kalır.
 - **Önyükleme tetikleyicisi:** `post-fs-data.sh`, zygote öncesi, COPG-VD'de `zygisk/*.so` + `sepolicy.rule` (REBOOT-hard) bulunur, bu yüzden yeni `.so`, zygote onu eşlemeden önce hazırlanıp değiştirilir.
-- **WebUI:** ilerleme bildirimi ve iptal içeren bir **Updates** paneli (`webroot/vdlu.js`).
+- **WebUI:** ilerleme bildirimi ve iptal içeren bir **Güncellemeler** paneli (`webroot/vdlu.js`).
 - **Yayın:** `module/vdlu/RELEASE.md` dosyasına bakın (`vdlu-pack` + `vdlu-sign`, manifest'i arşivler, `vdlu-gc` yetim blobları temizler, toplu Pages push).
 
 <!-- vd-docs -->
@@ -211,7 +213,7 @@ COPG-VD, **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate) (VDLU)** motoru
 
 - **[VDBackup](https://github.com/VD171/VD-Backup)**: root ile tam uygulama ve veri yedekleme ve geri yükleme, tamamen bir WebUI üzerinden yönetilir.
 - **[VDdropbear](https://github.com/VD171/VD-dropbear)**: bağımsız, root ile çalışan bir SSH arka plan hizmeti (Dropbear).
-- **[VDGoogle](https://github.com/VD171/VD-Google)**: Google hizmetlerin (RCS, Wallet, Play Integrity doğrulamaları), cihazında root ile okunur.
+- **[VDGoogle](https://github.com/VD171/VD-Google)**: Google hizmetleriniz (RCS, Wallet, Play Integrity doğrulamaları), cihazınızda root ile okunur.
 - **[VDInstaller](https://github.com/VD171/VD-Installer)**: tekli, toplu ve bölünmüş APK'lar için sorunsuz bir root yandan yükleme kurucusu, Play Protect doğrulayıcı anahtarı ve yükleme kaynağı sahteleme ile.
 - **[VDInfos](https://github.com/VD171/VD-Infos)**: her öğeyi onu okuyabilen her yöntemle okuyup yan yana karşılaştıran bir cihaz yöntemi hata ayıklayıcısı.
 - **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate)**: KernelSU, APatch ve Magisk modüllerine gömülü, flash'sız, artımlı bir kendi kendini güncelleme motoru.
@@ -234,15 +236,15 @@ COPG-VD, **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate) (VDLU)** motoru
 
 ## Lisans
 
-**AGPL-3.0-or-later**: bkz. [LICENSE](LICENSE). COPG-VD, AlirezaParsi tarafından geliştirilen özgün COPG'nin (Apache-2.0) VD171 tarafından yapılmış bir fork'udur ve GNU AGPL-3.0-or-later altında yeniden lisanslanmıştır. AĞ COPYLEFT: değiştirilmiş bir sürümü, hizmet olarak bile çalıştırıyorsanız, kaynak kodunu sunmalısınız.
+**AGPL-3.0-or-later**: bkz. [LICENSE](LICENSE). COPG-VD, AlirezaParsi tarafından geliştirilen özgün COPG'nin (Apache-2.0) VD171 tarafından yapılmış bir fork'udur ve GNU AGPL-3.0-or-later altında yeniden lisanslanmıştır. AĞ COPYLEFT: değiştirilmiş bir sürümü, hizmet olarak bile çalıştırıyorsanız, kaynak kodunu sunmalısınız. Üçüncü taraf bileşenler şurada belirtilmiştir: [NOTICE](NOTICE.md)
 
 ## Ticari markalar
 
-COPG-VD bağımsız, resmi olmayan bir projedir. Google LLC ile bağlantılı değildir, onun tarafından onaylanmamış veya desteklenmemiştir. "Google", "Google Play", "Play Integrity", "Pixel", "Android" ve ilgili adlar ile logolar Google LLC'nin ticari markalarıdır. COPG-VD tamamen cihazınızda çalışır.
+COPG-VD bağımsız, resmi olmayan bir projedir. Google LLC ile bağlantılı değildir, onun tarafından onaylanmamış veya desteklenmemiştir. "Google", "Google Play", "Pixel", "Android" ve ilgili adlar ile logolar Google LLC'nin ticari markalarıdır. COPG-VD tamamen cihazınızda çalışır.
 
-## Tags
+## Etiketler
 
-`Zygisk` `KernelSU` `APatch` `Magisk` `device-spoofing` `fingerprint` `PlayIntegrity` `Pixel` `build.prop` `resetprop` `root` `Android` `COPG-VD`
+`Zygisk` `KernelSU` `APatch` `Magisk` `device-spoofing` `fingerprint` `PlayIntegrityFix` `Pixel` `build.prop` `resetprop` `root` `Android` `COPG-VD`
 
 ---
 

@@ -33,69 +33,91 @@ Var allt finns i repot.
 
 ```
 COPG-VD/
-├── zygisk/                     # nativ källkod (byggs till libspoof.so, per ABI)
-│   ├── spoof_module.cpp        # Zygisk-modulen: omfattning, motorer, konfiguration
-│   ├── prop_virtualizer.cpp    # clean-room property-ommappning per process (prop-hook)
+├── zygisk/                     # ursprunglig källkod (inbyggd i libspoof.so, per ABI)
+│   ├── spoof_module.cpp        # Zygisk-modulen: omfattning, motorer, konfig
+│   ├── version_rule.hpp        # regeln för Android-versionen, samma som module/version.sh
+│   ├── prop_virtualizer.cpp    # ren per-process-ommappning av egenskaper (prop-hook)
 │   ├── prop_virtualizer.hpp
-│   ├── atexit.cpp              # vendored (AOSP)
-│   ├── jsmn.h                  # vendored JSON-parser (MIT)
+│   ├── atexit.cpp              # vendorerad (AOSP)
+│   ├── jsmn.h                  # vendorerad JSON-parser (MIT)
+│   ├── zygisk.hpp              # headerfilen för Zygisk-API:t
 │   └── CMakeLists.txt
 │
 ├── module/                     # den flashbara modulen
-│   ├── module.prop             # id, name, version, versionCode, updateJson
-│   ├── customize.sh            # konfiguration vid installationstillfället
-│   ├── service.sh              # boot: tillämpar resetprop-grupperna över hela enheten
-│   ├── post-fs-data.sh         # pre-zygote: VDLiveUpdate (VDLU) boot trigger + staged .so swap
-│   ├── uninstall.sh            # tar bort modulen och dess transienta tillstånd
+│   ├── module.prop             # id, namn, version, versionCode, updateJson
+│   ├── customize.sh            # konfiguration vid installation
+│   ├── service.sh              # start: tillämpar de enhetsomfattande resetprop-grupperna
+│   ├── post-fs-data.sh         # före zygote: beslut om Android-version, VDLU startutlösare + utbyte av förberedd .so
+│   ├── uninstall.sh            # tar bort modulen och dess tillfälliga tillstånd
 │   ├── fingerprint-update.sh   # profilhämtare + Analyze
-│   ├── sepolicy.rule           # låter den injicerade processen läsa konfigurationen
-│   ├── update.json             # manifest för in-app-uppdateraren
-│   ├── COPG-VD.json.example     # en dokumenterad exempelkonfiguration
+│   ├── version.sh              # policy för Android-versionen: regeln och beslutet vid varje boot
+│   ├── sepolicy.rule           # låter den injicerade processen läsa konfigen
+│   ├── update.json             # manifest för uppdateraren i appen
+│   ├── COPG-VD.json.example     # ett dokumenterat exempel på konfig
+│   ├── COPG-VD.json.example.sig # signatur för exempelkonfigurationen
+│   ├── .vd/sha256-gate.sh      # integritetskontroll av zip-filen vid installation
 │   ├── zygisk/<abi>.so         # byggt bibliotek (läggs till av CI vid paketering)
-│   ├── META-INF/               # installer-stub
+│   ├── etc/copgvd_scope.dex    # byggd hjälpare för applistan (läggs till av CI vid paketering)
+│   ├── META-INF/               # installationsstubbe
 │   ├── system/                 # filer som monteras in i systemet
-│   ├── vdlu/                   # VDLU self-updater (flashless incremental)
-│   │   ├── update.sh  vdlu-verify     # engine + ed25519-mini signature check
-│   │   ├── config.default  baseline.json   # profile + signed install seed
-│   │   ├── keyring/vd-2026.pub         # release pubkey (raw 32 bytes)
-│   │   └── verify/<abi>/ed25519-mini   # embedded verifier (device ABI kept on install)
-│   └── webroot/                # WebUI:t
+│   ├── vdlu/                   # VDLU självuppdaterare (flashlös inkrementell)
+│   │   ├── update.sh  vdlu-verify     # motor + ed25519-mini signaturkontroll
+│   │   ├── config.default  baseline.json   # profil + signerat installationsfrö
+│   │   ├── keyring/                    # publika nycklar för releaserna och för profilflödet (rå 32 byte)
+│   │   └── verify/<abi>/ed25519-mini   # inbäddad verifierare (enhetens ABI behålls vid installation)
+│   └── webroot/                # WebUI
 │       ├── index.html  scripts.js  i18n.js  styles.css  fonts.css  config.json
-│       ├── marked.min.js  icon.png
-│       └── lang/               # en.js + en.json + 20 <code>.json-översättningar
+│       ├── ns.js  boot.js  shell.js  theme.css  cs-dropdown.js  cs-dropdown.css  vdlu.js  vdlu.css
+│       ├── marked.min.js  icon.png  THIRD-PARTY.md
+│       ├── fonts/              # lokalt lagrade typsnitt
+│       ├── lang/               # en.js + en.json + 21 <code>.json-översättningar
+│       └── vdlu-i18n/
+│
+├── dex/                        # hjälpare för app- och processlistan (byggs till module/etc)
 │
 ├── .github/
 │   ├── workflows/
 │   │   ├── COPG-VD.yml          # bygg + release (workflow_dispatch)
-│   │   ├── update-json.yml      # daglig profiluppdatering
-│   │   └── wiki-sync.yml        # speglar docs/ in i GitHub-wikin
+│   │   ├── ci.yml               # kontroller vid varje push och pull request
+│   │   ├── update-json.yml      # manuell förhandsvisning av den senaste profilen
+│   │   ├── refresh-release-notes.yml  # skriver om anteckningarna för en publicerad release
+│   │   └── wiki-sync.yml        # speglar docs/ till GitHub-wikin
 │   └── scripts/
-│       ├── version.sh           # enda källan till versionen (module.prop)
+│       ├── version.sh           # enda källan för versionen (module.prop)
 │       ├── gen_wiki.sh          # renderar wikin från docs/
-│       └── update_copg_json.py  # hjälpredan för den dagliga uppdateringen
+│       └── update_copg_json.py  # hjälpare som uppdaterar den medföljande profilen
 │
-├── tools/                      # documentation and i18n maintenance scripts
-│   ├── fix-switchers.py        # set the language switcher on every doc
-│   ├── fix-links.py            # normalize cross-doc links per location
-│   ├── readme-docs.py          # refresh the README documentation section
-│   └── sync-docs-example.py    # keep the docs example on the shipped profile
+├── tests/                      # testet av versionsregeln och proberna för property-hooken
+│
+├── tools/                      # underhållsskript för dokumentation och i18n
+│   ├── fix-switchers.py        # sätter språkväljaren på varje dokument
+│   ├── fix-links.py            # normaliserar korsdokumentlänkar per plats
+│   ├── readme-docs.py          # uppdaterar dokumentationsavsnittet i README
+│   ├── sync-docs-example.py    # håller dokumentationsexemplet på den levererade profilen
+│   ├── doc-footer.py           # sätter sidfoten på varje dokument
+│   └── screenshots/            # tar skärmbilderna av WebUI
 │
 ├── docs/                       # dokumentation (den här mappen)
-│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md
-│   └── <code>/                 # samma dokument på vart och ett av de 20 språken
+│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md  AI-AGENTS.md
+│   ├── <code>/                 # samma dokument på vart och ett av de 21 språken
+│   ├── screenshots/<code>/     # WebUI på varje språk
+│   └── _tree-comments/         # översättningar av kommentarerna i det här trädet
 │
-├── README.md + README.<code>.md   # 21 språk
+├── README.md + README.<code>.md   # 22 språk
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md
 ├── LICENSE                     # AGPL-3.0-or-later
-└── screenshots/                # bilder som används av README
+├── NOTICE.md  LICENSE-APACHE
+└── images/                     # bilder som README använder
 ```
 
 ## Runtime-konfigurationen (inte i repot)
 
 `/data/adb/COPG-VD/` på enheten är modulens egen katalog: `COPG-VD.json` håller profilen
 och inställningarna (se [CONFIGURATION.md](CONFIGURATION.md)), tillsammans med `update.log`, `update.state` och
-`update.status`. Konfigurationen committas aldrig, `module/COPG-VD.json.example` är mallen.
+`update.status`, beslutet om Android-version för varje start (`version.state`, samt `version.trial`,
+`version.tripped` och `.force` när de gäller), den föregående konfigurationen (`COPG-VD.json.bak`) och
+mappen för moduluppdateraren (`vdlu/`). Konfigurationen committas aldrig, `module/COPG-VD.json.example` är mallen.
 
 <!-- doc-footer -->
 

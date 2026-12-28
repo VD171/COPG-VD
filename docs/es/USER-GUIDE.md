@@ -38,7 +38,7 @@ consulta [CONFIGURATION.md](CONFIGURATION.md), para saber cómo funciona por den
 ## Instalación
 
 1. Flashea el zip en KernelSU, APatch o Magisk y reinicia.
-2. Zygisk debe estar activo (integrado, o ReZygisk / Zygisk Next). Usuarios de Magisk: activad Zygisk.
+2. Zygisk debe estar activo (integrado, o ReZygisk / Zygisk Next). Usuarios de Magisk: activa Zygisk.
 3. El módulo incluye un perfil de Pixel, así que justo después del reinicio el stack de
    Google Play ya ve ese Pixel. Con una huella funcional no necesitas PlayIntegrityFix ni
    GooglePhotosUnlimited.
@@ -60,19 +60,20 @@ sistema a través de propiedades globales.
 | `whitelist` | Solo las apps listadas en `scope_whitelist`. |
 | `blacklist` | Cada app excepto las de `scope_blacklist`. |
 
-Empieza con `playstore`. Es la opción más ligera y la que pasa Play Integrity sin exponer
-el spoof a apps no relacionadas.
+Empieza con `playstore`. Es la opción más ligera y mantiene el spoof lejos de las apps no
+relacionadas.
 
 ## Los motores
 
-Cada motor es independiente y se puede apagar. Todos están activados de forma predeterminada
-excepto DRM.
+Cada motor es independiente y se puede apagar. Los campos Build y resetprop están activados de
+forma predeterminada, el hook de propiedades y DRM están desactivados.
 
 - **Campos Build (`motor_jni`)**: reescribe `android.os.Build.*` en los procesos objetivo.
   Esto es lo que leen la mayoría de las apps.
-- **Hook de propiedades (`motor_prop_hook`)**: presenta las propiedades del sistema
+- **Hook de prop (`motor_prop_hook`)**: presenta las propiedades del sistema
   falsificadas a los procesos objetivo, mediante un remapeo clean-room por proceso del área
-  de propiedades (sin hook de función).
+  de propiedades (sin hook de función). Desactivado de forma predeterminada: actívalo en la
+  pestaña Spoofing (`"prop_method": "mmap"`).
 - **resetprop**: reescribe las propiedades del sistema en todo el dispositivo, por grupo
   (identidad, versión, estado de arranque, SELinux, adb/usb, anti-emulador y una pasada de
   limpieza). En un modo con alcance acotado, los grupos de identidad y versión quedan fuera
@@ -89,20 +90,23 @@ Una huella envejece: Google rota las imágenes de fábrica, y una antigua pierde
 poco. `fingerprint-update.sh` mantiene la tuya actualizada, desde la imagen de fábrica de
 Google más reciente.
 
-- Desde la WebUI (pestaña Tools): **Check Update** y **Update Now**.
-- Por sí solo, **una vez por arranque**: **Auto-update JSON on boot** (activado de forma
+- Desde la WebUI (pestaña Herramientas): **Buscar actualización** y **Actualizar ahora**.
+- Por sí solo, **una vez por arranque**: **Actualizar JSON al arrancar** (activado de forma
   predeterminada). Se ejecuta en segundo plano, sigue reintentando durante unos diez
   minutos porque el wifi normalmente aún no está disponible en el arranque, y nunca retrasa
   el arranque.
-- Solo reescribe los campos build (fingerprint, ID, incremental, timestamp, parche de
-  seguridad, SDK, UUID, host, user). Todo lo que personalizaste se conserva, y el contenido
-  anterior se guarda como `.bak`.
-- Nunca retrocede (un build de upstream más antiguo se rechaza), y si tu perfil falsifica un
-  dispositivo distinto no aplica nada: una huella de Pixel en otro perfil es peor que una
+- Solo reescribe los campos build (fingerprint, ID, display, incremental, timestamp, parche de
+  seguridad, preview SDK, fingerprint del SDK, UUID, host, user). Todo lo que personalizaste se
+  conserva, y el contenido anterior se guarda como `.bak`.
+- Nunca retrocede (un build de upstream más antiguo se rechaza). Un perfil de otro Pixel se
+  actualiza dentro de su propio canal, que se localiza por su build exacto. Si el dispositivo o
+  el build no están en la lista no aplica nada: una huella de Pixel en otro perfil es peor que una
   antigua.
 - `resetprop` se vuelve a aplicar justo después de una actualización, pero
   `android.os.Build` se escribe cuando arranca zygote, así que **reinicia** para que los
   nuevos valores lleguen a las apps. Log: `/data/adb/COPG-VD/update.log`.
+
+<a id="the-android-version-trap"></a>
 
 ## La trampa de la versión de Android
 
@@ -113,18 +117,26 @@ caen, el teléfono se reinicia y empieza de nuevo. El arranque en sí se complet
 un **softloop** que no deja nada en los logs de arranque.
 
 Estos campos no están en la configuración incluida y el actualizador nunca los escribe.
-**Spoof Android version** (`COPG-VD-Settings.spoof_version`) decide si se aplican siquiera:
+**Spoofear la versión de Android** (`COPG-VD-Settings.spoof_version`) decide si se aplican siquiera:
 
 - `never` (predeterminado): se usa la propia versión de la ROM.
-- `rom`: aplica solo lo que no excede la ROM, lo que en la práctica significa bajar el SDK.
-- `force`: fuerza los campos de versión que pide la configuración. El SDK se sigue limitando al
-  valor de la ROM incluso aquí (desde v6.19), porque subir el SDK por encima del framework real
-  solo causa un softloop y no tiene uso, así que `force` ya no causa softloop, fuerza los campos
-  de texto (release, codename).
+- `rom`: aplica la versión del perfil cuando es igual o más antigua que la de la ROM. Los cuatro
+  campos se aplican juntos o no se aplica ninguno. Basta con uno de ellos, el resto se completa, y
+  los valores que no se corresponden (Android 15 con SDK 33) se rechazan.
+- `force`: aplica la versión y el codename exactamente como están en el perfil, incluso más nuevos
+  que los de la ROM. Las apps pueden notar valores que no concuerdan, y las apps de Google pueden
+  fallar. Sigue activado hasta que lo cambies.
 
-La versión real se lee de `/system/build.prop`, nunca de `getprop` (que es justo lo que este
-módulo falsifica). `force` también se rechaza al restaurar una copia de seguridad, de modo
-que una copia antigua no puede volver a armarlo a tus espaldas.
+El número de SDK nunca supera el de la ROM, sea cual sea la opción. La pestaña Dispositivo muestra lo que
+haría cada opción antes de que reinicies, y **Analizar** explica por qué una versión no se aplica.
+
+**Se deshace solo.** Un arranque con una versión cambiada está a prueba durante sus primeros
+minutos. Si el teléfono entra en softloop o no termina de arrancar, el módulo vuelve a `never` y la
+WebUI lo indica. Toca **Reintentar** para volver a intentarlo.
+
+La versión real se lee de `/system/build.prop`, nunca de `getprop` (que es justo lo que este módulo
+falsifica). `force` también necesita la confirmación dada en la WebUI de ese teléfono, de modo que
+restaurar una copia de seguridad antigua no puede activarlo a tus espaldas.
 
 ## DRM / Widevine
 
@@ -132,19 +144,19 @@ Desactivado de forma predeterminada (`motor_drm`). Cuando está activado, inform
 Widevine elegido, `DRM_SECURITY_LEVEL` (`L1` o `L3`), a las apps que lo leen.
 
 De forma predeterminada el spoof de DRM sigue a `scope_mode`. Para aplicarlo en cambio a un
-conjunto específico de apps: independientemente del alcance principal: lístalas en
+conjunto específico de apps, independientemente del alcance principal, lístalas en
 `drm_targets`. El módulo entonces permanece cargado en una app listada **solo** para el hook
 de DRM, incluso cuando esa app está fuera del alcance principal, una lista vacía o ausente
 significa seguir el alcance. Esto necesita un modo con alcance acotado (no `global`) y surte
 efecto en el siguiente **reinicio**.
 
-## Analyze: comprueba tu configuración
+## Analizar: comprueba tu configuración
 
-**Analyze** en la WebUI (o `fingerprint-update.sh analyze`) audita la configuración tal como
+**Analizar** en la WebUI (o `fingerprint-update.sh analyze`) audita la configuración tal como
 está y te dice qué está mal antes de que lo haga una app:
 
 - la versión frente a la ROM (¿causaría un softloop?),
-- si el archivo aún se parsea (uno roto hace que el módulo falsifique **nada**, y solo
+- si el archivo aún se parsea (uno roto hace que el módulo no falsifique **nada**, y solo
   logcat lo diría),
 - si la huella concuerda con los campos a su alrededor,
 - claves que el módulo no lee, fechas sospechosas, y si las propiedades activas ya llevan lo
@@ -154,30 +166,31 @@ Ejecútalo siempre que edites la configuración a mano.
 
 ## La WebUI
 
-Opcional, pero la forma fácil de controlar todo. Cinco pestañas:
+Opcional, pero la forma fácil de controlar todo. Seis pestañas:
 
-- **About**: información del módulo y la versión.
-- **Device**: cada campo build, establecido por estado y agrupado por categoría.
+- **Acerca de**: información del módulo y la versión.
+- **Dispositivo**: cada campo build, establecido por estado y agrupado por categoría.
 - **Spoofing**: el modo de alcance y los interruptores de los motores.
-- **System**: los grupos de resetprop.
-- **Tools**: Analyze, Check Update, Update Now, Backup / Restore, la autoactualización en el
-  arranque, y el informe Diagnostics (un botón para leer y exportar todo lo útil para un
-  reporte de error).
+- **Sistema**: los grupos de resetprop.
+- **Herramientas**: Analizar, Buscar actualización, Actualizar ahora, Obtener perfil de Pixel,
+  Backup/Restaurar, la autoactualización en el arranque, el log en vivo, y el informe de
+  Diagnóstico (un botón para leer y exportar todo lo útil para un reporte de error).
+- **Actualizaciones**: las actualizaciones del propio módulo, se buscan y se aplican aquí.
 
 Todo lo que necesita viene dentro del módulo. Solo sus funciones de actualización acceden a internet cuando las usas.
 
 ## Solución de problemas
 
 - **Una app sigue viendo el dispositivo real.** Comprueba el alcance: en `playstore` solo
-  está cubierto el stack de Play. Confirma que la configuración se parsea (ejecuta Analyze).
+  está cubierto el stack de Play. Confirma que la configuración se parsea (ejecuta Analizar).
   Después de cambiar los motores, `drm_targets` o el perfil, **reinicia**: Zygisk lee el
   alcance cuando arranca zygote.
-- **Play Integrity sigue fallando.** Asegúrate de que la huella está fresca (Check Update) y
+- **Google Play sigue viendo el perfil antiguo.** Asegúrate de que la huella está fresca (Buscar actualización) y
   de que el `SECURITY_PATCH` está en `global_fields` para que se mantenga coherente en todo
-  el dispositivo. Mata Google Play services para que vuelva a atestiguar.
-- **El teléfono entra en softloop tras activar el spoof de versión (en versiones anteriores a v6.19).** Esa es la trampa de la
-  versión de Android de arriba: vuelve a poner `spoof_version` en `never`, o actualiza a v6.19+, que limita
-  el SDK al valor del framework real en todas las políticas (Force incluido), de modo que esto no puede pasar.
+  el dispositivo. Reinicia Google Play services para que vuelva a leer el perfil.
+- **El teléfono entra en softloop tras activar el spoof de versión.** Esa es la trampa de la versión
+  de Android de arriba. El módulo lo detecta y vuelve a `never` por sí solo. En una versión anterior
+  del módulo, vuelve a poner `spoof_version` en `never` a mano.
 - **La WebUI no se abre en Magisk.** Usa [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) o [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) o [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases).
 
 <!-- doc-footer -->

@@ -1,6 +1,6 @@
 {
-  "_comment": "Provenance for the bundled pre-compiled binary in this ABI dir (STANDARDS.md 8, HARD). tooling/provenance-check.sh verifies the binary's name appears under binaries[].file. Vendored from the VDLiveUpdate canonical.",
-  "module": "COPG-VD",
+  "_comment": "Provenance for the bundled pre-compiled binary in this ABI dir. tooling/provenance-check.sh verifies the binary's name appears under binaries[].file.",
+  "module": "VDLiveUpdate",
   "abi": "armeabi-v7a",
   "binaries": [
     {
@@ -9,10 +9,10 @@
       "version": "TweetNaCl 20140427 (VDLU verify-only wrapper main.c)",
       "commit": "n/a (dated upstream release, not a git repo)",
       "license": "public-domain (TweetNaCl)",
-      "sha256": "868a7cdc934ecdd6d502522c8c21f5fb0b1f0e2d0aabf0f59b6bad4552bf795f",
+      "sha256": "0ad2c891553f9e340544a4a16dd44af8b67dde02c030a29c457708c75d44a608",
       "build_flags": "-O2 -ffunction-sections -fdata-sections -Wl,--gc-sections; then llvm-strip",
-      "toolchain": "Android NDK r29 clang, api 28",
-      "reproduce": "vendored from VDLiveUpdate verify/ed25519-mini (byte-identical); rebuild via that repo's build.sh"
+      "toolchain": "Android NDK r29 clang, api 26",
+      "reproduce": "verify/ed25519-mini/build.sh"
     }
   ]
 }

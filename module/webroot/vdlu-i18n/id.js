@@ -7,7 +7,7 @@ window.VDLU_I18N_ID = {
   st_PLANNED: 'Direncanakan', st_FETCHING: 'Mengunduh', st_FETCHED: 'Terunduh', st_APPLYING: 'Menerapkan',
   st_APPLIED_LIVE: 'Diterapkan (langsung)', st_PENDING_REBOOT: 'Menunggu mulai ulang', st_DONE: 'Selesai', st_ERROR: 'Kesalahan',
   processing: 'Memproses', updating: 'Memperbarui', close: 'Tutup', ok: 'OK', cancel: 'Batal',
-  bannerReboot: 'Mulai ulang untuk mengaktifkan yang baru', so: '.so',
+  bannerReboot: 'Mulai ulang perangkat untuk mengaktifkan <code>.so</code> yang baru',
   appliedV: 'diterapkan', updated: 'Diperbarui', allVerified: 'semua terverifikasi',
   appliedLive: 'diterapkan (langsung)', appliedShort: 'Diterapkan', needRebootSo: 'perlu mulai ulang untuk mengaktifkan <code>.so</code>',
   error: 'Kesalahan', engineFail: 'kegagalan mesin', retry: 'Coba lagi',
@@ -25,9 +25,9 @@ window.VDLU_I18N_ID = {
   savedToast: 'tersimpan', saveFail: 'gagal menyimpan', sourceSaved: 'sumber tersimpan',
   bootstrapping: 'Menyiapkan pembaru…', bootstrapSub: 'unduhan sekali untuk pengambil', bootstrapFail: 'Tidak dapat menyiapkan pembaru',
   searching: 'Mencari…', upToDate: 'Terbaru', nothingNew: 'tidak ada yang baru',
-  ahead: 'Lebih baru dari feed', aheadSub: 'versi Anda lebih baru dari pembaruan yang dipublikasikan', silentUpdate: 'Pembaruan senyap', silentUpdateSub: 'Menerapkan pembaruan di latar belakang tanpa menampilkan bilah reboot.',
-  deferred: 'Unduhan ditunda', deferredSub: 'menunggu jaringan yang diizinkan, dilanjutkan pada pemeriksaan berikutnya',
-  updateAvail: 'Pembaruan tersedia', install: 'pasang', fileOne: 'berkas', fileMany: 'berkas',
+  ahead: 'Lebih baru dari feed', aheadSub: 'versi Anda lebih baru dari pembaruan yang dipublikasikan', silentUpdate: 'Pembaruan senyap', silentUpdateSub: 'Menerapkan pembaruan di latar belakang tanpa menampilkan bilah mulai ulang.',
+  deferred: 'Unduhan ditunda', deferredSub: 'menunggu jaringan yang diizinkan, dilanjutkan pada pemeriksaan berikutnya', deferredBusy: 'modul sedang sibuk, dilanjutkan pada pemeriksaan berikutnya',
+  updateAvail: 'Pembaruan tersedia', install: 'pasang', fileOne: 'berkas', fileFew: 'berkas', fileMany: 'berkas',
   requiresReboot: 'perlu mulai ulang', checkFail: 'Pemeriksaan gagal', offline: 'Luring', busy: 'Pemeriksaan sudah berjalan', ksuUnavailable: 'API KSU tidak tersedia',
-  pendingUpdate: 'Pembaruan tertunda', notNow: 'Nanti saja', srcPlaceholder: 'https://…/&lt;modul&gt;'
+  pendingUpdate: 'Pembaruan tertunda', notNow: 'Nanti saja', srcPlaceholder: 'https://…/<modul>'
 };

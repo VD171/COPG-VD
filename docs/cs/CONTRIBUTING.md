@@ -60,7 +60,7 @@ AI asistenti a agenti jsou zde prvotřídní přispěvatelé, ne dodatečný ná
   nebo Magisk).
 - Sestavte nativní knihovnu per ABI pomocí NDK (r29) a CMake: přesný příkaz viz krok
   `Build zygisk libraries` v [`.github/workflows/COPG-VD.yml`](../../.github/workflows/COPG-VD.yml).
-  CI sestaví všechny tři ABI za vás.
+  CI sestaví všechna čtyři ABI za vás.
 - Sestavte flashovatelný zip: zkopírujte sestavené `libspoof.so` do `module/zygisk/<abi>.so`,
   pak `cd module && zip -r9 ../COPG-VD-dev.zip .` a nahrajte jej.
 - WebUI je `module/webroot/` (otevřete jej z root manageru). Logika spoofingu je
@@ -80,7 +80,7 @@ AI asistenti a agenti jsou zde prvotřídní přispěvatelé, ne dodatečný ná
 ## Internacionalizace (i18n)
 
 - Řetězce UI leží v `module/webroot/lang/`. Angličtina je kanonický fallback
-  (`en.js` + `en.json`), ostatních 20 jazyků je `<code>.json`.
+  (`en.js` + `en.json`), ostatních 21 jazyků je `<code>.json`.
 - Pro přidání nebo změnu řetězce: upravte `en.js` **a** `en.json`, pak aktualizujte každý
   `<code>.json`. Dotknout se viditelného popisku znamená aktualizovat **všechny** jazykové
   soubory a **všechny** `README.<code>.md`.

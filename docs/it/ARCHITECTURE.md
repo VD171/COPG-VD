@@ -83,9 +83,10 @@ parser JSON incorporato (`jsmn`), un file che non viene parsato significa che il
 ## Mantenere il profilo aggiornato
 
 `fingerprint-update.sh` aggiorna i campi Build dalla factory image Google più recente,
-dalla WebUI o una volta per boot. Usa il downloader incluso proprio del modulo (non un `curl`/`wget` dal
-`PATH`), valida ogni valore prima dell'uso, non torna mai indietro, e rifiuta un
-profilo che falsifica un dispositivo diverso. `android.os.Build` viene scritto all'avvio dello zygote, così
+dalla WebUI o una volta per boot. Usa `curl` quando il dispositivo ne ha uno, altrimenti il `wget` di busybox del
+root manager, controlla una firma su tutto ciò che scarica, valida ogni valore
+prima dell'uso, non torna mai indietro, e non applica nulla quando il dispositivo o la build del
+profilo non sono nell'elenco. `android.os.Build` viene scritto all'avvio dello zygote, così
 i nuovi valori raggiungono le app al riavvio successivo. Vedi [USER-GUIDE.md](USER-GUIDE.md) per il lato
 utente e [CONFIGURATION.md](CONFIGURATION.md) per i campi.
 
@@ -94,8 +95,19 @@ utente e [CONFIGURATION.md](CONFIGURATION.md) per i campi.
 Alzare `SDK_INT` / `ANDROID_VERSION` oltre ciò che il framework della ROM è realmente fa sì che le app
 chiamino API che non esistono, il che fa crashare le app di Google e riavvia il telefono in un
 softloop. Il gruppo versione è quindi disattivato di default e protetto dietro
-`spoof_version`, e da v6.19 l'SDK è inoltre limitato al valore reale del framework sotto **ogni** policy (Force incluso), così che nemmeno un profilo con SDK più alto forzato possa andare in softloop (Force forza comunque i campi di versione stringa). Il modulo legge la versione reale da `/system/build.prop`, mai da
-`getprop`, perché `getprop` è esattamente ciò che falsifica. Vedi la trappola in
+`spoof_version`, e il numero di SDK non viene mai alzato oltre quello reale, qualunque sia la
+policy.
+
+La policy viene decisa una volta per boot, prima di zygote, da `module/version.sh`, che la scrive in
+`/data/adb/COPG-VD/version.state`. Sia la libreria sia gli script leggono quella decisione. La
+regola che trasforma una policy e un profilo in valori si trova nello stesso file, con una gemella
+per la libreria in `zygisk/version_rule.hpp`, e `tests/version-rule-test.sh` controlla che le due
+concordino sempre. Un avvio con una versione modificata è in prova: se il processo centrale di
+Android deve ripartire, o il boot non si completa mai, la policy torna a `never` finché l'utente non
+sceglie di nuovo.
+
+Il modulo legge la versione reale da `/system/build.prop`, mai da `getprop`, perché `getprop` è
+esattamente ciò che falsifica. Vedi la trappola in
 [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
 
 <!-- doc-footer -->

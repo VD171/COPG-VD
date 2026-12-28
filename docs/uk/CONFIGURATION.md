@@ -31,9 +31,10 @@
 
 Увесь модуль керується одним файлом: `/data/adb/COPG-VD/COPG-VD.json`. WebUI записує його за
 вас, але ви можете редагувати його вручну. Постачений приклад лежить у `module/COPG-VD.json.example`.
-Це єдине джерело істини, копія в каталозі модуля: лише доступне тільки для читання значення за замовчуванням.
+Це єдине джерело істини. Копія в каталозі модуля є лише записом того, що застосувало останнє завантаження.
 Конфігурація, що залишилася від старішої версії у `/data/adb/COPG-VD.json`, автоматично переноситься до цього каталогу.
-Власні журнал і стан модуля (`update.log`, `update.state`) живуть тут само.
+Власні журнал і стан модуля (`update.log`, `update.state`, `version.state`) і тека оновлювача
+модуля (`vdlu/`) живуть тут само.
 
 Правила:
 
@@ -50,15 +51,18 @@
 | `scope_mode` | string | `playstore` (за замовчуванням), `global`, `whitelist` або `blacklist`. Див. [USER-GUIDE.md](USER-GUIDE.md). |
 | `scope_whitelist` | array | Пакети, що отримують підміну, коли `scope_mode` це `whitelist`. |
 | `scope_blacklist` | array | Пакети, виключені, коли `scope_mode` це `blacklist`. |
+| `scope_playstore_targets` | array | Процеси, що отримують підміну, коли `scope_mode` це `playstore`. Порожній або відсутній означає сервіси Google Play, їхній процес unstable і Play Store. |
 | `COPG-VD` | object | Профіль: поля Build для подання (див. нижче). |
 | `COPG-VD-Delete` | array | Назви полів для видалення замість встановлення (поле Build стає null, властивість видаляється через `resetprop --delete`). |
 | `COPG-VD-Settings` | object | Налаштування модуля, що подорожують разом з профілем (див. нижче). |
 | `motor_jni` | bool | Рушій полів Build (переписує `android.os.Build.*`). За замовчуванням `true`. |
-| `motor_prop_hook` | bool | Попроцесний рушій властивостей (чистий ремап властивостей). За замовчуванням `true`. |
+| `motor_prop_hook` | bool | Попроцесний рушій властивостей (чистий ремап властивостей). Працює лише коли `prop_method` це `mmap`. |
+| `prop_method` | string | `off` (за замовчуванням) або `mmap`. З `off` рушій властивостей нічого не робить. |
+| `resetprop` | object | Групи властивостей для всього пристрою: `{ "enabled": true, "grupos": { "identity": true } }`. Групи: `identity`, `version`, `boot_state`, `selinux_bootmode`, `adb_usb`, `anti_emulator` і `cleanup`. Пропущена група ввімкнена. |
 | `motor_drm` | bool | Рушій DRM / Widevine. За замовчуванням `false`. |
 | `drm_targets` | array | Застосунки, що отримують підміну DRM незалежно від `scope_mode`. Порожньо = слідувати області. |
 | `global_fields` | array | Поля Build, застосовані для всього пристрою навіть у режимі з областю, лише для полів, безпечних для узгодженості. |
-| `process_overrides` | object | Попроцесні перевизначення полів: `{ "process.name": { "FIELD": "value" } }`. |
+| `process_overrides` | object | Попроцесні перевизначення полів: `{ "process.name": { "FIELD": "value" } }`. Запис охоплює також підпроцеси цього застосунку. |
 | `verbose_logs` | bool | Додаткова деталізація logcat для налагодження. За замовчуванням `false`. |
 
 ## Об'єкт профілю `COPG-VD`
@@ -68,29 +72,28 @@
 | Група | Поля |
 |---|---|
 | Ідентичність | `BRAND`, `DEVICE`, `MANUFACTURER`, `MODEL`, `PRODUCT`, `FINGERPRINT`, `BOARD`, `HARDWARE` |
-| Build id | `DISPLAY`, `ID`, `INCREMENTAL`, `TIMESTAMP`, `TIME`, `HOST`, `USER`, `TYPE`, `TAGS`, `BOOTLOADER` |
-| Атестація | `SECURITY_PATCH`, `FIRST_API_LEVEL`, `DEVICE_INITIAL_SDK_INT`, `UUID`, `SDK_FINGERPRINT` |
-| Версія (особлива) | `ANDROID_VERSION`, `RELEASE`, `SDK_INT`, `SDK`, `SDK_FULL`, `CODENAME`, `PREVIEW_SDK` |
+| Build id | `DISPLAY`, `ID`, `INCREMENTAL`, `TIMESTAMP`, `HOST`, `USER`, `BOOTLOADER`, `ODM_SKU`, `SKU` |
+| Атестація | `SECURITY_PATCH`, `FIRST_API_LEVEL`, `UUID`, `SDK_FINGERPRINT` |
+| Версія (особлива) | `ANDROID_VERSION`, `SDK_INT`, `SDK_FULL`, `CODENAME`, `PREVIEW_SDK` |
 
-Варіанти `*_FOR_ATTESTATION` (`BRAND_FOR_ATTESTATION`, `DEVICE_FOR_ATTESTATION`,
-`MANUFACTURER_FOR_ATTESTATION`, `MODEL_FOR_ATTESTATION`, `PRODUCT_FOR_ATTESTATION`) дозволяють шляху
-атестації повідомляти значення, відмінне від звичайного, щоб keystore залишався
-узгодженим.
+Поля Build `*_FOR_ATTESTATION` (`BRAND_FOR_ATTESTATION`, `DEVICE_FOR_ATTESTATION`,
+`MANUFACTURER_FOR_ATTESTATION`, `MODEL_FOR_ATTESTATION`, `PRODUCT_FOR_ATTESTATION`) не є окремими
+ключами: вони завжди віддзеркалюють звичайне поле, тож ці два значення ніколи не розходяться. `TYPE` і `TAGS`
+завжди подаються як `user` і `release-keys`.
 
 > **Група версії особлива.** `ANDROID_VERSION`, `SDK_INT`, `SDK_FULL` і `CODENAME`
-> описують вашу ROM, а не підмінений пристрій. Підвищення SDK над ROM softloop'ить телефон, тож
-> починаючи з v6.19 SDK обмежується значенням ROM в усіх політиках (включно з Force). Їх немає
-> у постаченому профілі, і вони застосовуються лише коли це дозволяє `COPG-VD-Settings.spoof_version` -
-> див. [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
+> описують вашу ROM, а не підмінений пристрій. Їх немає у постаченому профілі, і вони застосовуються
+> лише коли це дозволяє `COPG-VD-Settings.spoof_version`. Номер SDK ніколи не перевищує номер ROM, бо це
+> softloop'ить телефон. Див. [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
 
 ### Стани полів
 
 | Стан | Як | Результат |
 |---|---|---|
-| Set | `"KEY": "value"` | Записує значення. |
-| Empty | `"KEY": ""` | Записує порожнє значення. |
-| Delete | ім'я у `"COPG-VD-Delete": [ ... ]` | Видаляє поле. |
-| Skip | залиште ключ поза | Зберігає власне значення ROM. |
+| Задати | `"KEY": "value"` | Записує значення. |
+| Порожнє | `"KEY": ""` | Записує порожнє значення. |
+| Видалити | ім'я у `"COPG-VD-Delete": [ ... ]` | Видаляє поле. |
+| Пропустити | залиште ключ поза | Зберігає власне значення ROM. |
 
 ### DRM
 
@@ -104,7 +107,8 @@
 |---|---|---|
 | `resetprop` | bool | Чи запускається загальнопристроєвий рушій resetprop. |
 | `autoupdate` | bool | Чи запускається `fingerprint-update.sh` раз на завантаження. За замовчуванням увімкнено. |
-| `spoof_version` | `never` / `rom` / `force` | Як застосовується група версії Android. `never` за замовчуванням. Починаючи з v6.19 SDK обмежується значенням ROM в усіх політиках, тож `force` примусово задає рядкові поля, але не може підвищити SDK, `force` відхиляється під час відновлення резервної копії. |
+| `lang` | код мови | Мова, востаннє вибрана у WebUI. |
+| `spoof_version` | `never` / `rom` / `force` | Як застосовується група версії Android. `never` за замовчуванням. `rom` застосовує таку саму або старішу версію, усі чотири поля разом або жодного. `force` застосовує версію і кодову назву так, як вони записані, і потребує ще й підтвердження, наданого у WebUI цього телефона. SDK ніколи не перевищує SDK ROM. |
 
 ## `global_fields`
 
@@ -115,6 +119,24 @@
 ```json
 "global_fields": ["SECURITY_PATCH"]
 ```
+
+## Оновлювач модуля
+
+Оновлювач самого модуля тримає власні налаштування у `/data/adb/COPG-VD/vdlu/config`, по одній парі
+`key=value` на рядок. Вкладка **Оновлення** записує цей файл за вас.
+
+| Ключ | За замовчуванням | Значення |
+|---|---|---|
+| `source` | `https://vd171.github.io/VD-Modules/COPG-VD` | Звідки читається підписана стрічка оновлень. |
+| `channel` | `stable` | За якою лінією релізів стежити. |
+| `auto_on_reboot` | `1` | Шукати нову версію під час кожного завантаження. Уже розпочате оновлення в будь-якому разі доводиться до кінця. |
+| `auto_on_webui_open` | `1` | Шукати нову версію, коли відкривається WebUI. |
+| `net_policy` | `any` | Які мережі може використовувати автоматична перевірка. |
+| `boot_retry_minutes` | `1440` | Як довго завантаження продовжує спроби, поки мережі ще немає. |
+| `profile`, `pubkey_dir`, `key_id` | `hardened`, `keyring`, `vd-2026` | Як перевіряється стрічка. Залиште їх як є: без правильного ключа кожне оновлення відхиляється. |
+
+Відсутні `source`, `channel`, `key_id` чи `boot_retry_minutes` повертаються на місце під час завантаження. Два
+перемикачі `auto_*` є вашим вибором і ніколи не відновлюються.
 
 ## Приклад
 

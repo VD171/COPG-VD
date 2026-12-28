@@ -36,6 +36,8 @@ COPG-VD root के रूप में चलता है और Zygisk के
 
 - **साइट:** https://vd171.ru
 - **साइट:** https://vd.priv8.ru
+- **साइट:** https://vd171.github.io/VD-Modules/
+- **Source:** https://github.com/VD171/COPG-VD
 - **Issues:** https://github.com/VD171/COPG-VD/issues
 - **GitHub:** [@VD171](https://github.com/VD171)
 - **XDA-Developers:** [@VD171](https://xdaforums.com/m/vd171.4699873/)
@@ -55,10 +57,11 @@ COPG-VD root के रूप में चलता है और Zygisk के
   कोई क्रेडेंशियल या पासफ़्रेज़ नहीं है।
 - spoofing hooks लाइव ऐप्स से जुड़े होते हैं और null-checked होते हैं ताकि एक विकृत प्रोफ़ाइल ऐप को
   क्रैश करने के बजाय शालीनता से गिरावट करे।
-- वैकल्पिक प्रोफ़ाइल fetch को छोड़कर कोई **telemetry और कोई नेटवर्क नहीं** है, जो मॉड्यूल के अपने
-  बंडल किए गए downloader का उपयोग करके
+- कोई **telemetry नहीं** है। नेटवर्क का उपयोग केवल अपडेट सुविधाएँ करती हैं, और उनमें से हर एक को बंद
+  किया जा सकता है: बूट पर प्रोफ़ाइल का रिफ़्रेश (इसी रिपॉज़िटरी की एक फ़ाइल),
   [github.com/VictorGabriel7Dev/build.prop](https://github.com/VictorGabriel7Dev/build.prop) से
-  HTTPS के माध्यम से एक सार्वजनिक Pixel प्रोफ़ाइल डाउनलोड करता है, न कि `PATH` के `curl`/`wget` से।
+  वैकल्पिक Pixel प्रोफ़ाइल fetch और मॉड्यूल का अपना अपडेटर (`vd171.github.io/VD-Modules` पर फ़ीड)।
+  fetch की गई हर चीज़ HTTPS पर आती है और उपयोग से पहले उसके हस्ताक्षर की जाँच की जाती है।
 - हर पूर्व-निर्मित बाइनरी और लाइब्रेरी एक पिन किए गए सार्वजनिक upstream तक ट्रेस करने योग्य है और CI
   में उस सोर्स से बनाई जाती है जिसकी आप जाँच कर सकते हैं।
 

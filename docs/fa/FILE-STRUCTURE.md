@@ -33,69 +33,91 @@
 
 ```
 COPG-VD/
-├── zygisk/                     # native source (built into libspoof.so, per ABI)
-│   ├── spoof_module.cpp        # the Zygisk module: scope, engines, config
-│   ├── prop_virtualizer.cpp    # clean-room per-process property remap (prop hook)
+├── zygisk/                     # منبع native (ساخته‌شده در libspoof.so، به ازای هر ABI)
+│   ├── spoof_module.cpp        # ماژول Zygisk: دامنه، موتورها، پیکربندی
+│   ├── version_rule.hpp        # قاعده نسخه Android، همان قاعده module/version.sh
+│   ├── prop_virtualizer.cpp    # بازنگاشت ویژگی‌ها به ازای هر فرآیند به‌صورت clean-room (prop hook)
 │   ├── prop_virtualizer.hpp
-│   ├── atexit.cpp              # vendored (AOSP)
-│   ├── jsmn.h                  # vendored JSON parser (MIT)
+│   ├── atexit.cpp              # vendor شده (AOSP)
+│   ├── jsmn.h                  # تجزیه‌گر JSON ضمیمه‌شده (MIT)
+│   ├── zygisk.hpp              # هدر API مربوط به Zygisk
 │   └── CMakeLists.txt
 │
-├── module/                     # the flashable module
-│   ├── module.prop             # id, name, version, versionCode, updateJson
-│   ├── customize.sh            # install-time setup
-│   ├── service.sh              # boot: applies the device-wide resetprop groups
-│   ├── post-fs-data.sh         # pre-zygote: VDLiveUpdate (VDLU) boot trigger + staged .so swap
-│   ├── uninstall.sh            # removes the module and its transient state
-│   ├── fingerprint-update.sh   # profile fetcher + Analyze
-│   ├── sepolicy.rule           # lets the injected process read the config
-│   ├── update.json             # in-app updater manifest
-│   ├── COPG-VD.json.example     # a documented example config
-│   ├── zygisk/<abi>.so         # built library (added by CI at package time)
-│   ├── META-INF/               # installer stub
-│   ├── system/                 # files mounted into the system
-│   ├── vdlu/                   # VDLU self-updater (flashless incremental)
-│   │   ├── update.sh  vdlu-verify     # engine + ed25519-mini signature check
-│   │   ├── config.default  baseline.json   # profile + signed install seed
-│   │   ├── keyring/vd-2026.pub         # release pubkey (raw 32 bytes)
-│   │   └── verify/<abi>/ed25519-mini   # embedded verifier (device ABI kept on install)
-│   └── webroot/                # the WebUI
+├── module/                     # ماژول قابل فلش
+│   ├── module.prop             # id، نام، نسخه، versionCode، updateJson
+│   ├── customize.sh            # پیکربندی هنگام نصب
+│   ├── service.sh              # بوت: گروه‌های resetprop سطح‌دستگاه را اعمال می‌کند
+│   ├── post-fs-data.sh         # پیش از zygote: تصمیم نسخه Android، ماشه بوت VDLU + جابجایی .so آماده‌شده
+│   ├── uninstall.sh            # ماژول و وضعیت گذرای آن را حذف می‌کند
+│   ├── fingerprint-update.sh   # واکش‌کننده پروفایل + Analyze
+│   ├── version.sh              # سیاست نسخه Android: قاعده و تصمیم هر بوت
+│   ├── sepolicy.rule           # به فرآیند تزریق‌شده اجازه می‌دهد پیکربندی را بخواند
+│   ├── update.json             # مانیفست به‌روزرسان درون‌برنامه‌ای
+│   ├── COPG-VD.json.example     # یک پیکربندی نمونه مستندشده
+│   ├── COPG-VD.json.example.sig # امضای پیکربندی نمونه
+│   ├── .vd/sha256-gate.sh      # بررسی یکپارچگی zip هنگام نصب
+│   ├── zygisk/<abi>.so         # کتابخانه ساخته‌شده (توسط CI هنگام بسته‌بندی افزوده می‌شود)
+│   ├── etc/copgvd_scope.dex    # کمک‌کننده فهرست اپ‌ها، ساخته‌شده (توسط CI هنگام بسته‌بندی افزوده می‌شود)
+│   ├── META-INF/               # stub نصب‌کننده
+│   ├── system/                 # فایل‌های mount‌شده در سیستم
+│   ├── vdlu/                   # خودبه‌روزرسان VDLU (افزایشی بدون فلش)
+│   │   ├── update.sh  vdlu-verify     # موتور + بررسی امضای ed25519-mini
+│   │   ├── config.default  baseline.json   # پروفایل + دانه نصب امضاشده
+│   │   ├── keyring/                    # کلیدهای عمومی انتشارها و feed پروفایل (32 بایت خام)
+│   │   └── verify/<abi>/ed25519-mini   # تأییدگر توکار (ABI دستگاه هنگام نصب نگه داشته می‌شود)
+│   └── webroot/                # رابط کاربری WebUI
 │       ├── index.html  scripts.js  i18n.js  styles.css  fonts.css  config.json
-│       ├── marked.min.js  icon.png
-│       └── lang/               # en.js + en.json + 20 <code>.json translations
+│       ├── ns.js  boot.js  shell.js  theme.css  cs-dropdown.js  cs-dropdown.css  vdlu.js  vdlu.css
+│       ├── marked.min.js  icon.png  THIRD-PARTY.md
+│       ├── fonts/              # فونت‌های خودمیزبان
+│       ├── lang/               # en.js + en.json + 21 ترجمه <code>.json
+│       └── vdlu-i18n/
+│
+├── dex/                        # ابزار کمکی فهرست برنامه‌ها و پردازه‌ها (در module/etc ساخته می‌شود)
 │
 ├── .github/
 │   ├── workflows/
-│   │   ├── COPG-VD.yml          # build + release (workflow_dispatch)
-│   │   ├── update-json.yml      # daily profile refresh
-│   │   └── wiki-sync.yml        # mirror docs/ into the GitHub wiki
+│   │   ├── COPG-VD.yml          # ساخت + انتشار (workflow_dispatch)
+│   │   ├── ci.yml               # بررسی‌ها در هر push و pull request
+│   │   ├── update-json.yml      # پیش‌نمایش دستی جدیدترین پروفایل
+│   │   ├── refresh-release-notes.yml  # یادداشت‌های یک انتشار منتشرشده را بازنویسی می‌کند
+│   │   └── wiki-sync.yml        # آینه‌کردن docs/ در ویکی GitHub
 │   └── scripts/
-│       ├── version.sh           # single source of the version (module.prop)
-│       ├── gen_wiki.sh          # render the wiki from docs/
-│       └── update_copg_json.py  # the daily refresh helper
+│       ├── version.sh           # منبع یگانه نسخه (module.prop)
+│       ├── gen_wiki.sh          # ساخت ویکی از docs/
+│       └── update_copg_json.py  # ابزار کمکی به‌روزرسانی پروفایل همراه
 │
-├── tools/                      # documentation and i18n maintenance scripts
-│   ├── fix-switchers.py        # set the language switcher on every doc
-│   ├── fix-links.py            # normalize cross-doc links per location
-│   ├── readme-docs.py          # refresh the README documentation section
-│   └── sync-docs-example.py    # keep the docs example on the shipped profile
+├── tests/                      # آزمون قاعده نسخه و probeهای property hook
 │
-├── docs/                       # documentation (this folder)
-│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md
-│   └── <code>/                 # the same docs in each of the 20 languages
+├── tools/                      # اسکریپت‌های نگهداری مستندات و i18n
+│   ├── fix-switchers.py        # تنظیم تعویض‌گر زبان در هر مستند
+│   ├── fix-links.py            # یکدست‌سازی پیوندهای بین‌مستندی بر پایه موقعیت
+│   ├── readme-docs.py          # تازه‌سازی بخش مستندات در README
+│   ├── sync-docs-example.py    # نگه‌داشتن نمونه مستندات بر اساس پروفایل عرضه‌شده
+│   ├── doc-footer.py           # تنظیم پانویس در هر مستند
+│   └── screenshots/            # اسکرین‌شات‌های WebUI را می‌گیرد
 │
-├── README.md + README.<code>.md   # 21 languages
+├── docs/                       # مستندات (این پوشه)
+│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md  AI-AGENTS.md
+│   ├── <code>/                 # همان مستندات در هر یک از 21 زبان
+│   ├── screenshots/<code>/     # WebUI به هر زبان
+│   └── _tree-comments/         # ترجمه‌های توضیحات این درخت
+│
+├── README.md + README.<code>.md   # 22 زبان
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md
 ├── LICENSE                     # AGPL-3.0-or-later
-└── screenshots/                # images used by the README
+├── NOTICE.md  LICENSE-APACHE
+└── images/                     # تصاویر استفاده‌شده توسط README
 ```
 
 ## config زمان-اجرا (در مخزن نیست)
 
 `/data/adb/COPG-VD/` روی دستگاه دایرکتوری خودِ ماژول است: `COPG-VD.json` پروفایل و تنظیمات را
 نگه می‌دارد (ببینید [CONFIGURATION.md](CONFIGURATION.md))، در کنار `update.log`، `update.state`
-و `update.status`. این config هرگز commit نمی‌شود؛ `module/COPG-VD.json.example` الگوی آن است.
+و `update.status`، تصمیم نسخه Android در هر boot (`version.state`، و در صورت کاربرد `version.trial`،
+`version.tripped` و `.force`)، config قبلی (`COPG-VD.json.bak`) و پوشه به‌روزرسانِ ماژول
+(`vdlu/`). این config هرگز commit نمی‌شود، `module/COPG-VD.json.example` الگوی آن است.
 
 <!-- doc-footer -->
 

@@ -21,7 +21,7 @@
 # POSIX sh (mksh/busybox/toybox). Env in: VDLU_DIR, MODULE_DIR, MODID.
 # Contract: docs/INTERFACES.md (CLI/layout/JSON keys = immutable).
 
-ENGINE_VERSION=12            # 11->12: do_diff clears the liveness journal on a non-success validate_meta (AHEAD/up-to-date/fail) so an up-to-date run/boot never leaves cmd_status stuck in DIFFING (the WebUI "diffing" hang, an ENGINE-11 rc5 regression); acquire_lock_try does not treat an empty pid (a concurrent acquirer mid-mkdir) as stale (TOCTOU lock theft), recovering only a present-but-dead pid or an aged empty lock. 10->11: same-version is NEVER applied over the installed tree (validate_meta rc5 "up to date", BOTH profiles incl trusted) - releases are immutable and always bump the versionCode, so ver==installed is always a same-version repair that would re-hash the live tree and stomp a dev hot-sync; never-regress lets dev debug auto-update without disabling it; same-version repair, if ever wanted, is an explicit opt-in, never check/run/boot. 9->10: clear_stale_journal also runs at the start of cmd_run/cmd_resume (not only cmd_boot), so a module reflashed to a higher versionCode cannot resume a stale target<=0 / downgrade plan when run/resume fires before a reboot (closes the pre-reboot revert-ahead-of-feed window); 8->9: cmd_check ALWAYS returns parseable JSON on stdout (busy/offline/check_failed, exit 0) + a bounded manifest-fetch time, so the WebUI never JSON.parses an empty response and a concurrent check is not blocked; bumped 7->8 (ABI-aware plan reduction: a pruned/per-ABI install drops other-ABI adds instead of re-fetching the universal-full tree; pure REDUCTION, runs AFTER validate_plan, fail-safe when the ABI is unknown); 6->7 was: never revert a module ahead of the feed (installed versionCode floors FROMVER; boot self-heal of a stale downgrade plan); ANY engine logic change (verify/apply/path rules) bumps this, keep engine_min honest
+ENGINE_VERSION=13            # 12->13: every `run`/`resume` ends in a TERMINAL journal (offline/verify failure = ERROR with the reason, up-to-date/ahead = DONE, module busy = DEFERRED), it was left in DIFFING or absent and the WebUI had nothing to report; a cancel request dies with the transaction it targeted (cleared on release and at boot) instead of aborting the next update; the same-version and downgrade guards no longer need a current.json; the lock records its boot, so a pid reused after a reboot is not taken for the holder; the plan is persisted whole before its target, a failed download re-plans from the live feed, a corrupt staged file is fetched again, and the reboot swap needs no network; vdlu-verify leaves ONLY the base64 value out of the signed hash; a swapped staged file takes the SELinux label of the one it replaces; a feed older than the install is refused in the trusted profile too, and so is any feed when the installed version cannot be read; files are created without group/other write (umask 022) and older ones are closed; a newer feed replaces an update that waits for the reboot; the per-ABI reduction keeps a second ABI under zygisk/ (a 32-bit zygisk library beside the 64-bit one was never updated); with auto_on_reboot off, `boot` only finishes what is staged; a file changed after it was applied is kept instead of undoing the update, and a damaged target.json is restored from its copy or its version finished from the feed; a manifest entry with an absent class is applied with the derived one, and one with no sha256 or path rejects the manifest (both were skipped in silence); the blob cache is emptied when a transaction is DONE and boot.log is kept under 64 KiB; the lock names its holder by pid and start time, so a pid handed to another process no longer holds it; `status` answers idle for a journal left at DIFFING by a run that died before it had a plan; a stale lock is taken over by rename and released only by its owner; a pending update whose plan cannot be rebuilt is kept, not dropped. 11->12: do_diff clears the liveness journal on a non-success validate_meta (AHEAD/up-to-date/fail) so an up-to-date run/boot never leaves cmd_status stuck in DIFFING (the WebUI "diffing" hang, an ENGINE-11 rc5 regression); acquire_lock_try does not treat an empty pid (a concurrent acquirer mid-mkdir) as stale (TOCTOU lock theft), recovering only a present-but-dead pid or an aged empty lock. 10->11: same-version is NEVER applied over the installed tree (validate_meta rc5 "up to date", BOTH profiles incl trusted) - releases are immutable and always bump the versionCode, so ver==installed is always a same-version repair that would re-hash the live tree and stomp a dev hot-sync; never-regress lets dev debug auto-update without disabling it; same-version repair, if ever wanted, is an explicit opt-in, never check/run/boot. 9->10: clear_stale_journal also runs at the start of cmd_run/cmd_resume (not only cmd_boot), so a module reflashed to a higher versionCode cannot resume a stale target<=0 / downgrade plan when run/resume fires before a reboot (closes the pre-reboot revert-ahead-of-feed window); 8->9: cmd_check ALWAYS returns parseable JSON on stdout (busy/offline/check_failed, exit 0) + a bounded manifest-fetch time, so the WebUI never JSON.parses an empty response and a concurrent check is not blocked; bumped 7->8 (ABI-aware plan reduction: a pruned/per-ABI install drops other-ABI adds instead of re-fetching the universal-full tree; pure REDUCTION, runs AFTER validate_plan, fail-safe when the ABI is unknown); 6->7 was: never revert a module ahead of the feed (installed versionCode floors FROMVER; boot self-heal of a stale downgrade plan); ANY engine logic change (verify/apply/path rules) bumps this, keep engine_min honest
 MAX_FILE_BYTES=134217728     # 128 MiB per-file ceiling: anti decompression-bomb / disk DoS
 MAX_MANIFEST_BYTES=2097152   # 2 MiB manifest ceiling: anti OOM
 TAB=$(printf '\t')
@@ -85,8 +85,9 @@ init_tools() {
 		_cab="$VDLU_DIR/.ca-bundle.pem"
 		for _d in /apex/com.android.conscrypt/cacerts /system/etc/security/cacerts /etc/security/cacerts; do
 			[ -d "$_d" ] && cat "$_d"/* 2>/dev/null
-		done > "$_cab" 2>/dev/null
-		if [ -s "$_cab" ]; then CACERT="$_cab"; else rm -f "$_cab"; fi
+		done > "$_cab.$$" 2>/dev/null
+		# renamed into place: a curl of another run reading it meanwhile sees the old one or the new one, never half
+		if [ -s "$_cab.$$" ] && mv -f "$_cab.$$" "$_cab" 2>/dev/null; then CACERT="$_cab"; else rm -f "$_cab.$$"; [ -s "$_cab" ] && CACERT="$_cab"; fi
 	fi
 	# Diagnostic: log the resolved TLS trust + cert count, so a boot-time curl rc 77
 	# (empty store -> curl falls back to a baked-in CA path) is self-explaining in boot.log instead of a
@@ -120,16 +121,16 @@ cfg() { # key default
 # versionCode to vdlu-pack as the feed version), so it is directly comparable to FROMVER.
 installed_ver() {
 	local v
-	v=$(sed -n 's/^versionCode=//p' "$MODULE_DIR/module.prop" 2>/dev/null | head -n1)
+	v=$(sed -n 's/^versionCode=//p' "$MODULE_DIR/module.prop" 2>/dev/null | head -n1 | tr -d '[:space:]')
 	isnum "$v" && printf '%s' "$v" || printf '0'
 }
-# FROMVER floor: the live installed versionCode is a FLOOR under FROMVER, so a module the manager already
-# updated past a stale feed reads as AHEAD (validate_meta returns 4, benign) and is never reverted. Forward
-# updates (feed > installed) are unaffected.
+# The live installed versionCode IS the "from" version whenever it can be read: a module the manager updated past a
+# stale feed reads as AHEAD (validate_meta returns 4, benign) and is never reverted, and one the user reinstalled at
+# an older version is offered the update again instead of waiting for a feed above the old current.json.
 fromver_floor() {
 	local iv; iv=$(installed_ver)
-	isnum "$iv" || return 0
-	{ isnum "$FROMVER" && [ "$FROMVER" -ge "$iv" ]; } || FROMVER=$iv
+	isnum "$iv" && [ "$iv" -gt 0 ] && FROMVER=$iv
+	return 0
 }
 
 # ---- paths ----------------------------------------------------------------
@@ -142,10 +143,14 @@ init_paths() {
 	STAGED="$VDLU_DIR/staged"
 	WORK="$VDLU_DIR/.work"
 	TARGET="$VDLU_DIR/target.json"
+	TARGET2="$VDLU_DIR/target.bak"      # same bytes: a damaged target.json is restored from it
+	SETTLED="$VDLU_DIR/plan.settled"    # every live file of this plan was applied, synced and verified
+	REPAIR="$VDLU_DIR/repair"           # version whose update was lost halfway: that one may be applied over itself
 	CURRENT="$VDLU_DIR/current.json"
 	JOURNAL="$VDLU_DIR/journal.json"
 	PLAN="$VDLU_DIR/plan.tsv"
 	PLANDEL="$VDLU_DIR/plan.del"
+	PLANCOUNT="$VDLU_DIR/plan.count"
 	CANCEL="$VDLU_DIR/cancel"
 	mkdir -p "$VDLU_DIR" "$BLOBS" "$ROLLBACK" "$STAGED" "$WORK" 2>/dev/null
 	# Baseline seed (fix from:0): a fresh install ships the signed manifest of its own version as
@@ -161,31 +166,76 @@ init_paths() {
 # ---- lock -----------------------------------------------------------------
 # mkdir-based lock (portable: toybox `flock` only takes the fd-form and its fd handling is
 # unreliable on Android, so flock is NOT used). mkdir is atomic; stale-lock recovery by PID.
-acquire_lock_try() {   # non-blocking: 0 = acquired, 1 = busy (NO exit). The patient boot retry backs off on 1.
-	local opid
-	if ! mkdir "$VDLU_DIR/lock.d" 2>/dev/null; then
-		opid=$(cat "$VDLU_DIR/lock.d/pid" 2>/dev/null)
-		if [ -n "$opid" ] && ! kill -0 "$opid" 2>/dev/null; then
-			# holder PID present but dead -> stale, recover.
-			rm -rf "$VDLU_DIR/lock.d" 2>/dev/null
-			mkdir "$VDLU_DIR/lock.d" 2>/dev/null || return 1
-		elif [ -z "$opid" ] && [ -n "$(find "$VDLU_DIR/lock.d" -maxdepth 0 -mmin +2 2>/dev/null)" ]; then
-			# pid not written AND lockdir aged -> a crash between mkdir and the pid write, recover. A RECENT
-			# empty lock is a concurrent acquirer mid-mkdir (TOCTOU): never steal it, stay busy (the retry backs off).
-			rm -rf "$VDLU_DIR/lock.d" 2>/dev/null
-			mkdir "$VDLU_DIR/lock.d" 2>/dev/null || return 1
-		else
-			return 1
-		fi
+# A pid alone does not name a process: once the holder dies the system hands the number to another one, and the
+# lock would look held until the next reboot. The holder's start time (field 22 of /proc/<pid>/stat, in clock
+# ticks since boot) goes in beside it, and the pid is the holder only while that still matches.
+proc_start() { # pid -> its start time, empty when it cannot be read
+	local s
+	s=$(cat "/proc/$1/stat" 2>/dev/null) || return 0
+	s=${s##*) }                      # the command name may hold spaces and parentheses: count after the last one
+	set -- $s
+	[ $# -ge 20 ] && echo "${20}"
+}
+holder_alive() { # pid: 0 = the process that took the lock still runs
+	local st now
+	kill -0 "$1" 2>/dev/null || return 1
+	st=$(cat "$VDLU_DIR/lock.d/start" 2>/dev/null)
+	[ -n "$st" ] || return 0
+	now=$(proc_start "$1")
+	[ -z "$now" ] || [ "$now" = "$st" ]    # a start that cannot be read is no proof that it left
+}
+# A lock judged stale is taken by renaming it: of several callers that judged the same one, a single rename succeeds.
+# What was renamed must still be the lock that was judged (its pid, or no pid and old): a fresh one is given back.
+lock_takeover() { # the pid read from the stale lock, empty when it had none
+	local old="$VDLU_DIR/lock.d.stale.$$"
+	rm -rf "$old" 2>/dev/null
+	mv "$VDLU_DIR/lock.d" "$old" 2>/dev/null || return 1
+	if [ "$(cat "$old/pid" 2>/dev/null)" != "$1" ] || { [ -z "$1" ] && [ -z "$(find "$old" -maxdepth 0 -mmin +2 2>/dev/null)" ]; }; then
+		[ -e "$VDLU_DIR/lock.d" ] || mv "$old" "$VDLU_DIR/lock.d" 2>/dev/null
+		rm -rf "$old" 2>/dev/null
+		return 1
 	fi
+	rm -rf "$old" 2>/dev/null
+	mkdir "$VDLU_DIR/lock.d" 2>/dev/null
+}
+# 0 = an engine holds the lock right now. A lock from an earlier boot, one whose holder is gone, or one with no pid
+# that is over two minutes old (a crash between the mkdir and the pid write) is nobody's. A RECENT lock with no pid is
+# an acquirer mid-write: held.
+lock_held() {
+	local opid oboot nboot
+	[ -d "$VDLU_DIR/lock.d" ] || return 1
+	oboot=$(cat "$VDLU_DIR/lock.d/boot" 2>/dev/null)
+	nboot=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)
+	[ -n "$oboot" ] && [ -n "$nboot" ] && [ "$oboot" != "$nboot" ] && return 1
+	opid=$(cat "$VDLU_DIR/lock.d/pid" 2>/dev/null)
+	if [ -n "$opid" ]; then holder_alive "$opid"; return; fi
+	[ -z "$(find "$VDLU_DIR/lock.d" -maxdepth 0 -mmin +2 2>/dev/null)" ]
+}
+acquire_lock_try() {   # non-blocking: 0 = acquired, 1 = busy (NO exit). The patient boot retry backs off on 1.
+	local st boot
+	st=$(proc_start $$); boot=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)    # read first: nothing slow between the mkdir and the pid
+	if ! mkdir "$VDLU_DIR/lock.d" 2>/dev/null; then
+		lock_held && return 1
+		lock_takeover "$(cat "$VDLU_DIR/lock.d/pid" 2>/dev/null)" || return 1
+	fi
+	# The pid goes in first: a lock with no pid reads as "someone is taking it" for two minutes, so a run killed
+	# right here must leave as little of that as possible. Without the other two files a reader goes by the pid alone.
 	echo $$ >"$VDLU_DIR/lock.d/pid" 2>/dev/null
+	echo "$boot" >"$VDLU_DIR/lock.d/boot" 2>/dev/null
+	echo "$st" >"$VDLU_DIR/lock.d/start" 2>/dev/null
 	LOCKDIR="$VDLU_DIR/lock.d"
-	trap release_lock EXIT INT TERM
+	trap release_lock EXIT
+	trap 'release_lock; exit 130' INT TERM    # stop: working on without the lock would let a second run in
 	return 0
 }
 acquire_lock() { acquire_lock_try || { echo "VDLU: busy (another run holds the lock)" >&2; exit 4; } }
 release_lock() {
-	[ -n "$LOCKDIR" ] && rm -rf "$LOCKDIR" 2>/dev/null
+	[ -n "$LOCKDIR" ] || return 0
+	# only its own: a lock that changed hands belongs to a run that is working
+	if [ "$(cat "$LOCKDIR/pid" 2>/dev/null)" = "$$" ]; then
+		rm -f "$CANCEL" 2>/dev/null    # a cancel targets THIS transaction: left behind, it would abort the next one
+		rm -rf "$LOCKDIR" 2>/dev/null
+	fi
 	LOCKDIR=""
 }
 
@@ -194,7 +244,7 @@ release_lock() {
 json_flatten() {
 	awk '
 	{ data = data $0 "\n" }
-	END { N = length(data); P = 1; skipws(); valparse("") }
+	END { N = length(data); P = 1; skipws(); valparse(""); skipws(); if (P <= N) bad = 1; exit bad + 0 }    # strict: a second reading of the same bytes is an attack surface
 	function skipws(   c){ while(P<=N){ c=substr(data,P,1); if(c==" "||c=="\t"||c=="\n"||c=="\r") P++; else return } }
 	function valparse(pfx,   c){
 		skipws(); c=substr(data,P,1)
@@ -210,7 +260,7 @@ json_flatten() {
 			if(c=="\""){ seg=substr(data,st,P-st); P++; return unesc(seg) }
 			P++
 		}
-		return unesc(substr(data,st,P-st))
+		bad=1; return unesc(substr(data,st,P-st))
 	}
 	function unesc(s){
 		if(index(s,"\\")==0) return s
@@ -230,13 +280,14 @@ json_flatten() {
 		P++; skipws()
 		if(substr(data,P,1)=="}"){ P++; return }
 		while(P<=N){
-			skipws(); k=pstr(); skipws()
-			if(substr(data,P,1)==":") P++
+			skipws(); if(substr(data,P,1)!="\"") { bad=1; return }
+			k=pstr(); skipws()
+			if(substr(data,P,1)==":") P++; else { bad=1; return }
 			if(pfx=="") valparse(k); else valparse(pfx "/" k)
 			skipws(); c=substr(data,P,1)
 			if(c==","){ P++; continue }
 			if(c=="}"){ P++; return }
-			return
+			bad=1; return
 		}
 	}
 	function parr(pfx,   c,i){
@@ -247,7 +298,7 @@ json_flatten() {
 			skipws(); c=substr(data,P,1)
 			if(c==","){ P++; continue }
 			if(c=="]"){ P++; return }
-			return
+			bad=1; return
 		}
 	}
 	function emit(path,val){ gsub(/\n/,"\\n",val); gsub(/\r/,"",val); gsub(/\t/,"\\t",val); print path "\t" val }
@@ -271,7 +322,7 @@ fetch_url() { # url dest -> sets FETCH_RC (transport exit code) and returns it
 				T="--connect-timeout 15 --speed-limit 1 --speed-time 60"
 				[ -n "${FETCH_MAXTIME:-}" ] && T="$T --max-time $FETCH_MAXTIME"
 				_ca=""; [ -n "$CACERT" ] && _ca="--cacert $CACERT"; [ -n "$CAPATH" ] && _ca="$_ca --capath $CAPATH"
-				"$CURL" -fsSL $T $_ca --max-filesize "$MAX_FILE_BYTES" -o "$dest" "$url"
+				"$CURL" -fsSL $T $_ca --max-filesize "${FETCH_MAXBYTES:-$MAX_FILE_BYTES}" -o "$dest" "$url"
 				FETCH_RC=$?
 			elif [ -n "$WGET" ]; then
 					# (busybox) wget has no --max-filesize, so bound the bytes WRITTEN with `head -c` (the curl
@@ -279,7 +330,7 @@ fetch_url() { # url dest -> sets FETCH_RC (transport exit code) and returns it
 					# wget's OWN exit (for fetch_offline classification) is preserved via a side rc file, which is
 					# NOT in the pipe, so `head` closing the pipe early on an oversized body cannot clobber it.
 					_wrc="$dest.wrc"; rm -f "$_wrc" 2>/dev/null
-					( "$WGET" -q --connect-timeout=15 --read-timeout=60 -O - "$url" 2>/dev/null; echo $? >"$_wrc" ) | head -c "$MAX_FILE_BYTES" >"$dest"
+					( "$WGET" -q --connect-timeout=15 --read-timeout=60 -O - "$url" 2>/dev/null; echo $? >"$_wrc" ) | head -c "${FETCH_MAXBYTES:-$MAX_FILE_BYTES}" >"$dest"
 					FETCH_RC=$(cat "$_wrc" 2>/dev/null); rm -f "$_wrc" 2>/dev/null
 					case "$FETCH_RC" in ''|*[!0-9]*) FETCH_RC=1 ;; esac
 			else echo "VDLU: no curl/wget available" >&2; FETCH_RC=1; return 1; fi ;;
@@ -335,9 +386,9 @@ dl_manifest() {
 	[ -n "$SOURCE" ] || { echo "VDLU: no source configured" >&2; return 1; }
 	# The manifest is tiny, so bound its total transfer time: the check holds the lock only briefly and a
 	# concurrent check is never blocked long on a slow network. Blob downloads keep NO --max-time cap.
-	FETCH_MAXTIME=25
+	FETCH_MAXTIME=25; FETCH_MAXBYTES=$((MAX_MANIFEST_BYTES + 1))    # one byte over still reads as "too large" below
 	fetch_url "${SOURCE%/}/manifest.json" "$WORK/manifest.json"; _mr=$?
-	FETCH_MAXTIME=
+	FETCH_MAXTIME=; FETCH_MAXBYTES=
 	[ "$_mr" = 0 ] || return 1
 	local sz; sz=$(wc -c <"$WORK/manifest.json" 2>/dev/null)
 	[ "${sz:-0}" -le "$MAX_MANIFEST_BYTES" ] || { echo "VDLU: manifest too large ($sz)" >&2; return 1; }
@@ -439,13 +490,18 @@ validate_meta() {
 	# dev hot-sync) = a revert. Dev runs `trusted` with a file:// feed and must debug auto-update without its
 	# hot-syncs being reverted. Same-version REPAIR (on-disk corruption), if ever wanted, is an explicit
 	# opt-in, never this auto path. rc5 = up to date (distinct from rc4 = ahead/downgrade-blocked).
-	if [ -f "$CURRENT" ] && isnum "$FROMVER" && [ "$ver" -eq "$FROMVER" ]; then
+	# Both guards compare with the live versionCode. When it cannot be read there is nothing to compare with, so refuse.
+	[ "$(installed_ver)" -gt 0 ] || { echo "VDLU: cannot read the installed version from module.prop" >&2; return 7; }
+	# Only exception: THIS version was being installed when its plan was lost (heal_target), so the tree is half old.
+	if [ "$ver" -eq "$FROMVER" ] && [ "$(cat "$REPAIR" 2>/dev/null)" = "$ver" ]; then
+		echo "VDLU: finishing the interrupted update to $ver" >&2; return 0
+	fi
+	if [ "$ver" -eq "$FROMVER" ]; then
 		echo "VDLU: up to date (feed $ver == installed $FROMVER); no same-version apply" >&2; return 5
 	fi
-	prof=$(cfg profile hardened | tr -d '[:space:]')   # fail-closed (see verify_manifest): anything != trusted = hardened
-	if [ "$prof" != trusted ] && [ -f "$CURRENT" ] && isnum "$FROMVER"; then
-		[ "$ver" -ge "$FROMVER" ] || { echo "VDLU: downgrade blocked ($ver < $FROMVER)" >&2; return 4; }
-	fi
+	# Never back to an older version, in ANY profile: a stale feed must not undo a newer install. Going back is a choice
+	# the user makes by installing the older .zip.
+	[ "$ver" -ge "$FROMVER" ] || { echo "VDLU: the device is ahead of the feed (installed $FROMVER, feed $ver); downgrade blocked" >&2; return 4; }
 	return 0
 }
 
@@ -496,17 +552,22 @@ derive_class() {
 	esac
 }
 
+# No field is ever printed empty: a tab is IFS white space, so `read` would shift every field after an empty one and
+# the entry would be skipped in silence. An absent class is "-" (derived later), an absent sha256 is "-" and an
+# absent path is "/", which validate_plan rejects with the whole manifest.
 build_plan() { # manifest.flat -> class<TAB>mode<TAB>enc<TAB>sha<TAB>size<TAB>path
 	awk -F'\t' '
 	function idx(s,  a){ split(s,a,"/"); return a[2]+0 }
-	$1 ~ /^files\/[0-9]+\/path$/   { i=idx($1); P[i]=$2; seen[i]=1; if(i>mx)mx=i }
+	function dflt(v,d){ return v=="" ? d : v }
+	$1 ~ /^files\/[0-9]+\//       { i=idx($1); seen[i]=1; if(i>mx)mx=i }
+	$1 ~ /^files\/[0-9]+\/path$/   { P[idx($1)]=$2 }
 	$1 ~ /^files\/[0-9]+\/sha256$/ { S[idx($1)]=$2 }
 	$1 ~ /^files\/[0-9]+\/size$/   { Z[idx($1)]=$2 }
 	$1 ~ /^files\/[0-9]+\/mode$/   { M[idx($1)]=$2 }
 	$1 ~ /^files\/[0-9]+\/enc$/    { E[idx($1)]=$2 }
 	$1 ~ /^files\/[0-9]+\/class$/  { C[idx($1)]=$2 }
 	END{ for(i=0;i<=mx;i++) if(i in seen)
-		printf "%s\t%s\t%s\t%s\t%s\t%s\n", C[i], ((i in M)?M[i]:"0644"), ((i in E)?E[i]:"raw"), S[i], ((i in Z)?Z[i]:"0"), P[i]
+		printf "%s\t%s\t%s\t%s\t%s\t%s\n", dflt(C[i],"-"), dflt(M[i],"0644"), dflt(E[i],"raw"), dflt(S[i],"-"), dflt(Z[i],"0"), dflt(P[i],"/")
 	}' "$1"
 }
 
@@ -527,7 +588,7 @@ finalize_plan() { # raw -> class<TAB>st<TAB>mode<TAB>enc<TAB>sha<TAB>size<TAB>pa
 	while IFS="$TAB" read -r class mode enc sha size path; do
 		[ -n "$path" ] || continue
 		dc=$(derive_class "$path")
-		[ -n "$class" ] || class="$dc"
+		[ "$class" = - ] && class="$dc"
 		[ "$dc" = reboot ] && [ "$class" != reboot ] && class=reboot
 		[ -n "$mode" ] || mode=0644
 		[ -n "$enc" ] || enc=raw
@@ -571,6 +632,31 @@ write_journal() { # phase state current [error]
 journal_state() { grep -o '"state":"[^"]*"' "$JOURNAL" 2>/dev/null | head -n1 | cut -d'"' -f4; }
 journal_target() { grep -o '"target":-\{0,1\}[0-9]\{1,\}' "$JOURNAL" 2>/dev/null | head -n1 | cut -d: -f2; }
 
+manifest_ok() { # file: parses to the end and names a version
+	local v
+	[ -s "$1" ] && mkdir -p "$WORK" && json_flatten "$1" >"$WORK/ok.flat" 2>/dev/null || return 1
+	v=$(grep -m1 "^version$TAB" "$WORK/ok.flat" | cut -f2)
+	isnum "$v" && [ "$v" -gt 0 ]
+}
+# A target.json damaged by a power loss or a bad disk. Read as it is, its version is lost, and the transaction would be
+# dropped with half of the files in place while module.prop already says it is up to date.
+heal_target() {
+	local t
+	[ -f "$TARGET" ] || { rm -f "$TARGET2"; return 0; }
+	# always read it whole: two copies cut at the same block are equal, and still damaged
+	if manifest_ok "$TARGET"; then cmp -s "$TARGET" "$TARGET2" 2>/dev/null || cp -f "$TARGET" "$TARGET2" 2>/dev/null; return 0; fi
+	if manifest_ok "$TARGET2" && cp -f "$TARGET2" "$TARGET.tmp" && mv -f "$TARGET.tmp" "$TARGET"; then
+		echo "VDLU: target.json was damaged, restored from its copy" >&2; return 0
+	fi
+	# Both are gone. If the module already names that version, only the signed manifest of the SAME version can finish it.
+	t=$(journal_target)
+	isnum "$t" && [ "$t" -gt 0 ] && [ "$(installed_ver)" = "$t" ] || t=''
+	[ -z "$t" ] || echo "$t" >"$REPAIR"
+	rm -f "$JOURNAL" "$PLAN" "$PLANDEL" "$TARGET2" "$TARGET" 2>/dev/null
+	[ -z "$t" ] || [ "$(cat "$REPAIR" 2>/dev/null)" = "$t" ] || echo "$t" >"$REPAIR"    # the disk was full: there is room now
+	echo "VDLU: target.json and its copy are damaged, starting over from the feed" >&2
+}
+
 # Boot self-heal. Two leftover states are cleared before any resume/diff:
 #  (a) a journal whose target is <=0 is a stale placeholder (e.g. the baseline 0 a removed stub left behind),
 #      never a real resumable update (real targets are >=1);
@@ -579,29 +665,62 @@ journal_target() { grep -o '"target":-\{0,1\}[0-9]\{1,\}' "$JOURNAL" 2>/dev/null
 # A real forward in-flight transaction (target>=1 and >= installed) is left untouched.
 clear_stale_journal() {
 	local t tv iv
-	if [ -f "$JOURNAL" ]; then
+	heal_target
+	if [ -f "$JOURNAL" ] && [ ! -f "$TARGET" ]; then    # a target that is there and readable is a real transaction
 		t=$(journal_target)
 		case "$t" in ''|-|*[!0-9-]*) : ;; *)
 			if [ "$t" -le 0 ]; then
-				rm -f "$JOURNAL" "$PLAN" "$PLANDEL" "$TARGET" 2>/dev/null
+				rm -f "$JOURNAL" "$PLAN" "$PLANDEL" "$TARGET2" "$TARGET" 2>/dev/null
 				echo "VDLU: cleared stale journal (target=$t)" >&2
 				return 0
 			fi ;;
 		esac
 	fi
 	if [ -f "$TARGET" ]; then
+		# A plan that is missing or shorter than it was written: rebuild it from the target. Never drop the target
+		# here, files may be applied already and the live module.prop would then read as up to date.
+		if [ ! -f "$PLAN" ] || [ "$(wc -l <"$PLAN" | tr -d ' ')" != "$(tr -d ' \n' <"$PLANCOUNT" 2>/dev/null)" ]; then
+			echo "VDLU: plan missing or cut short, rebuilding it from the target" >&2
+			if ! rebuild_plan; then
+				# With nothing applied or staged yet the plan can simply be made again from the feed. Otherwise the
+				# target stays: dropping it would leave the staged files behind and call the module up to date.
+				case "$(journal_state)" in
+					''|DIFFING|PLANNED|FETCHING|FETCHED)
+						if [ -z "$(ls -A "$STAGED" 2>/dev/null)" ]; then
+							rm -f "$JOURNAL" "$PLAN" "$PLANDEL" "$TARGET2" "$TARGET" 2>/dev/null; return 0
+						fi ;;
+				esac
+				echo "VDLU: the plan could not be rebuilt (no space left?), the pending update is kept for the next try" >&2
+				return 1
+			fi
+		fi
+		# A download that failed with nothing applied yet: the feed may have moved on and pruned those blobs, so plan
+		# again from the live one. The blob cache stays.
+		if [ "$(journal_state)" = ERROR ] && grep -q '"phase":"fetch"' "$JOURNAL" 2>/dev/null \
+			&& ! half_applied; then
+			rm -f "$JOURNAL" "$PLAN" "$PLANDEL" "$TARGET2" "$TARGET" 2>/dev/null
+			echo "VDLU: the last download failed, planning again from the live feed" >&2
+			return 0
+		fi
 		iv=$(installed_ver)
-		tv=$(json_flatten "$TARGET" 2>/dev/null | grep -m1 "^version$TAB" | cut -f2)
+		tv=$(grep -m1 "^version$TAB" "$WORK/ok.flat" | cut -f2)    # heal_target has just read it
 		if isnum "$tv" && isnum "$iv" && [ "$tv" -lt "$iv" ]; then
-			rm -f "$JOURNAL" "$PLAN" "$PLANDEL" "$TARGET" 2>/dev/null
+			rm -f "$JOURNAL" "$PLAN" "$PLANDEL" "$TARGET2" "$TARGET" 2>/dev/null
 			echo "VDLU: cleared stale downgrade plan (target=$tv < installed=$iv)" >&2
+		elif settled && isnum "$tv" && isnum "$iv" && [ "$iv" -gt 0 ] && [ "$tv" -gt "$iv" ] \
+			&& awk -F'\t' '$7=="module.prop" && $2=="applied"{f=1} END{exit f?0:1}' "$PLAN"; then
+			# module.prop was at the target and is older now: the user installed an older .zip over it, on purpose
+			rm -rf "$STAGED"; mkdir -p "$STAGED"
+			rm -f "$JOURNAL" "$PLAN" "$PLANDEL" "$TARGET2" "$TARGET" 2>/dev/null
+			echo "VDLU: the module was reinstalled at $iv, dropping the pending $tv" >&2
 		fi
 	fi
 	return 0
 }
 
 set_st() { # path newst
-	awk -F'\t' -v p="$1" -v ns="$2" 'BEGIN{OFS="\t"} { if($7==p)$2=ns; print }' "$PLAN" >"$PLAN.n" 2>/dev/null && mv -f "$PLAN.n" "$PLAN"
+	awk -F'\t' -v p="$1" -v ns="$2" 'BEGIN{OFS="\t"} { if($7==p)$2=ns; print }' "$PLAN" >"$PLAN.n" 2>/dev/null \
+		&& [ "$(wc -l <"$PLAN.n")" -eq "$(wc -l <"$PLAN")" ] && mv -f "$PLAN.n" "$PLAN"    # a full disk must not cut the plan short
 }
 
 # ---- blobs ----------------------------------------------------------------
@@ -669,7 +788,8 @@ backup_live() { # path
 	local live="$MODULE_DIR/$1" rb="$ROLLBACK/$TGTVER/$1"
 	[ -e "$live" ] || return 0
 	mkdir -p "$(dirname "$rb")" 2>/dev/null
-	[ -e "$rb" ] || cp -af "$live" "$rb" 2>/dev/null
+	[ -e "$rb" ] && return 0
+	cp -af "$live" "$rb.tmp" 2>/dev/null && mv -f "$rb.tmp" "$rb" 2>/dev/null    # whole or absent: a half-written backup would be restored as if good
 }
 
 apply_live() { # path sha mode
@@ -741,7 +861,8 @@ do_fetch() {
 	# check (do_diff) stays ungated, so the UI still reports updates on any network; only the download waits.
 	# Resumable: the plan/target persist, so the next trigger on an allowed network finishes it.
 	case "$SOURCE" in http://*|https://*)   # only a network source is gated; file:// (local staging) never is
-		net_allowed || { write_journal fetch DEFERRED "waiting for $(cfg net_policy any) network" ""; echo "VDLU: download deferred, net_policy=$(cfg net_policy any), egress=$(net_type)" >&2; return 1; } ;;
+		# only when a download is left: a transaction waiting for the reboot swap needs no network
+		download_left && ! net_allowed && { write_journal fetch DEFERRED "waiting for $(cfg net_policy any) network" ""; echo "VDLU: download deferred, net_policy=$(cfg net_policy any), egress=$(net_type)" >&2; return 1; } ;;
 	esac
 	write_journal fetch FETCHING ""
 	local class st mode enc sha size path
@@ -792,6 +913,23 @@ do_delete() {
 
 has_staged() { awk -F'\t' '$1=="reboot" && $2=="staged"{f=1} END{exit f?0:1}' "$PLAN" 2>/dev/null; }
 
+# SELinux label a file must carry at <live path>: the one of the file it replaces, else of its directory. A file made
+# in staged/ has the label of the state dir and a rename keeps it, so an app process could be denied the new .so.
+relabel_as() { # file livepath
+	local ctx sctx dctx st=stat cc=chcon
+	# the system tools first: a toybox or busybox bundled by the module may lack chcon and answer "?" for the label
+	[ -x /system/bin/stat ] && st=/system/bin/stat
+	[ -x /system/bin/chcon ] && cc=/system/bin/chcon
+	ctx=$($st -c %C "$2" 2>/dev/null) || ctx=$($st -c %C "$(dirname "$2")" 2>/dev/null)
+	case "$ctx" in *:*:*) ;; *) return 0 ;; esac    # no SELinux here
+	# a live file that carries the state dir's label got it from a swap by an older engine: its directory is right
+	sctx=$($st -c %C "$VDLU_DIR" 2>/dev/null); dctx=$($st -c %C "$(dirname "$2")" 2>/dev/null)
+	case "$dctx" in *:*:*) [ "$ctx" = "$sctx" ] && ctx=$dctx ;; esac
+	[ "$($st -c %C "$1" 2>/dev/null)" = "$ctx" ] && return 0
+	$cc "$ctx" "$1" 2>/dev/null || echo "VDLU: cannot label $2 as $ctx" >&2
+	return 0
+}
+
 swap_staged() {
 	sync 2>/dev/null
 	local class st mode enc sha size path sf live
@@ -800,9 +938,11 @@ swap_staged() {
 		[ "$st" = staged ] || continue
 		sf="$STAGED/$path.vdlu-new"; live="$MODULE_DIR/$path"
 		contained "$live" "$MODULE_DIR" || { echo "VDLU: staged path escapes module dir: $path" >&2; return 1; }
-		[ "$(sha256f "$sf")" = "$sha" ] || { echo "VDLU: staged verify failed: $path" >&2; return 1; }
+		[ "$(sha256f "$sf")" = "$sha" ] || { rm -f "$sf"; set_st "$path" pending; echo "VDLU: staged verify failed, will fetch again: $path" >&2; return 1; }
 		backup_live "$path"
 		mkdir -p "$(dirname "$live")" 2>/dev/null
+		chmod "$mode" "$sf" 2>/dev/null
+		relabel_as "$sf" "$live"      # before the rename: the file is never live with the wrong mode or label
 		mv -f "$sf" "$live" 2>/dev/null || { echo "VDLU: swap rename failed: $path" >&2; return 1; }
 		chmod "$mode" "$live" 2>/dev/null
 		[ "$(sha256f "$live")" = "$sha" ] || { echo "VDLU: post-swap verify failed: $path" >&2; return 1; }
@@ -821,30 +961,59 @@ prune_rollback() {
 	done
 }
 
-write_current() { cp -f "$1" "$CURRENT.tmp" 2>/dev/null && mv -f "$CURRENT.tmp" "$CURRENT" 2>/dev/null; }
+write_current() {
+	if cp -f "$1" "$CURRENT.tmp" 2>/dev/null; then sync 2>/dev/null; mv -f "$CURRENT.tmp" "$CURRENT" 2>/dev/null
+	else rm -f "$CURRENT.tmp"; fi    # disk full: the old record, whole, is better than half of the new one
+	rm -f "$REPAIR" "$SETTLED"       # the files are in place either way, and that version must not be applied over itself again
+}
+
+# The blob cache serves the transaction in progress (resume without downloading again, repair before the reboot). Once
+# it is DONE every file is live, and keeping the blobs would grow the state dir by the size of every update ever applied.
+prune_blobs() { rm -rf "${BLOBS:?}"; mkdir -p "$BLOBS" 2>/dev/null; }
 
 finalize_done() {
 	do_delete
 	write_current "$TARGET"
 	write_journal commit DONE ""
-	rm -f "$PLAN" "$PLANDEL" "$TARGET"
+	rm -f "$PLAN" "$PLANDEL" "$TARGET2" "$TARGET"
 	prune_rollback
+	prune_blobs
 }
 
+settled() { [ -f "$SETTLED" ] || [ "$(journal_state)" = PENDING_REBOOT ]; }
+# changed_since <path> <sha> <mode>: a live file that was verified when the plan settled is different now. Whatever
+# changed it (the user, the module rewriting its own module.prop) did it on purpose, so keep it and go on: undoing the whole
+# update for it is worse. A lost, empty or zeroed file is damage, and so is a module.prop with another version: put it back.
+changed_since() {
+	local live="$MODULE_DIR/$1"
+	if [ -f "$live" ] && [ -n "$(tr -d '\000' <"$live" 2>/dev/null | head -c 1)" ] \
+		&& { [ "$1" != module.prop ] || [ "$(installed_ver)" = "$TGTVER" ]; }; then
+		echo "VDLU: changed after it was applied, kept: $1" >&2; return 0
+	fi
+	[ -f "$BLOBS/$2" ] && apply_live "$1" "$2" "$3" && { echo "VDLU: damaged file restored: $1" >&2; return 0; }
+	set_st "$1" pending; echo "VDLU: damaged file, will fetch again: $1" >&2
+	return 1
+}
 do_commit() { # allow_swap
 	local allow_swap="$1" class st mode enc sha size path live
 	sync 2>/dev/null
+	if awk -F'\t' '$2=="pending"||$2=="fetched"{f=1} END{exit f?0:1}' "$PLAN"; then
+		write_journal commit ERROR "" "plan not fully applied"; return 1
+	fi
 	while IFS="$TAB" read -r class st mode enc sha size path; do
 		[ "$class" = reboot ] && continue
 		live="$MODULE_DIR/$path"
 		case "$st" in
 			applied)   # a LIVE write: must be present with the target sha
 				if [ ! -f "$live" ] || [ "$(sha256f "$live")" != "$sha" ]; then
+					[ "$WAS_SETTLED" = 1 ] && { changed_since "$path" "$sha" "$mode" && continue; write_journal commit ERROR "$path" "damaged file: $path"; return 1; }
 					rollback_tx; write_journal commit ERROR "$path" "commit verify failed: $path (rolled back)"; return 1
 				fi ;;
 			skipped)   # unchanged: present-with-target-sha OK, OR absent-by-design (installer-pruned / per-device
 				# content that finalize_plan marks skipped). Only a PRESENT file with the WRONG sha is an error.
 				if [ -f "$live" ] && [ "$(sha256f "$live")" != "$sha" ]; then
+					[ "$WAS_SETTLED" = 1 ] && { changed_since "$path" "$sha" "$mode" && continue; write_journal commit ERROR "$path" "damaged file: $path"; return 1; }
+					set_st "$path" pending    # or every later run would stop here again
 					rollback_tx; write_journal commit ERROR "$path" "commit verify failed: $path (rolled back)"; return 1
 				fi ;;
 		esac
@@ -854,6 +1023,7 @@ do_commit() { # allow_swap
 			swap_staged || { write_journal commit ERROR "" "staged swap failed"; return 1; }
 			finalize_done
 		else
+			: >"$SETTLED"
 			write_journal commit PENDING_REBOOT ""
 		fi
 	else
@@ -870,9 +1040,10 @@ apply_held() { local f; f=$(cfg apply_busy_file ""); [ -n "$f" ] && [ -e "$f" ];
 
 run_pipeline() { # allow_swap
 	local allow_swap="$1"
+	WAS_SETTLED=0; settled && WAS_SETTLED=1    # read before the journal moves on
 	load_target
 	do_fetch || return 1
-	if apply_held; then echo "VDLU: module busy (apply_busy_file present); deferring apply to the next trigger" >&2; return 0; fi
+	if apply_held; then echo "VDLU: module busy (apply_busy_file present); deferring apply to the next trigger" >&2; write_journal apply DEFERRED "module busy"; return 0; fi
 	do_apply || return 1
 	do_commit "$allow_swap" || return 1
 	return 0
@@ -911,25 +1082,30 @@ device_abi() {
 	return 1
 }
 
-# filter_abi_plan <device-abi>: drop from plan.work/plan.del any path carrying a known-ABI token that is NOT
-# the device's. A path with no ABI token, or one bearing only the device's own ABI, is kept untouched. The
-# ABI token is bounded by '/', '.' or a string end, so "x86" never matches inside "x86_64" (and vice versa).
-# Empty arg (ABI unknown) = no-op. Mirrors the vdlu/ trust-anchor exclusion's awk-filter style just below.
+# filter_abi_plan <device-abi>: drop from plan.work/plan.del any path carrying a known-ABI token that this device does
+# not use. In use: its main ABI everywhere, and a SECOND one it also runs (ro.product.cpu.abilist, e.g. 32-bit apps beside
+# 64-bit ones) only under zygisk/, where the SYSTEM loads the library into every app, and only if it is installed. A
+# module's own programs (bin/<abi>) run with the main ABI, so a second copy would be tens of MB never executed. A path
+# with no ABI token is kept untouched. The token is a whole path component up to its first dot, so "x86" never matches
+# "x86_64". Empty arg (unknown) = no-op.
 filter_abi_plan() {
-	local dev="$1"
+	local dev="$1" list a f
 	[ -n "$dev" ] || return 0
-	awk -F'\t' -v dev="$dev" -v abis="$VDLU_KNOWN_ABIS" '
-		BEGIN{ n=split(abis,A," ") }
-		{ for(i=1;i<=n;i++){ a=A[i]; if(a==dev) continue
-		    if($NF ~ ("(^|/)" a "(/|\\.|$)")) next }
-		  print }' "$WORK/plan.work" >"$WORK/plan.work.abi" 2>/dev/null && mv -f "$WORK/plan.work.abi" "$WORK/plan.work"
-	if [ -s "$WORK/plan.del" ]; then
-		awk -v dev="$dev" -v abis="$VDLU_KNOWN_ABIS" '
-			BEGIN{ n=split(abis,A," ") }
-			{ for(i=1;i<=n;i++){ a=A[i]; if(a==dev) continue
-			    if($0 ~ ("(^|/)" a "(/|\\.|$)")) next }
-			  print }' "$WORK/plan.del" >"$WORK/plan.del.abi" 2>/dev/null && mv -f "$WORK/plan.del.abi" "$WORK/plan.del"
-	fi
+	list=$(getprop ro.product.cpu.abilist 2>/dev/null)
+	for a in $VDLU_KNOWN_ABIS; do
+		[ "$a" = "$dev" ] && continue
+		case ",$list," in *",$a,"*) for f in "$MODULE_DIR/zygisk/$a" "$MODULE_DIR/zygisk/$a".*; do [ -e "$f" ] && printf 'zygisk/%s\n' "${f##*/}"; done ;; esac
+	done >"$WORK/abi.keep"
+	for f in plan.work plan.del; do
+		[ -s "$WORK/$f" ] || continue
+		awk -F'\t' -v dev="$dev" -v abis="$VDLU_KNOWN_ABIS" '
+			BEGIN{ n=split(abis,A," "); for(i=1;i<=n;i++) known[A[i]]=1 }
+			FILENAME==ARGV[1]{ keep[$0]=1; next }
+			{ m=split($NF,c,"/"); at=""
+			  for(i=1;i<=m;i++){ at=(i==1?"":at "/") c[i]; t=c[i]; sub(/\..*/,"",t)
+			    if((t in known) && t!=dev && !(at in keep)) next }
+			  print }' "$WORK/abi.keep" "$WORK/$f" >"$WORK/$f.abi" 2>/dev/null && mv -f "$WORK/$f.abi" "$WORK/$f"
+	done
 }
 
 # ---- diff -----------------------------------------------------------------
@@ -956,7 +1132,16 @@ do_diff() { # persist(0|1); rc: 2 fetch/parse, 3 verify/meta fail, 4 device AHEA
 	fromver_floor   # live installed versionCode floors FROMVER: a manager-updated module reads as AHEAD, never reverted
 	# clear the liveness journal on ANY non-terminal-success meta result (AHEAD 4 / up-to-date 5 / fail 3)
 	# so a persisted run/boot does not leave cmd_status stuck reporting DIFFING (the WebUI "diffing" hang).
-	validate_meta || { _vr=$?; [ "$persist" = 1 ] && rm -f "$JOURNAL" 2>/dev/null; [ "$_vr" = 4 ] && return 4; [ "$_vr" = 5 ] && return 5; return 3; }
+	validate_meta || { _vr=$?; [ "$persist" = 1 ] && rm -f "$JOURNAL" 2>/dev/null; [ "$_vr" = 4 ] && return 4; [ "$_vr" = 5 ] && return 5; [ "$_vr" = 7 ] && return 7; return 3; }
+	plan_from_flat || return 3
+	if [ "$persist" = 1 ]; then
+		persist_plan "$WORK/manifest.json" || return 6
+	fi
+	return 0
+}
+
+# plan.work + plan.del from $WORK/manifest.flat
+plan_from_flat() {
 	build_plan "$WORK/manifest.flat" >"$WORK/plan.raw"
 	finalize_plan "$WORK/plan.raw" >"$WORK/plan.work"
 	grep "^delete/[0-9]" "$WORK/manifest.flat" 2>/dev/null | cut -f2 >"$WORK/plan.del"
@@ -973,12 +1158,54 @@ do_diff() { # persist(0|1); rc: 2 fetch/parse, 3 verify/meta fail, 4 device AHEA
 	# adds/deletes so a pruned/per-ABI device is not pushed back toward the universal-full feed. Reduction
 	# only; fail-safe (drops nothing) when the device ABI cannot be detected.
 	filter_abi_plan "$(device_abi)"
-	if [ "$persist" = 1 ]; then
-		cp -f "$WORK/manifest.json" "$TARGET"
-		cp -f "$WORK/plan.work" "$PLAN"
-		cp -f "$WORK/plan.del" "$PLANDEL"
-	fi
 	return 0
+}
+
+# TARGET marks an active transaction, so it lands LAST and whole: a power cut before it leaves no transaction, never
+# one whose plan is missing or cut short (which would finish as DONE over old files).
+persist_plan() { # manifest
+	[ "$1" = "$TARGET" ] || rm -f "$TARGET2" "$TARGET"
+	rm -f "$SETTLED"
+	cp -f "$WORK/plan.work" "$PLAN.tmp" && cp -f "$WORK/plan.del" "$PLANDEL.tmp" && wc -l <"$PLAN.tmp" >"$PLANCOUNT.tmp" \
+		&& mv -f "$PLAN.tmp" "$PLAN" && mv -f "$PLANDEL.tmp" "$PLANDEL" && mv -f "$PLANCOUNT.tmp" "$PLANCOUNT" \
+		&& { [ "$1" = "$TARGET" ] || { cp -f "$1" "$TARGET.tmp" && cp -f "$1" "$TARGET2.tmp" && sync 2>/dev/null && mv -f "$TARGET2.tmp" "$TARGET2" && mv -f "$TARGET.tmp" "$TARGET"; }; } \
+		|| { rm -f "$PLAN.tmp" "$PLANDEL.tmp" "$PLANCOUNT.tmp" "$TARGET2.tmp" "$TARGET.tmp"; echo "VDLU: cannot write the plan (disk full?)" >&2; return 1; }
+}
+rebuild_plan() {
+	mkdir -p "$WORK"
+	rm -f "$WORK/current.flat"
+	[ -f "$CURRENT" ] && json_flatten "$CURRENT" >"$WORK/current.flat" 2>/dev/null    # what the installer pruned stays pruned
+	json_flatten "$TARGET" >"$WORK/manifest.flat" 2>/dev/null && plan_from_flat && persist_plan "$TARGET" || return 1
+	# a file already waiting in staged/ is not downloaded again
+	local class st mode enc sha size path
+	while IFS="$TAB" read -r class st mode enc sha size path; do
+		[ "$class" = reboot ] && [ "$st" = pending ] && [ -f "$STAGED/$path.vdlu-new" ] \
+			&& [ "$(sha256f "$STAGED/$path.vdlu-new")" = "$sha" ] && set_st "$path" staged
+	done <"$WORK/plan.work"
+	return 0
+}
+# Files of the target are live already: its rows say so, or (a rebuilt plan has no memory) the live module.prop does.
+half_applied() {
+	awk -F'\t' '$2=="applied"||$2=="staged"{f=1} END{exit f?0:1}' "$PLAN" && return 0
+	[ "$(installed_ver)" = "$(json_flatten "$TARGET" 2>/dev/null | grep -m1 "^version$TAB" | cut -f2)" ]
+}
+# A half-applied transaction cannot be dropped, but its missing blobs may be gone from the feed for good. When its
+# download failed and the feed is at a NEWER version, move the transaction there. Anything else keeps the plan.
+follow_feed() {
+	[ -f "$TARGET" ] && [ "$(journal_state)" = ERROR ] && grep -q '"phase":"fetch"' "$JOURNAL" 2>/dev/null || return 0
+	case "$SOURCE" in http://*|https://*) net_allowed || return 0 ;; esac
+	local tv; tv=$(json_flatten "$TARGET" 2>/dev/null | grep -m1 "^version$TAB" | cut -f2)
+	do_diff 0 && isnum "$tv" && [ "$TGTVER" -gt "$tv" ] && persist_plan "$WORK/manifest.json" \
+		&& echo "VDLU: the feed moved on to $TGTVER, following it" >&2
+	return 0
+}
+# A pending row still to be downloaded: one whose blob is cached needs no network.
+download_left() {
+	local class st mode enc sha size path
+	while IFS="$TAB" read -r class st mode enc sha size path; do
+		[ "$st" = pending ] && [ ! -f "$BLOBS/$sha" ] && return 0
+	done <"$PLAN"
+	return 1
 }
 
 work_to_do() { # uses $WORK/plan.work + $WORK/plan.del
@@ -1018,23 +1245,64 @@ cmd_check() {
 	release_lock
 }
 
+# A run that ends at the diff still owes the poller a terminal journal: the reason of a failure, or DONE when
+# there is nothing to apply. (boot has no poller and clears its journal instead.)
+run_diff_end() { # do_diff rc
+	case "$1" in
+		2) if fetch_offline; then write_journal diff ERROR "" offline; else write_journal diff ERROR "" "manifest download failed"; fi ;;
+		3) write_journal diff ERROR "" "manifest rejected (signature or metadata)" ;;
+		7) write_journal diff ERROR "" "cannot read the installed version (module.prop)" ;;
+		6) write_journal diff ERROR "" "cannot write the plan (disk full?)" ;;
+		4|5) TGTVER=$FROMVER; write_journal diff DONE ""; prune_blobs ;;
+	esac
+}
+
 cmd_run() {
 	acquire_lock
-	clear_stale_journal    # self-heal a stale target<=0 / downgrade plan before resuming it (not only at boot)
+	run_locked
+}
+# A swap waiting for the reboot, and the feed already at a newer version: move on to it, so one reboot is enough. All
+# the new blobs are fetched FIRST. Until they are here the waiting transaction stays as it is, able to finish at boot.
+supersede_pending() {
+	case "$SOURCE" in http://*|https://*) net_allowed || return 1 ;; esac
+	local tv class st mode enc sha size path
+	tv=$(json_flatten "$TARGET" 2>/dev/null | grep -m1 "^version$TAB" | cut -f2)
+	do_diff 0 && isnum "$tv" && [ "$TGTVER" -gt "$tv" ] || return 1
+	while IFS="$TAB" read -r class st mode enc sha size path; do
+		[ "$st" = pending ] || continue
+		dl_blob "$sha" "$enc" "$size" || return 1
+	done <"$WORK/plan.work"
+	persist_plan "$WORK/manifest.json" || return 1
+	rm -rf "$STAGED"; mkdir -p "$STAGED"
+	echo "VDLU: version $TGTVER replaces the pending $tv" >&2
+	write_journal diff PLANNED ""
+}
+# Take the write bit from group and others on what older versions created under umask 0. Only this module's own dirs;
+# find does not follow symlinks, and nothing is ever opened up.
+close_perms() {
+	find "$VDLU_DIR" "$MODULE_DIR" \( -type f -o -type d \) -perm /022 -exec chmod go-w {} + 2>/dev/null
+	return 0
+}
+
+run_locked() {
+	close_perms
+	clear_stale_journal || { release_lock; return 1; }    # self-heal a stale target<=0 / downgrade plan before resuming it (not only at boot)
 	if [ -f "$TARGET" ]; then
 		local s
 		s=$(journal_state)
-		if [ "$s" = PENDING_REBOOT ]; then
+		if [ "$s" = PENDING_REBOOT ] && ! supersede_pending; then
 			echo "VDLU: transaction pending reboot; run 'boot' to finish" >&2
 			release_lock; return 0
 		fi
+		follow_feed
 		run_pipeline 0; local rc=$?; release_lock; return $rc
 	fi
-	do_diff 1 || { local rc=$?; release_lock; return $rc; }
+	do_diff 1 || { local rc=$?; run_diff_end "$rc"; release_lock; return $rc; }
 	if ! work_to_do; then
 		write_current "$WORK/manifest.json"
 		write_journal diff DONE ""
-		rm -f "$PLAN" "$PLANDEL" "$TARGET"
+		rm -f "$PLAN" "$PLANDEL" "$TARGET2" "$TARGET"
+		prune_blobs
 		echo '{"update":false}'
 		release_lock; return 0
 	fi
@@ -1044,22 +1312,36 @@ cmd_run() {
 
 cmd_resume() {
 	acquire_lock
-	clear_stale_journal    # self-heal a stale target<=0 / downgrade plan before resuming it (not only at boot)
-	if [ -f "$TARGET" ]; then
-		run_pipeline 0; local rc=$?; release_lock; return $rc
-	fi
+	if [ -f "$TARGET" ]; then run_locked; return $?; fi    # the plan may be stale: `run` knows how to start over
+	TGTVER=$FROMVER; write_journal diff DONE ""    # nothing (left) to resume: a terminal answer for the poller, never a success claim
 	release_lock
 	echo '{"state":"idle"}'
 	return 0
 }
 
+# The boot hook appends this run's output to boot.log, every boot, forever. Past 64 KiB only the recent half stays.
+# It is rewritten in place: the hook holds the file open for appending, and a renamed copy would lose this run.
+trim_boot_log() {
+	local l="$VDLU_DIR/boot.log"
+	[ -f "$l" ] && [ "$(wc -c <"$l" 2>/dev/null || echo 0)" -gt 65536 ] || return 0
+	tail -c 32768 "$l" >"$l.tmp" 2>/dev/null && cat "$l.tmp" >"$l"
+	rm -f "$l.tmp"
+}
+
 cmd_boot() {
 	acquire_lock
+	trim_boot_log
 	local rc interval cap tries
-	clear_stale_journal    # self-heal a leftover target<=0 journal before any resume/diff
+	close_perms
+	rm -f "$CANCEL" 2>/dev/null   # a cancel from an earlier session is not for this boot
+	clear_stale_journal || { release_lock; return 1; }    # self-heal a leftover target<=0 journal before any resume/diff
 	if [ -f "$TARGET" ]; then
+		follow_feed
 		run_pipeline 1; rc=$?; release_lock; return "$rc"
 	fi
+	# Nothing staged is left (a stale plan was just cleared, for one): with the option off, a boot never looks for a new
+	# version. A config without the key keeps the old behavior.
+	[ "$(cfg auto_on_reboot 1)" = 1 ] || { release_lock; return 0; }
 	# Patient, NON-HOLDING boot retry (device booted offline). While waiting it HOLDS NOTHING: no lock (a
 	# manual run/check stays unblocked) and no wakelock (the `sleep` freezes during deep-sleep, so ~zero
 	# battery, it just waits for the user to eventually connect; no hurry, no force, nothing pinned). Only
@@ -1075,6 +1357,7 @@ cmd_boot() {
 	cap=$(cfg boot_retry_minutes 0); isnum "$cap" || cap=0
 	do_diff 1; rc=$?
 	if [ "$rc" != 0 ] && [ "$cap" -gt 0 ] && fetch_offline; then
+		rm -f "$JOURNAL" 2>/dev/null                   # this boot's own "offline": gone before the lock is, after it the journal may be another run's
 		release_lock                                   # hold NOTHING while waiting
 		# AWAKE-time budget: count attempts (cap*60/interval), NOT wall-clock. Each `sleep` freezes during
 		# deep-sleep (CLOCK_MONOTONIC), so N sleeps = N*interval of AWAKE time regardless of how long the
@@ -1088,23 +1371,38 @@ cmd_boot() {
 			if [ -f "$TARGET" ]; then release_lock; return 0; fi   # a run staged one meanwhile: defer to it
 			do_diff 1; rc=$?
 			[ "$rc" = 0 ] && break                     # got it: keep the lock, fall through to apply
+			rm -f "$JOURNAL" 2>/dev/null
 			release_lock                               # drop the lock before waiting again
 			fetch_offline || return "$rc"              # reachable now but a deterministic failure: stop
 		done
 		if [ "$rc" != 0 ]; then echo "VDLU: still offline, will retry next boot" >&2; return 0; fi
 	fi
-	[ "$rc" = 0 ] || { release_lock; return "$rc"; }
+	[ "$rc" = 0 ] || { rm -f "$JOURNAL" 2>/dev/null; case "$rc" in 4|5) prune_blobs ;; esac; release_lock; return "$rc"; }
 	if ! work_to_do; then
 		write_current "$WORK/manifest.json"
 		write_journal diff DONE ""
-		rm -f "$PLAN" "$PLANDEL" "$TARGET"
+		rm -f "$PLAN" "$PLANDEL" "$TARGET2" "$TARGET"
+		prune_blobs
 		release_lock; return 0
 	fi
 	write_journal diff PLANNED ""
 	run_pipeline 1; rc=$?; release_lock; return "$rc"
 }
 
+# A run killed before it had a plan leaves a journal that says DIFFING with target 0. `run`, `resume` and `boot` clear
+# it, but a device with both automatic triggers off calls none of them, and status would say DIFFING for good. With
+# no engine holding the lock that journal describes nothing, so the answer is idle. A failure is an answer and is told.
+# status only reads: it takes no lock and changes no file, so it can never stand in the way of a run.
 cmd_status() {
+	local t
+	if [ -f "$JOURNAL" ] && [ ! -f "$TARGET" ]; then
+		t=$(journal_target)
+		case "$t" in ''|-|*[!0-9-]*) : ;; *)
+			case "$(journal_state)" in ERROR|DONE) : ;; *)
+				if [ "$t" -le 0 ] && ! lock_held; then echo '{"state":"idle"}'; return 0; fi ;;
+			esac ;;
+		esac
+	fi
 	if [ -f "$JOURNAL" ]; then cat "$JOURNAL"; else echo '{"state":"idle"}'; fi
 }
 
@@ -1160,6 +1458,7 @@ cmd_install_tool() { # <abi>
 }
 
 # ---- main -----------------------------------------------------------------
+umask 022    # the manager runs module scripts with umask 0: without this every file and dir here is world-writable
 init_tools
 init_paths
 

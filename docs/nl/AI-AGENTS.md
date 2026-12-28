@@ -43,7 +43,7 @@ gebruikt ze allebei:
 
 `/data/adb/COPG-VD/COPG-VD.json` is een gewoon JSON-object. De module leest het vanuit de geinjecteerde
 processen via een eigen SELinux-regel die het zelf meelevert, het bevat geen inloggegevens. Een meegeleverd
-voorbeeld staat in `module/COPG-VD.json.example`, dagelijks vernieuwd vanuit de nieuwste fabrieksimage van
+voorbeeld staat in `module/COPG-VD.json.example`, bij elke release vernieuwd vanuit de nieuwste fabrieksimage van
 Google.
 
 Regels die een agent moet volgen:
@@ -52,12 +52,15 @@ Regels die een agent moet volgen:
 - **Elk veld is optioneel.** Een veld dat niet wordt opgegeven, wordt overgeslagen en de eigen waarde van de
   ROM blijft behouden.
 - De sleutels op het hoogste niveau die de module sturen zijn `scope_mode`, `scope_whitelist`,
-  `scope_blacklist`, `motor_drm`, `drm_targets`, `global_fields`, `process_overrides`, het `COPG-VD`-object
+  `scope_blacklist`, `motor_jni`, `motor_prop_hook`, `prop_method`, `motor_drm`, `drm_targets`, `global_fields`, `process_overrides`, `resetprop`, het `COPG-VD`-object
   (de Build-velden), een `COPG-VD-Delete`-lijst en een `COPG-VD-Settings`-object (`resetprop`, `autoupdate`,
   `spoof_version`). De [Configuratiereferentie](CONFIGURATION.md) documenteert ze allemaal.
-- `"spoof_version": "force"` wordt geweigerd wanneer het uit het bestand op schijf komt en wordt bij het
-  lezen teruggeschaald, zodat het herstellen van een oude back-up het niet stilletjes opnieuw kan activeren.
-  Stel het versiebeleid in via de instellingen, niet door `force` met de hand te schrijven.
+- `"spoof_version": "force"` werkt alleen samen met de bevestiging die in de WebUI van die telefoon
+  is gegeven, zodat het herstellen van een oude back-up het niet stilletjes kan inschakelen. `force`
+  met de hand schrijven heeft geen effect: vraag de gebruiker om het in het tabblad Apparaat te
+  kiezen.
+- `sh /data/adb/modules/COPG-VD/version.sh preview [never|rom|force]` vertelt wat een versiebeleid
+  met de huidige config zou doen, zonder iets te wijzigen.
 - Draai na het bewerken van het bestand **`analyze`** (hieronder): een bestand dat niet parseert laat de
   module **niets** vervalsen, en alleen logcat zegt dat.
 
@@ -77,16 +80,16 @@ Het script print voor mensen leesbare regels, de door machines leesbare beginnen
 
 | Werkwoord | Wat het doet | Typische uitvoer |
 |---|---|---|
-| `check` | Vergelijkt het geinstalleerde profiel met de nieuwste upstream build, schrijft niets. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: no-config` |
-| `apply` | Haalt het nieuwste profiel op en voegt het samen met de config (alleen Build-velden, je andere sleutels blijven behouden). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: failed` |
-| `analyze` | Controleert de config zoals die nu is (parse, versie vs ROM, fingerprint-coherentie, onbekende sleutels, datums, props). Print een rapport, de exitcode weerspiegelt red/warn-bevindingen. | een tekstrapport |
-| `fetch-index` | Downloadt en verifieert de ondertekende apparaatindex en print die (`index.json`). | de index-JSON \| `status: sig-failed` \| `status: download-failed` |
-| `fetch <path>` | Downloadt de `build.prop` van een apparaat (pad uit de index, bv. `pixel-9a/latest.prop`) en schrijft de Build-velden ervan naar de config. | `status: fetched` \| `status: bad-path` \| `status: map-failed` \| `status: write-failed` |
+| `check` | Vergelijkt het geinstalleerde profiel met de nieuwste upstream build, schrijft niets. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: unknown-build` \| `status: skipped-custom-device` \| `status: no-config` \| `status: failed` |
+| `apply` | Haalt het nieuwste profiel op en voegt het samen met de config (alleen Build-velden, je andere sleutels blijven behouden). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: unknown-build` \| `status: failed` |
+| `analyze` | Controleert de config zoals die nu is (parse, versie vs ROM, fingerprint-coherentie, onbekende sleutels, datums, props). Print een rapport en eindigt alleen bij een red-bevinding met een exitcode anders dan nul. | een tekstrapport, daarna `status: analyze-ok` \| `status: analyze-warn` \| `status: analyze-red` |
+| `fetch-index` | Downloadt en verifieert de ondertekende apparaatindex en print die (`index.json`). | de index-JSON \| `status: sig-failed` \| `status: download-failed` \| `status: bad-index` \| `status: no-downloader` |
+| `fetch <path>` | Downloadt de `build.prop` van een apparaat (pad uit de index, bv. `pixel-9a/latest.prop`) en schrijft de Build-velden ervan naar de config. | `status: fetched` \| `status: no-arg` \| `status: bad-path` \| `status: no-downloader` \| `status: download-failed` \| `status: sig-failed` \| `status: bad-prop` \| `status: map-failed` \| `status: no-config` \| `status: write-failed` |
 | `sync-settings` | Migreert staat/config van de oude platte indeling naar `/data/adb/COPG-VD/`. | - |
 | `migrate` | Eenmalige config-migratie tussen moduleversies. | `status: migrated` \| `status: nothing-to-migrate` |
 | `boot` | De automatische update eens per boot, bedoeld voor `service.sh`, niet voor interactief gebruik. | schrijft `update.status` |
 
-Elke download wordt voor gebruik gevalideerd (de enige downloader op het toestel is busybox `wget`, die TLS
+Elke download wordt voor gebruik gevalideerd (`curl` wordt gebruikt wanneer het toestel er een heeft, anders busybox `wget`, die TLS
 niet kan valideren), en de profiel-updater gaat nooit achteruit: een upstream build ouder dan de
 geinstalleerde wordt geweigerd. De feedindex en elke `.prop` dragen een losse ed25519-handtekening die wordt
 geverifieerd voordat de inhoud wordt gelezen.

@@ -36,6 +36,8 @@ COPG-VD به عنوان روت اجرا می‌شود و از طریق Zygisk ب
 
 - **سایت:** https://vd171.ru
 - **سایت:** https://vd.priv8.ru
+- **سایت:** https://vd171.github.io/VD-Modules/
+- **Source:** https://github.com/VD171/COPG-VD
 - **Issues:** https://github.com/VD171/COPG-VD/issues
 - **GitHub:** [@VD171](https://github.com/VD171)
 - **XDA-Developers:** [@VD171](https://xdaforums.com/m/vd171.4699873/)
@@ -55,10 +57,12 @@ COPG-VD به عنوان روت اجرا می‌شود و از طریق Zygisk ب
   اعتبارنامه یا عبارت عبوری نگه نمی‌دارد.
 - hook های spoofing به اپ‌های زنده متصل‌اند و null-check شده‌اند تا یک پروفایل بدشکل به جای
   کرش کردن اپ به آرامی تنزل یابد.
-- هیچ **telemetry و هیچ شبکه‌ای** وجود ندارد به جز دریافت اختیاری پروفایل، که یک پروفایل
-  عمومی Pixel را از طریق HTTPS از
+- هیچ **telemetry** وجود ندارد. شبکه فقط توسط قابلیت‌های به‌روزرسانی استفاده می‌شود، که هر
+  کدام را می‌توان خاموش کرد: تازه‌سازی پروفایل هنگام بوت (فایلی از همین مخزن)، دریافت اختیاری
+  پروفایل Pixel از
   [github.com/VictorGabriel7Dev/build.prop](https://github.com/VictorGabriel7Dev/build.prop)
-  با استفاده از downloader همراه خود ماژول دانلود می‌کند، نه یک `curl`/`wget` از `PATH`.
+  و به‌روزرسانِ خود ماژول (feed در `vd171.github.io/VD-Modules`). هر چیزی که دریافت می‌شود
+  از طریق HTTPS می‌آید و امضای آن پیش از استفاده بررسی می‌شود.
 - هر باینری و کتابخانه از پیش‌ساخته‌شده قابل ردیابی به یک upstream عمومی پین‌شده است و در CI
   از منبعی که می‌توانید بازرسی کنید ساخته می‌شود.
 

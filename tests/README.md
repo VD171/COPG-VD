@@ -25,6 +25,14 @@
 
 # Tests
 
+`version-rule-test.sh` runs on a PC and needs only a C++17 compiler. The Android version rule exists twice, in `module/version.sh` for the boot scripts and in `zygisk/version_rule.hpp` for the library. The test feeds both the same cases, fails if any answer differs, and checks the promises the documentation makes: the SDK is never above the real one, a lowered SDK always comes with its `sdk_full`, and "Up to this ROM" applies all four values or none. CI runs it on every push.
+
+```sh
+tests/version-rule-test.sh
+```
+
+## Property virtualizer probes
+
 Standalone probes for the clean-room property virtualizer (`zygisk/prop_virtualizer.cpp`). They are not built with the module, compile them by hand against an installed NDK and run them from a fresh `adb shell` child on the target device. They do not load the Zygisk module, create keystore keys, or modify the COPG-VD config, global properties or Google data.
 
 ```sh

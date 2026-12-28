@@ -7,7 +7,7 @@ window.VDLU_I18N_HI = {
   st_PLANNED: 'नियोजित', st_FETCHING: 'डाउनलोड हो रहा है', st_FETCHED: 'डाउनलोड हो गया', st_APPLYING: 'लागू हो रहा है',
   st_APPLIED_LIVE: 'लागू (लाइव)', st_PENDING_REBOOT: 'रीबूट की प्रतीक्षा', st_DONE: 'पूर्ण', st_ERROR: 'त्रुटि',
   processing: 'संसाधित हो रहा है', updating: 'अपडेट हो रहा है', close: 'बंद करें', ok: 'ठीक है', cancel: 'रद्द करें',
-  bannerReboot: 'नई को सक्रिय करने के लिए रीबूट करें', so: '.so',
+  bannerReboot: 'नई <code>.so</code> को सक्रिय करने के लिए रीबूट करें',
   appliedV: 'लागू', updated: 'अपडेट किया गया', allVerified: 'सब सत्यापित',
   appliedLive: 'लागू (लाइव)', appliedShort: 'लागू', needRebootSo: '<code>.so</code> सक्रिय करने के लिए रीबूट आवश्यक',
   error: 'त्रुटि', engineFail: 'इंजन विफल', retry: 'पुनः प्रयास',
@@ -26,8 +26,8 @@ window.VDLU_I18N_HI = {
   bootstrapping: 'अपडेटर तैयार हो रहा है…', bootstrapSub: 'फ़ेचर का एक-बार डाउनलोड', bootstrapFail: 'अपडेटर तैयार नहीं हो सका',
   searching: 'खोज हो रही है…', upToDate: 'अद्यतित', nothingNew: 'कुछ नया नहीं',
   ahead: 'फ़ीड से नया', aheadSub: 'आपका संस्करण प्रकाशित अपडेट से नया है', silentUpdate: 'मौन अपडेट', silentUpdateSub: 'रीबूट बार दिखाए बिना पृष्ठभूमि में अपडेट लागू करता है।',
-  deferred: 'डाउनलोड स्थगित', deferredSub: 'अनुमत नेटवर्क की प्रतीक्षा, अगली जाँच पर फिर शुरू होगा',
-  updateAvail: 'अपडेट उपलब्ध', install: 'इंस्टॉल करें', fileOne: 'फ़ाइल', fileMany: 'फ़ाइलें',
+  deferred: 'डाउनलोड स्थगित', deferredSub: 'अनुमत नेटवर्क की प्रतीक्षा, अगली जाँच पर फिर शुरू होगा', deferredBusy: 'मॉड्यूल व्यस्त है, अगली जाँच पर फिर शुरू होगा',
+  updateAvail: 'अपडेट उपलब्ध', install: 'इंस्टॉल करें', fileOne: 'फ़ाइल', fileFew: 'फ़ाइलें', fileMany: 'फ़ाइलें',
   requiresReboot: 'रीबूट आवश्यक', checkFail: 'जाँच विफल', offline: 'ऑफ़लाइन', busy: 'एक जाँच पहले से चल रही है', ksuUnavailable: 'KSU API अनुपलब्ध',
-  pendingUpdate: 'लंबित अपडेट', notNow: 'अभी नहीं', srcPlaceholder: 'https://…/&lt;मॉड्यूल&gt;'
+  pendingUpdate: 'लंबित अपडेट', notNow: 'अभी नहीं', srcPlaceholder: 'https://…/<मॉड्यूल>'
 };

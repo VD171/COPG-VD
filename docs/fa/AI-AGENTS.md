@@ -42,19 +42,21 @@ headless هدایت شود، بدون scrape کردن WebUI. دو سطح وجو�
 
 `/data/adb/COPG-VD/COPG-VD.json` یک آبجکت ساده JSON است. ماژول آن را از پروسه‌های تزریق‌شده از طریق یک
 قاعده اختصاصی SELinux که خودش ارائه می‌دهد می‌خواند؛ و هیچ اعتبارنامه‌ای در خود ندارد. یک نمونه ارائه‌شده
-در `module/COPG-VD.json.example` قرار دارد که روزانه از جدیدترین ایمیج کارخانه‌ای Google تازه می‌شود.
+در `module/COPG-VD.json.example` قرار دارد که با هر انتشار از جدیدترین ایمیج کارخانه‌ای Google تازه می‌شود.
 
 قواعدی که یک عامل باید رعایت کند:
 
 - **رشته‌ها فقط با گیومه دوتایی**، مانند JSON.
 - **هر فیلد اختیاری است.** فیلدی که ارائه نشود نادیده گرفته می‌شود و مقدار خودِ رام حفظ می‌شود.
 - کلیدهای سطح بالا که ماژول را هدایت می‌کنند عبارت‌اند از `scope_mode`، `scope_whitelist`،
-  `scope_blacklist`، `motor_drm`، `drm_targets`، `global_fields`، `process_overrides`، آبجکت `COPG-VD`
+  `scope_blacklist`، `motor_jni`، `motor_prop_hook`، `prop_method`، `motor_drm`، `drm_targets`، `global_fields`، `process_overrides`، `resetprop`، آبجکت `COPG-VD`
   (فیلدهای Build)، یک فهرست `COPG-VD-Delete` و یک آبجکت `COPG-VD-Settings` (`resetprop`، `autoupdate`،
   `spoof_version`). [مرجع پیکربندی](CONFIGURATION.md) هر یک را مستند می‌کند.
-- `"spoof_version": "force"` وقتی از فایل روی دیسک بیاید رد می‌شود و هنگام خواندن تنزل داده می‌شود، تا
-  بازگرداندن یک پشتیبان قدیمی نتواند آن را بی‌سروصدا دوباره مسلح کند. سیاست نسخه را از طریق تنظیمات تعیین
-  کنید، نه با نوشتن دستیِ `force`.
+- `"spoof_version": "force"` فقط همراه با تأییدی که در WebUI همان گوشی داده شده کار می‌کند، تا بازگرداندن
+  یک پشتیبان قدیمی نتواند آن را بی‌سروصدا روشن کند. نوشتن دستیِ `force` هیچ اثری ندارد: از کاربر بخواهید
+  آن را در تب دستگاه انتخاب کند.
+- `sh /data/adb/modules/COPG-VD/version.sh preview [never|rom|force]` می‌گوید یک سیاست نسخه با پیکربندی
+  فعلی چه می‌کند، بدون اینکه چیزی را تغییر دهد.
 - پس از ویرایش فایل، **`analyze`** را اجرا کنید (پایین‌تر): فایلی که parse نشود باعث می‌شود ماژول **هیچ
   چیزی** را جعل نکند، و فقط logcat این را می‌گوید.
 
@@ -73,16 +75,16 @@ sh /data/adb/modules/COPG-VD/fingerprint-update.sh <verb> [arg]
 
 | فعل | چه می‌کند | خروجی معمول |
 |---|---|---|
-| `check` | پروفایل نصب‌شده را با جدیدترین build از upstream مقایسه می‌کند، چیزی نمی‌نویسد. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: no-config` |
-| `apply` | جدیدترین پروفایل را دریافت و آن را در پیکربندی ادغام می‌کند (فقط فیلدهای build؛ کلیدهای دیگر شما حفظ می‌شوند). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: failed` |
-| `analyze` | پیکربندی را در وضعیت فعلی‌اش بررسی می‌کند (parse، نسخه در برابر رام، انسجام fingerprint، کلیدهای ناشناخته، تاریخ‌ها، propها). گزارشی چاپ می‌کند؛ کد خروج یافته‌های قرمز/هشدار را بازتاب می‌دهد. | یک گزارش متنی |
-| `fetch-index` | فهرست امضاشده دستگاه‌ها را دانلود و تأیید می‌کند و آن را چاپ می‌کند (`index.json`). | JSON فهرست \| `status: sig-failed` \| `status: download-failed` |
-| `fetch <path>` | `build.prop` یک دستگاه را دانلود می‌کند (مسیر از فهرست، مثلا `pixel-9a/latest.prop`) و فیلدهای build آن را در پیکربندی می‌نویسد. | `status: fetched` \| `status: bad-path` \| `status: map-failed` \| `status: write-failed` |
+| `check` | پروفایل نصب‌شده را با جدیدترین build از upstream مقایسه می‌کند، چیزی نمی‌نویسد. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: unknown-build` \| `status: skipped-custom-device` \| `status: no-config` \| `status: failed` |
+| `apply` | جدیدترین پروفایل را دریافت و آن را در پیکربندی ادغام می‌کند (فقط فیلدهای build؛ کلیدهای دیگر شما حفظ می‌شوند). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: unknown-build` \| `status: failed` |
+| `analyze` | پیکربندی را در وضعیت فعلی‌اش بررسی می‌کند (parse، نسخه در برابر رام، انسجام fingerprint، کلیدهای ناشناخته، تاریخ‌ها، propها). گزارشی چاپ می‌کند و فقط با یک یافته قرمز با کد غیرصفر خارج می‌شود. | یک گزارش متنی، سپس `status: analyze-ok` \| `status: analyze-warn` \| `status: analyze-red` |
+| `fetch-index` | فهرست امضاشده دستگاه‌ها را دانلود و تأیید می‌کند و آن را چاپ می‌کند (`index.json`). | JSON فهرست \| `status: sig-failed` \| `status: download-failed` \| `status: bad-index` \| `status: no-downloader` |
+| `fetch <path>` | `build.prop` یک دستگاه را دانلود می‌کند (مسیر از فهرست، مثلا `pixel-9a/latest.prop`) و فیلدهای build آن را در پیکربندی می‌نویسد. | `status: fetched` \| `status: no-arg` \| `status: bad-path` \| `status: no-downloader` \| `status: download-failed` \| `status: sig-failed` \| `status: bad-prop` \| `status: map-failed` \| `status: no-config` \| `status: write-failed` |
 | `sync-settings` | وضعیت/پیکربندی را از چیدمان مسطح قدیمی به `/data/adb/COPG-VD/` منتقل می‌کند. | - |
 | `migrate` | مهاجرت یک‌باره پیکربندی میان نسخه‌های ماژول. | `status: migrated` \| `status: nothing-to-migrate` |
 | `boot` | به‌روزرسانی خودکار یک‌بار-در-هر-بوت؛ برای `service.sh` در نظر گرفته شده، نه برای استفاده تعاملی. | `update.status` را می‌نویسد |
 
-هر دانلود پیش از استفاده اعتبارسنجی می‌شود (تنها دانلودر روی دستگاه busybox `wget` است، که نمی‌تواند TLS
+هر دانلود پیش از استفاده اعتبارسنجی می‌شود (اگر دستگاه `curl` داشته باشد از آن استفاده می‌شود، وگرنه از busybox `wget`، که نمی‌تواند TLS
 را اعتبارسنجی کند)، و به‌روزرسانِ پروفایل هرگز به عقب برنمی‌گردد: یک build از upstream که قدیمی‌تر از
 نسخه نصب‌شده باشد رد می‌شود. فهرست feed و هر `.prop` یک امضای جداگانه ed25519 را حمل می‌کنند که پیش از
 خوانده‌شدن محتوا تأیید می‌شود.

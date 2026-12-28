@@ -22,6 +22,7 @@
 # NO openssl. The keyring pubkey is RAW 32 bytes. Same CLI/rc as the openssl version it replaces,
 # so the engine's verify_manifest is unchanged. INTERFACES.md §6.
 set -eu
+umask 077    # the message and signature under test must not be writable by anyone else while they are checked
 
 if [ $# -ne 2 ]; then
 	echo "usage: vdlu-verify <manifest.json> <keyring_dir>" >&2
@@ -52,27 +53,56 @@ if [ ! -x "$mini" ]; then
 fi
 [ -x "$mini" ] || { echo "vdlu-verify: ed25519-mini not found/executable (near $here)" >&2; exit 2; }
 
-# --- shared canonicalization (identical in producer/vdlu-sign) -------------------
-# Canonical form = the manifest text with the "sig" field removed. The manifest is stored compact +
-# sorted-keys (vdlu-pack), so "sig" is always ,"sig":"...". We hash the sha256 hex of that form; that
-# 64-char ASCII hex string is the exact message the signature covers (ed25519 hashes it internally).
+# --- shared canonicalization (identical in engine/vdlu-verify and producer/vdlu-sign) ---
+# Canonical form = the manifest bytes with the "sig" field cut out. The manifest is stored compact + sorted-keys
+# (vdlu-pack), so the field is always ,"sig":"...", between "schema" and "version". The message the signature covers
+# is the sha256 hex of that form (64 ASCII chars).
+# Only the last bytes of the file go through the shell. Cutting the whole manifest with ${x#*pattern} costs time that
+# grows with the square of its size (a minute at 190 KiB on a phone), and where printf is a program (Android) an
+# argument over 128 KiB does not fit in its command line at all.
+# Portable on purpose: grep -o, head -c, tail -c, wc -c and nothing else. busybox, which runs module scripts at boot,
+# has no grep -b.
+# vdlu_canon_sha256 <manifest file> -> prints "<sha256 hex> <sig value>"
 vdlu_canon_sha256() {
-	_c=$1
-	case "$_c" in *'"sig":"'*) : ;; *) echo "vdlu: manifest has no sig field" >&2; return 1;; esac
-	_pre=${_c%%\"sig\":\"*}
-	_rest=${_c#*\"sig\":\"}
-	_tail=${_rest#*\",}
-	printf '%s%s' "$_pre" "$_tail" | sha256sum | cut -d' ' -f1
+	_f=$1
+	# One "sig":" in the whole file: a quote inside a JSON string is written \", so this text can only be a key.
+	case "$(grep -o '"sig":"' "$_f" 2>/dev/null | wc -l | tr -d ' ')" in
+		1) : ;;
+		0|'') echo "vdlu: manifest has no sig field" >&2; return 1 ;;
+		*) echo "vdlu: more than one sig field" >&2; return 1 ;;
+	esac
+	# what follows it is the signature, version and version_name: a few hundred bytes at most
+	_size=$(wc -c <"$_f" | tr -d ' ')
+	_win=4096; [ "$_size" -ge "$_win" ] || _win=$_size
+	_t=$(tail -c "$_win" "$_f")
+	case "$_t" in *'"sig":"'*) : ;; *) echo "vdlu: sig field out of place" >&2; return 1;; esac
+	_rest=${_t#*\"sig\":\"}
+	# where the field starts, in bytes: the window's own start plus what comes before the field inside it
+	_before=${_t%%\"sig\":\"*}
+	_off=$(( _size - _win + $(printf '%s' "$_before" | wc -c) ))
+	# ONLY the base64 value may be left out of the hash: cutting up to the next `",` let bytes injected between
+	# the closing quote and that comma (valid JSON to the engine) travel unsigned.
+	_sig=${_rest%%\"*}
+	case "$_sig" in *[!A-Za-z0-9+/=]*) echo "vdlu: malformed sig value" >&2; return 1;; esac
+	_tail=${_rest#"$_sig"}
+	case "$_tail" in '",'*) _tail=${_tail#'",'} ;; *) echo "vdlu: malformed sig field" >&2; return 1;; esac
+	# The hash does not see WHERE the field was, so moving it would re-cut the document the engine parses. Its place is
+	# fixed: right after "schema":1, with nothing but version and version_name left. Only one position fits that.
+	[ "$(head -c "$_off" "$_f" | tail -c 11)" = '"schema":1,' ] || { echo "vdlu: sig field out of place" >&2; return 1; }
+	_v=${_tail#'"version":'}; _n=${_v%%[!0-9]*}
+	case "$_tail" in '"version":'[0-9]*) ;; *) echo "vdlu: sig field out of place" >&2; return 1;; esac
+	_v=${_v#"$_n"}
+	case "$_v" in
+		'}') ;;
+		',"version_name":"'*'"}')
+			_v=${_v#',"version_name":"'}; _v=${_v%'"}'}
+			case "$_v" in *[\"\\]*) echo "vdlu: sig field out of place" >&2; return 1;; esac ;;
+		*) echo "vdlu: sig field out of place" >&2; return 1;;
+	esac
+	_hex=$({ head -c "$_off" "$_f"; printf '%s' "$_tail"; } | sha256sum | cut -d' ' -f1)
+	printf '%s %s\n' "$_hex" "$_sig"
 }
 # --------------------------------------------------------------------------------
-
-field() {
-	# field <content> <key> -> value of a flat string field (no " in value)
-	_c=$1
-	case "$_c" in *"\"$2\":\""*) : ;; *) return 1;; esac
-	_r=${_c#*\"$2\":\"}
-	printf '%s' "${_r%%\"*}"
-}
 
 # Cap the manifest before reading it (anti-OOM): a MITM'd feed could serve a huge body before any check.
 # Same 2 MiB ceiling the engine's dl_manifest enforces (vdlu-verify ships no shared const, so it is inline).
@@ -80,11 +110,14 @@ MAX_MANIFEST_BYTES=2097152
 msz=$(wc -c <"$manifest" 2>/dev/null || echo 0)
 [ "${msz:-0}" -le "$MAX_MANIFEST_BYTES" ] || { echo "vdlu-verify: manifest too large ($msz)" >&2; exit 1; }
 
-c=$(cat "$manifest")
+# The shell drops NUL bytes from $(...), so one in the part it reads would reach the engine's parser unhashed.
+[ "$(tr -d '\000' <"$manifest" | wc -c)" -eq "$msz" ] || { echo "vdlu-verify: NUL byte in manifest" >&2; exit 1; }
 
-key_id=$(field "$c" key_id) || { echo "vdlu-verify: no key_id in manifest" >&2; exit 1; }
-sig=$(field "$c" sig) || { echo "vdlu-verify: no sig in manifest" >&2; exit 1; }
-[ -n "$key_id" ] || { echo "vdlu-verify: empty key_id" >&2; exit 1; }
+# the first flat string field of that name, read with grep: linear on a manifest of any size
+key_id=$(grep -o '"key_id":"[^"]*"' "$manifest" 2>/dev/null | head -n 1 | cut -d'"' -f4)
+[ -n "$key_id" ] || { echo "vdlu-verify: no key_id in manifest" >&2; exit 1; }
+canon=$(vdlu_canon_sha256 "$manifest") || exit 1
+hex=${canon%% *}; sig=${canon#* }
 [ -n "$sig" ] || { echo "vdlu-verify: empty sig (unsigned manifest)" >&2; exit 1; }
 
 case "$key_id" in */*|..|.|*'"'*) echo "vdlu-verify: unsafe key_id: $key_id" >&2; exit 1;; esac
@@ -115,9 +148,9 @@ pub="$keyring/$key_id.pub"
 pubsz=$(wc -c <"$pub" 2>/dev/null || echo 0)
 [ "$pubsz" -eq 32 ] || { echo "vdlu-verify: keyring pubkey not raw 32 bytes (got $pubsz) for key_id=$key_id" >&2; exit 1; }
 
-hex=$(vdlu_canon_sha256 "$c")
-
-tmpd=$(mktemp -d "${TMPDIR:-/data/local/tmp}/vdlu-verify.XXXXXX" 2>/dev/null || mktemp -d)
+# beside the manifest (the engine's private work dir), not in the shared /data/local/tmp
+tmpd=$(mktemp -d "$(dirname "$manifest")/vdlu-verify.XXXXXX" 2>/dev/null || mktemp -d)
+chmod 700 "$tmpd"
 trap 'rm -rf "$tmpd"' EXIT INT TERM
 printf '%s' "$hex" > "$tmpd/msg"
 printf '%s' "$sig" | base64 -d > "$tmpd/sig.bin" 2>/dev/null || { echo "vdlu-verify: malformed base64 signature" >&2; exit 1; }

@@ -52,15 +52,17 @@ as we can and credit you if you wish.
 
 ## Scope notes
 
-- The configuration lives at `/data/adb/COPG-VD.json`, readable only by root. The module
+- The configuration lives at `/data/adb/COPG-VD/COPG-VD.json`, readable only by root. The module
   reads it from the injected process through a dedicated SELinux rule it ships itself, it
   holds no credentials or passphrases.
 - The spoofing hooks are attached to live apps and are null-checked so a malformed profile
   degrades gracefully instead of crashing the app.
-- There is **no telemetry and no network** except the optional profile fetch, which
-  downloads a public Pixel profile over HTTPS from
+- There is **no telemetry**. The network is used only by the update features, each of which
+  can be turned off: the profile refresh at boot (a file from this repository), the optional
+  Pixel profile fetch from
   [github.com/VictorGabriel7Dev/build.prop](https://github.com/VictorGabriel7Dev/build.prop)
-  using the module's own bundled downloader, not a `curl`/`wget` from `PATH`.
+  and the module's own updater (the feed at `vd171.github.io/VD-Modules`). Everything fetched
+  comes over HTTPS and its signature is checked before it is used.
 - Every prebuilt binary and library is traceable to a pinned public upstream and is built
   in CI from source you can inspect.
 

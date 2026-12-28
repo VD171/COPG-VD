@@ -59,7 +59,7 @@ AI アシスタントとエージェントは、ここでは後付けではな�
 - テストには Zygisk(KernelSU、APatch または Magisk)を備えた root 化されたデバイスまたはエミュレーターが必要です。
 - NDK(r29)と CMake で ABI ごとにネイティブライブラリをビルドします: 正確なコマンドについては
   [`.github/workflows/COPG-VD.yml`](../../.github/workflows/COPG-VD.yml) の `Build zygisk
-  libraries` ステップを参照してください。CI はあなたのために 3 つの ABI すべてをビルドします。
+  libraries` ステップを参照してください。CI はあなたのために 4 つの ABI すべてをビルドします。
 - フラッシュ可能な zip をビルドします: ビルドされた `libspoof.so` を `module/zygisk/<abi>.so` にコピーし、
   次に `cd module && zip -r9 ../COPG-VD-dev.zip .` してフラッシュします。
 - WebUI は `module/webroot/` です(root マネージャーから開きます)。スプーフィングロジックは
@@ -79,7 +79,7 @@ AI アシスタントとエージェントは、ここでは後付けではな�
 ## 国際化(i18n)
 
 - UI 文字列は `module/webroot/lang/` にあります。英語が正規のフォールバック
-  (`en.js` + `en.json`)です、他の 20 言語は `<code>.json` です。
+  (`en.js` + `en.json`)です、他の 21 言語は `<code>.json` です。
 - 文字列を追加または変更するには: `en.js` **と** `en.json` を編集し、次にすべての
   `<code>.json` を更新します。可視ラベルに触れることは、**すべての**言語ファイルと
   **すべての** `README.<code>.md` を更新することを意味します。

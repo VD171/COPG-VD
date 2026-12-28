@@ -59,7 +59,7 @@ AI 助手和智能体在这里是一等的贡献者，而不是事后才考虑�
 - 你需要一台已 root 的设备或带 Zygisk（KernelSU、APatch 或 Magisk）的模拟器来测试。
 - 用 NDK（r29）和 CMake 按 ABI 构建原生库: 确切命令参见
   [`.github/workflows/COPG-VD.yml`](../../.github/workflows/COPG-VD.yml) 中的 `Build zygisk
-  libraries` 步骤。CI 会为你构建全部三个 ABI。
+  libraries` 步骤。CI 会为你构建全部四个 ABI。
 - 构建一个可刷入的 zip：把构建好的 `libspoof.so` 复制到 `module/zygisk/<abi>.so`，然后
   `cd module && zip -r9 ../COPG-VD-dev.zip .`，并刷入它。
 - WebUI 是 `module/webroot/`（从 root 管理器打开它）。伪装逻辑是 `zygisk/spoof_module.cpp`；
@@ -77,7 +77,7 @@ AI 助手和智能体在这里是一等的贡献者，而不是事后才考虑�
 
 ## 国际化（i18n）
 
-- UI 字符串位于 `module/webroot/lang/`。英文是规范的回退（`en.js` + `en.json`）；其余 20 种
+- UI 字符串位于 `module/webroot/lang/`。英文是规范的回退（`en.js` + `en.json`）；其余 21 种
   语言是 `<code>.json`。
 - 要添加或更改一个字符串：编辑 `en.js` **和** `en.json`，然后更新每一个 `<code>.json`。改动
   一个可见的标签意味着要更新**所有**语言文件和**所有** `README.<code>.md`。

@@ -33,68 +33,91 @@ Her şeyin depoda (repository) nerede olduğu.
 
 ```
 COPG-VD/
-├── zygisk/                     # native kaynak (ABI başına libspoof.so olarak derlenir)
+├── zygisk/                     # yerel kaynak (libspoof.so içine gömülü, ABI başına)
 │   ├── spoof_module.cpp        # Zygisk modülü: kapsam, motorlar, yapılandırma
-│   ├── prop_virtualizer.cpp    # temiz-oda süreç başına özellik yeniden eşlemesi (prop hook)
+│   ├── version_rule.hpp        # Android sürüm kuralı, module/version.sh ile aynı
+│   ├── prop_virtualizer.cpp    # temiz işlem başına özellik yeniden eşleme (prop kancası)
 │   ├── prop_virtualizer.hpp
-│   ├── atexit.cpp              # vendored (AOSP)
-│   ├── jsmn.h                  # vendored JSON ayrıştırıcı (MIT)
+│   ├── atexit.cpp              # vendor edilmiş (AOSP)
+│   ├── jsmn.h                  # vendor edilmiş JSON ayrıştırıcı (MIT)
+│   ├── zygisk.hpp              # Zygisk API başlık dosyası
 │   └── CMakeLists.txt
 │
-├── module/                     # flash edilebilir modül
-│   ├── module.prop             # id, name, version, versionCode, updateJson
-│   ├── customize.sh            # kurulum zamanı kurulumu
-│   ├── service.sh              # önyükleme: cihaz geneli resetprop gruplarını uygular
-│   ├── post-fs-data.sh         # pre-zygote: VDLiveUpdate (VDLU) boot trigger + staged .so swap
+├── module/                     # flaşlanabilir modül
+│   ├── module.prop             # id, ad, sürüm, versionCode, updateJson
+│   ├── customize.sh            # kurulum anı ayarı
+│   ├── service.sh              # önyükleme: cihaz genelindeki resetprop gruplarını uygular
+│   ├── post-fs-data.sh         # zygote öncesi: Android sürümü kararı, VDLU önyükleme tetikleyicisi + hazırlanan .so takası
 │   ├── uninstall.sh            # modülü ve geçici durumunu kaldırır
 │   ├── fingerprint-update.sh   # profil getirici + Analyze
-│   ├── sepolicy.rule           # enjekte edilen sürecin yapılandırmayı okumasına izin verir
-│   ├── update.json             # uygulama içi güncelleyici bildirimi
-│   ├── COPG-VD.json.example     # belgelenmiş bir örnek yapılandırma
-│   ├── zygisk/<abi>.so         # derlenmiş kütüphane (paketleme zamanında CI tarafından eklenir)
-│   ├── META-INF/               # yükleyici saplaması
+│   ├── version.sh              # Android sürüm politikası: kural ve her önyüklemenin kararı
+│   ├── sepolicy.rule           # enjekte edilen işlemin yapılandırmayı okumasını sağlar
+│   ├── update.json             # uygulama içi güncelleyici manifestosu
+│   ├── COPG-VD.json.example     # belgelenmiş örnek yapılandırma
+│   ├── COPG-VD.json.example.sig # örnek yapılandırmanın imzası
+│   ├── .vd/sha256-gate.sh      # kurulum anında zip bütünlük denetimi
+│   ├── zygisk/<abi>.so         # derlenmiş kitaplık (paketleme sırasında CI tarafından eklenir)
+│   ├── etc/copgvd_scope.dex    # derlenmiş uygulama listesi yardımcısı (paketleme sırasında CI tarafından eklenir)
+│   ├── META-INF/               # kurulum saplaması
 │   ├── system/                 # sisteme bağlanan dosyalar
-│   ├── vdlu/                   # VDLU self-updater (flashless incremental)
-│   │   ├── update.sh  vdlu-verify     # engine + ed25519-mini signature check
-│   │   ├── config.default  baseline.json   # profile + signed install seed
-│   │   ├── keyring/vd-2026.pub         # release pubkey (raw 32 bytes)
-│   │   └── verify/<abi>/ed25519-mini   # embedded verifier (device ABI kept on install)
+│   ├── vdlu/                   # VDLU öz güncelleyici (flaşsız artımlı)
+│   │   ├── update.sh  vdlu-verify     # motor + ed25519-mini imza denetimi
+│   │   ├── config.default  baseline.json   # profil + imzalı kurulum tohumu
+│   │   ├── keyring/                    # sürümlerin ve profil akışının açık anahtarları (ham 32 bayt)
+│   │   └── verify/<abi>/ed25519-mini   # gömülü doğrulayıcı (cihazın ABI değeri kurulumda korunur)
 │   └── webroot/                # WebUI
 │       ├── index.html  scripts.js  i18n.js  styles.css  fonts.css  config.json
-│       ├── marked.min.js  icon.png
-│       └── lang/               # en.js + en.json + 20 <code>.json çevirisi
+│       ├── ns.js  boot.js  shell.js  theme.css  cs-dropdown.js  cs-dropdown.css  vdlu.js  vdlu.css
+│       ├── marked.min.js  icon.png  THIRD-PARTY.md
+│       ├── fonts/              # yerel olarak barındırılan yazı tipleri
+│       ├── lang/               # en.js + en.json + 21 <code>.json çevirisi
+│       └── vdlu-i18n/
+│
+├── dex/                        # uygulama ve süreç listesi yardımcısı (module/etc içine derlenir)
 │
 ├── .github/
 │   ├── workflows/
-│   │   ├── COPG-VD.yml          # derleme + yayın (workflow_dispatch)
-│   │   ├── update-json.yml      # günlük profil yenileme
-│   │   └── wiki-sync.yml        # docs/ klasörünü GitHub wiki'ye yansıtır
+│   │   ├── COPG-VD.yml          # derleme + sürüm (workflow_dispatch)
+│   │   ├── ci.yml               # her push ve pull request için denetimler
+│   │   ├── update-json.yml      # en yeni profilin elle önizlemesi
+│   │   ├── refresh-release-notes.yml  # yayımlanmış bir sürümün notlarını yeniden yazar
+│   │   └── wiki-sync.yml        # docs/ dizinini GitHub wiki'ye yansıtır
 │   └── scripts/
 │       ├── version.sh           # sürümün tek kaynağı (module.prop)
-│       ├── gen_wiki.sh          # wiki'yi docs/ klasöründen render eder
-│       └── update_copg_json.py  # günlük yenileme yardımcısı
+│       ├── gen_wiki.sh          # wiki'yi docs/ dizininden oluşturur
+│       └── update_copg_json.py  # birlikte gelen profili güncelleme yardımcısı
 │
-├── tools/                      # documentation and i18n maintenance scripts
-│   ├── fix-switchers.py        # set the language switcher on every doc
-│   ├── fix-links.py            # normalize cross-doc links per location
-│   ├── readme-docs.py          # refresh the README documentation section
-│   └── sync-docs-example.py    # keep the docs example on the shipped profile
+├── tests/                      # sürüm kuralı testi ve property hook yoklamaları
+│
+├── tools/                      # belge ve i18n bakım betikleri
+│   ├── fix-switchers.py        # dil değiştiriciyi her belgeye yerleştirir
+│   ├── fix-links.py            # belgeler arası bağlantıları konuma göre normalleştirir
+│   ├── readme-docs.py          # README belge bölümünü yeniler
+│   ├── sync-docs-example.py    # belgelerdeki örneği gönderilen profille tutar
+│   ├── doc-footer.py           # alt bilgiyi her belgeye yerleştirir
+│   └── screenshots/            # WebUI ekran görüntülerini alır
 │
 ├── docs/                       # belgeler (bu klasör)
-│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md
-│   └── <code>/                 # aynı belgeler 20 dilin her birinde
+│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md  AI-AGENTS.md
+│   ├── <code>/                 # 21 dilin her birinde aynı belgeler
+│   ├── screenshots/<code>/     # her dilde WebUI
+│   └── _tree-comments/         # bu ağaçtaki yorumların çevirileri
 │
-├── README.md + README.<code>.md   # 21 dil
+├── README.md + README.<code>.md   # 22 dil
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md
 ├── LICENSE                     # AGPL-3.0-or-later
-└── screenshots/                # README tarafından kullanılan görseller
+├── NOTICE.md  LICENSE-APACHE
+└── images/                     # README tarafından kullanılan görseller
 ```
 
 ## Çalışma zamanı yapılandırması (depoda değil)
 
 Cihazdaki `/data/adb/COPG-VD/`, modülün kendi dizinidir: `COPG-VD.json`, profili ve ayarları tutar
-(bkz. [CONFIGURATION.md](CONFIGURATION.md)), `update.log`, `update.state` ve `update.status` ile birlikte.
+(bkz. [CONFIGURATION.md](CONFIGURATION.md)), `update.log`, `update.state` ve `update.status`,
+her açılışın Android sürümü kararı (`version.state`, geçerli olduklarında da `version.trial`,
+`version.tripped` ve `.force`), önceki yapılandırma (`COPG-VD.json.bak`) ve modül güncelleyicisinin
+klasörü (`vdlu/`) ile birlikte.
 Yapılandırma asla commit edilmez, `module/COPG-VD.json.example` şablondur.
 
 <!-- doc-footer -->

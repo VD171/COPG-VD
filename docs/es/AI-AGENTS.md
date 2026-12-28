@@ -42,7 +42,7 @@ root (como lo hace la WebUI) usa ambas:
 
 `/data/adb/COPG-VD/COPG-VD.json` es un objeto JSON plano. El módulo lo lee desde los procesos inyectados a
 través de una regla SELinux dedicada que él mismo incluye, no contiene credenciales. Un ejemplo incluido
-vive en `module/COPG-VD.json.example`, actualizado a diario desde la imagen de fábrica de Google más
+vive en `module/COPG-VD.json.example`, actualizado con cada versión desde la imagen de fábrica de Google más
 reciente.
 
 Reglas que un agente debe seguir:
@@ -51,12 +51,15 @@ Reglas que un agente debe seguir:
 - **Cada campo es opcional.** Un campo que no se proporciona se omite y se conserva el valor propio de la
   ROM.
 - Las claves de nivel superior que gobiernan el módulo son `scope_mode`, `scope_whitelist`,
-  `scope_blacklist`, `motor_drm`, `drm_targets`, `global_fields`, `process_overrides`, el objeto `COPG-VD`
+  `scope_blacklist`, `motor_jni`, `motor_prop_hook`, `prop_method`, `motor_drm`, `drm_targets`,
+  `global_fields`, `process_overrides`, `resetprop`, el objeto `COPG-VD`
   (los campos de Build), una lista `COPG-VD-Delete` y un objeto `COPG-VD-Settings` (`resetprop`,
   `autoupdate`, `spoof_version`). La [Referencia de configuración](CONFIGURATION.md) documenta cada una.
-- `"spoof_version": "force"` se rechaza cuando proviene del archivo en disco y se degrada al leerlo, de modo
-  que restaurar un backup antiguo no pueda rearmarlo en silencio. Define la política de versión a través de
-  los ajustes, no escribiendo `force` a mano.
+- `"spoof_version": "force"` solo funciona junto con la confirmación dada en la WebUI de ese
+  teléfono, de modo que restaurar un backup antiguo no pueda activarlo en silencio. Escribir `force`
+  a mano no tiene efecto: pide al usuario que lo elija en la pestaña Dispositivo.
+- `sh /data/adb/modules/COPG-VD/version.sh preview [never|rom|force]` dice lo que haría una política
+  de versión con la configuración actual, sin cambiar nada.
 - Después de editar el archivo, ejecuta **`analyze`** (abajo): un archivo que no se parsea hace que el módulo
   no spoofee **nada**, y solo logcat lo dice.
 
@@ -76,17 +79,17 @@ salida es `0` en caso de éxito y distinto de cero en caso de fallo.
 
 | Verbo | Qué hace | Salida típica |
 |---|---|---|
-| `check` | Compara el perfil instalado con el build upstream más reciente, no escribe nada. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: no-config` |
-| `apply` | Obtiene el perfil más reciente y lo fusiona en la configuración (solo campos de build, tus otras claves se conservan). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: failed` |
-| `analyze` | Audita la configuración tal como está (parseo, versión vs. ROM, coherencia del fingerprint, claves desconocidas, fechas, props). Imprime un informe, el código de salida refleja los hallazgos rojos/de advertencia. | un informe de texto |
-| `fetch-index` | Descarga y verifica el índice de dispositivos firmado y lo imprime (`index.json`). | el JSON del índice \| `status: sig-failed` \| `status: download-failed` |
-| `fetch <path>` | Descarga la `build.prop` de un dispositivo (ruta del índice, p. ej. `pixel-9a/latest.prop`) y escribe sus campos de build en la configuración. | `status: fetched` \| `status: bad-path` \| `status: map-failed` \| `status: write-failed` |
+| `check` | Compara el perfil instalado con el build upstream más reciente, no escribe nada. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: unknown-build` \| `status: skipped-custom-device` \| `status: no-config` \| `status: failed` |
+| `apply` | Obtiene el perfil más reciente y lo fusiona en la configuración (solo campos de build, tus otras claves se conservan). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: unknown-build` \| `status: failed` |
+| `analyze` | Audita la configuración tal como está (parseo, versión vs. ROM, coherencia del fingerprint, claves desconocidas, fechas, props). Imprime un informe y solo sale con un código distinto de cero ante un hallazgo rojo. | un informe de texto, y después `status: analyze-ok` \| `status: analyze-warn` \| `status: analyze-red` |
+| `fetch-index` | Descarga y verifica el índice de dispositivos firmado y lo imprime (`index.json`). | el JSON del índice \| `status: sig-failed` \| `status: download-failed` \| `status: bad-index` \| `status: no-downloader` |
+| `fetch <path>` | Descarga la `build.prop` de un dispositivo (ruta del índice, p. ej. `pixel-9a/latest.prop`) y escribe sus campos de build en la configuración. | `status: fetched` \| `status: no-arg` \| `status: bad-path` \| `status: no-downloader` \| `status: download-failed` \| `status: sig-failed` \| `status: bad-prop` \| `status: map-failed` \| `status: no-config` \| `status: write-failed` |
 | `sync-settings` | Migra el estado/configuración del antiguo layout plano a `/data/adb/COPG-VD/`. | - |
 | `migrate` | Migración puntual de la configuración entre versiones del módulo. | `status: migrated` \| `status: nothing-to-migrate` |
 | `boot` | El auto-update de una vez por arranque, pensado para `service.sh`, no para uso interactivo. | escribe `update.status` |
 
-Cada descarga se valida antes de usarse (el único descargador en el dispositivo es busybox `wget`, que no
-puede validar TLS), y el actualizador de perfiles nunca retrocede: un build upstream más antiguo que el
+Cada descarga se valida antes de usarse (se usa `curl` cuando el dispositivo lo tiene, y si no busybox
+`wget`, que no puede validar TLS), y el actualizador de perfiles nunca retrocede: un build upstream más antiguo que el
 instalado es rechazado. El índice del feed y cada `.prop` llevan una firma ed25519 separada que se verifica
 antes de leer el contenido.
 

@@ -59,18 +59,19 @@ systeem via globale properties.
 | `whitelist` | Alleen de apps die in `scope_whitelist` staan. |
 | `blacklist` | Elke app behalve die in `scope_blacklist`. |
 
-Begin met `playstore`. Het is de lichtste optie en degene die Play Integrity doorstaat
-zonder de spoof bloot te stellen aan niet-gerelateerde apps.
+Begin met `playstore`. Het is de lichtste optie en houdt de spoof weg bij
+niet-gerelateerde apps.
 
 ## De engines
 
-Elke engine is onafhankelijk en kan worden uitgeschakeld. Alle staan standaard aan behalve DRM.
+Elke engine is onafhankelijk en kan worden uitgeschakeld. Build-velden en resetprop staan standaard aan,
+de property-hook en DRM staan uit.
 
 - **Build-velden (`motor_jni`)**: herschrijft `android.os.Build.*` in de beoogde
   processen. Dit is wat de meeste apps lezen.
 - **Property-hook (`motor_prop_hook`)**: presenteert de gespoofte systeemproperties aan de
   beoogde processen, via een clean-room remap per proces van het property-gebied (geen
-  functie-hook).
+  functie-hook). Standaard uit: zet hem aan in het tabblad Spoofing (`"prop_method": "mmap"`).
 - **resetprop**: herschrijft de systeemproperties apparaatbreed, per groep (identiteit,
   versie, boot-status, SELinux, adb/usb, anti-emulator, en een opschoonronde). In een scoped
   modus blijven de identiteit- en versiegroepen buiten de apparaatbrede ronde (Zygisk levert
@@ -84,19 +85,22 @@ Elke engine is onafhankelijk en kan worden uitgeschakeld. Alle staan standaard a
 Een fingerprint veroudert: Google roteert de factory images, en een oude verliest langzaam waarde.
 `fingerprint-update.sh` houdt die van jou actueel, vanaf de nieuwste Google factory image.
 
-- Vanuit de WebUI (tabblad Tools): **Check Update** en **Update Now**.
-- Vanzelf, **eenmaal per boot**: **Auto-update JSON on boot** (standaard aan). Het draait op de
+- Vanuit de WebUI (tabblad Hulpmiddelen): **Controleer op update** en **Nu bijwerken**.
+- Vanzelf, **eenmaal per boot**: **JSON automatisch bijwerken bij opstarten** (standaard aan). Het draait op de
   achtergrond, blijft ongeveer tien minuten opnieuw proberen omdat wifi bij het booten meestal nog
   niet actief is, en vertraagt het booten nooit.
-- Het herschrijft alleen de build-velden (fingerprint, ID, incremental, timestamp, security
-  patch, SDK, UUID, host, user). Alles wat je hebt aangepast blijft behouden, en de vorige
+- Het herschrijft alleen de build-velden (fingerprint, ID, display, incremental, timestamp, security
+  patch, preview SDK, SDK fingerprint, UUID, host, user). Alles wat je hebt aangepast blijft behouden, en de vorige
   inhoud wordt opgeslagen als `.bak`.
-- Het gaat nooit achteruit (een oudere upstream build wordt geweigerd), en als je profiel een
-  ander apparaat spooft, past het niets toe: een Pixel-fingerprint op een ander profiel is erger
+- Het gaat nooit achteruit (een oudere upstream build wordt geweigerd). Een profiel van een andere Pixel
+  wordt bijgewerkt binnen zijn eigen kanaal, gevonden aan de hand van de exacte build. Als het apparaat of
+  de build niet in de lijst staat, past het niets toe: een Pixel-fingerprint op een ander profiel is erger
   dan een oude.
 - `resetprop` wordt direct na een update opnieuw toegepast, maar `android.os.Build` wordt geschreven
   wanneer zygote start, dus **herstart** zodat nieuwe waarden de apps bereiken. Log:
   `/data/adb/COPG-VD/update.log`.
+
+<a id="the-android-version-trap"></a>
 
 ## De Android-versievalkuil
 
@@ -106,18 +110,28 @@ framework werkelijk is, laat ze API's aanroepen die niet bestaan: Google's apps 
 start opnieuw op, en het begint opnieuw. De boot zelf voltooit, dus het is een **softloop** die
 niets in de boot-logs achterlaat.
 
-Deze velden zitten niet in de meegeleverde config en de updater schrijft ze nooit. **Spoof
-Android version** (`COPG-VD-Settings.spoof_version`) bepaalt of ze überhaupt van toepassing zijn:
+Deze velden zitten niet in de meegeleverde config en de updater schrijft ze nooit. **Android-versie
+spoofen** (`COPG-VD-Settings.spoof_version`) bepaalt of ze überhaupt van toepassing zijn:
 
 - `never` (standaard): de eigen versie van de ROM wordt gebruikt.
-- `rom`: past alleen toe wat de ROM niet overschrijdt, wat in de praktijk betekent de SDK verlagen.
-- `force`: forceert de versievelden die de config vraagt. De SDK wordt ook hier nog steeds afgetopt op de
-  waarde van de ROM (sinds v6.19), omdat de SDK boven het echte framework tillen alleen softloopt en geen
-  nut heeft, dus `force` softloopt niet meer, het forceert de stringvelden (release, codename).
+- `rom`: past de versie uit het profiel toe als die gelijk aan of ouder is dan die van de ROM. De
+  vier velden worden samen toegepast of helemaal niet. Eén ervan is genoeg, de rest wordt aangevuld,
+  en waarden die niet bij elkaar horen (Android 15 met SDK 33) worden geweigerd.
+- `force`: past de versie en codename precies toe zoals in het profiel, ook als die nieuwer zijn dan
+  de ROM. Apps kunnen tegenstrijdige waarden opmerken, en Google's apps kunnen crashen. Het blijft
+  aan tot je het wijzigt.
 
-De echte versie wordt gelezen uit `/system/build.prop`, nooit uit `getprop` (wat precies het ding
-is dat deze module vervalst). `force` wordt ook geweigerd bij het herstellen van een back-up, zodat een
-oude back-up het niet achter je rug om opnieuw kan scherpstellen.
+Het SDK-nummer komt nooit boven dat van de ROM, welke keuze je ook maakt. Het tabblad Apparaat laat
+zien wat elke keuze zou doen voordat je herstart, en **Analyseren** legt uit waarom een versie niet
+wordt toegepast.
+
+**Het draait zichzelf terug.** Een start met een gewijzigde versie is de eerste minuten op proef.
+Als de telefoon in een softloop raakt of niet klaar komt met opstarten, gaat de module terug naar
+`never` en meldt de WebUI dat. Tik op **Opnieuw proberen** om het nog eens te proberen.
+
+De echte versie wordt gelezen uit `/system/build.prop`, nooit uit `getprop` (wat precies het ding is
+dat deze module vervalst). `force` heeft ook de bevestiging nodig die in de WebUI van die telefoon
+is gegeven, zodat het herstellen van een oude back-up het niet achter je rug om kan inschakelen.
 
 ## DRM / Widevine
 
@@ -132,7 +146,7 @@ hoofdscope valt, een lege of ontbrekende lijst betekent de scope volgen. Dit ver
 
 ## Analyze: controleer je config
 
-**Analyze** in de WebUI (of `fingerprint-update.sh analyze`) controleert de config zoals die er
+**Analyseren** in de WebUI (of `fingerprint-update.sh analyze`) controleert de config zoals die er
 staat en vertelt je wat er mis is voordat een app dat doet:
 
 - de versie tegen de ROM (zou het softloopen?),
@@ -146,29 +160,30 @@ Voer het uit telkens wanneer je de config met de hand bewerkt.
 
 ## De WebUI
 
-Optioneel, maar de makkelijke manier om alles aan te sturen. Vijf tabbladen:
+Optioneel, maar de makkelijke manier om alles aan te sturen. Zes tabbladen:
 
-- **About**: module- en versie-informatie.
-- **Device**: elk build-veld, ingesteld per status en gegroepeerd per categorie.
+- **Over**: module- en versie-informatie.
+- **Apparaat**: elk build-veld, ingesteld per status en gegroepeerd per categorie.
 - **Spoofing**: scope-modus en de engine-schakelaars.
-- **System**: de resetprop-groepen.
-- **Tools**: Analyze, Check Update, Update Now, Backup / Restore, de boot-auto-update,
-  en het Diagnostics-rapport (één knop om alles te lezen en exporteren dat nuttig is voor een bug-
+- **Systeem**: de resetprop-groepen.
+- **Hulpmiddelen**: Analyseren, Controleer op update, Nu bijwerken, Pixel-profiel ophalen, Back-up / Herstel,
+  de boot-auto-update, het live logboek en het Diagnostiek-rapport (één knop om alles te lezen en exporteren dat nuttig is voor een bug-
   rapport).
+- **Updates**: updates van de module zelf, hier gecontroleerd en toegepast.
 
 Alles wat het nodig heeft wordt in de module meegeleverd. Alleen de update-functies bereiken het internet wanneer je ze gebruikt.
 
 ## Probleemoplossing
 
 - **Een app ziet nog steeds het echte apparaat.** Controleer de scope: in `playstore` is alleen de Play-
-  stack gedekt. Bevestig dat de config parseert (voer Analyze uit). Na het wijzigen van engines,
+  stack gedekt. Bevestig dat de config parseert (voer Analyseren uit). Na het wijzigen van engines,
   `drm_targets` of het profiel, **herstart**: Zygisk leest de scope wanneer zygote start.
-- **Play Integrity faalt nog steeds.** Zorg dat de fingerprint vers is (Check Update) en
-  dat de `SECURITY_PATCH` in `global_fields` staat zodat die apparaatbreed coherent blijft. Beëindig
-  Google Play services zodat het opnieuw attesteert.
-- **De telefoon softloopt na het inschakelen van versie-spoofing (op versies vóór v6.19).** Dat is de
-  Android-versie-valkuil hierboven: zet `spoof_version` terug op `never`, of werk bij naar v6.19+, dat de
-  SDK aftopt op de waarde van het echte framework onder elk beleid (Force inbegrepen) zodat dit niet kan.
+- **Google Play ziet nog steeds het oude profiel.** Zorg dat de fingerprint vers is (Controleer op update) en
+  dat de `SECURITY_PATCH` in `global_fields` staat zodat die apparaatbreed coherent blijft. Herstart
+  Google Play services zodat het het profiel opnieuw leest.
+- **De telefoon softloopt na het inschakelen van versie-spoofing.** Dat is de Android-versie-valkuil
+  hierboven. De module merkt het en gaat vanzelf terug naar `never`. Zet bij een oudere versie van
+  de module `spoof_version` met de hand terug op `never`.
 - **De WebUI wil niet openen op Magisk.** Gebruik [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) of [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) of [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases).
 
 <!-- doc-footer -->

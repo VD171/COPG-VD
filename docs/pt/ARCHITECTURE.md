@@ -58,8 +58,8 @@ escopo é tomada no início do zygote, então **mudar o escopo, os motores ou
 Cada um é independente e alternável.
 
 - **Campos de Build (`motor_jni`).** Reescreve `android.os.Build.*` (e `Build.VERSION.*`)
-  no processo alvo via JNI, para que o código Java leia os valores falsificados.
-- **Hook de propriedades (`motor_prop_hook`).** Apresenta as propriedades de sistema falsificadas ao
+  no processo alvo via JNI, para que o código Java leia os valores do spoof.
+- **Hook de propriedades (`motor_prop_hook`).** Apresenta as propriedades de sistema com spoof ao
   processo por meio de um remapeamento clean-room, por processo, da área de propriedades (`prop_virtualizer`).
   É um remapeamento de memória, não um hook de função, então não há pegada de função com hook.
 - **resetprop (em todo o dispositivo).** Escreve as propriedades de sistema por grupo: identidade, versão,
@@ -78,24 +78,35 @@ O processo injetado roda no domínio SELinux do zygote, que por padrão não con
 `/data/adb`. O módulo traz sua própria `sepolicy.rule` para permitir isso, e, como fallback,
 pode ler a configuração por meio do seu diretório de módulo aberto (`getModuleDir`), de modo que continua
 funcionando mesmo se um build do Zygisk parar de conceder o caminho. O arquivo é feito parse com um pequeno
-parser JSON embutido (`jsmn`), um arquivo que não faz parse significa que o módulo não falsifica nada.
+parser JSON embutido (`jsmn`), um arquivo que não faz parse significa que o módulo não faz spoof de nada.
 
 ## Mantendo o perfil atualizado
 
 O `fingerprint-update.sh` atualiza os campos de build a partir da imagem de fábrica Google mais recente,
-pela WebUI ou uma vez por boot. Ele usa o próprio downloader embarcado do módulo (não um `curl`/`wget`
-do `PATH`), valida cada valor antes de usar, nunca retrocede e recusa um
-perfil que falsifica um dispositivo diferente. `android.os.Build` é escrito no início do zygote, então
+pela WebUI ou uma vez por boot. Ele usa o `curl` quando o dispositivo tem um, senão o `wget` do busybox do
+gerenciador de root, confere uma assinatura em tudo o que baixa, valida cada valor
+antes de usar, nunca retrocede e não aplica nada quando o dispositivo ou o build do
+perfil não está na lista. `android.os.Build` é escrito no início do zygote, então
 os novos valores chegam aos apps na próxima reinicialização. Veja [USER-GUIDE.md](USER-GUIDE.md) para o lado do
 usuário e [CONFIGURATION.md](CONFIGURATION.md) para os campos.
 
-## Por que a versão do Android não é falsificada por padrão
+## Por que não há spoof da versão do Android por padrão
 
 Elevar `SDK_INT` / `ANDROID_VERSION` acima do que o framework da ROM realmente é faz com que os apps
 chamem APIs que não existem, o que trava os apps do Google e reinicia o telefone em um
 softloop. O grupo de versão é, portanto, desligado por padrão e protegido por trás do
-`spoof_version`, e desde a v6.19 o SDK é adicionalmente limitado ao valor real do framework sob **todas** as políticas (Force incluído), então nem mesmo um perfil forçado com SDK mais alto pode causar softloop (o Force ainda força os campos de texto da versão). O módulo lê a versão real de `/system/build.prop`, nunca do
-`getprop`, porque o `getprop` é exatamente o que ele falsifica. Veja a armadilha em
+`spoof_version`, e o número do SDK nunca é elevado acima do real, qualquer que seja a política.
+
+A política é decidida uma vez por boot, antes do zygote, pelo `module/version.sh`, que a grava em
+`/data/adb/COPG-VD/version.state`. A biblioteca e os scripts leem essa mesma decisão. A regra que
+transforma uma política e um perfil em valores fica no mesmo arquivo, com uma gêmea para a
+biblioteca em `zygisk/version_rule.hpp`, e o `tests/version-rule-test.sh` confere se as duas sempre
+concordam. Uma inicialização com a versão alterada fica em teste: se o processo central do Android
+precisar iniciar de novo, ou se o boot nunca se completar, a política volta para `never` até o
+usuário escolher de novo.
+
+O módulo lê a versão real de `/system/build.prop`, nunca do `getprop`, porque o `getprop` é
+exatamente onde ele faz spoof. Veja a armadilha em
 [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
 
 <!-- doc-footer -->

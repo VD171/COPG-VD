@@ -62,7 +62,7 @@
 
 ## Waarom
 
-Apps weigeren steeds vaker te draaien, of schakelen stilletjes terug, wanneer het apparaat dat ze zien geen schoon, gecertificeerd toestel is: Play Integrity, DRM-niveaus en app-specifieke apparaatcontroles lezen allemaal de build-fingerprint en de systeemeigenschappen. COPG-VD herschrijft die identiteit zodat apps een coherente Pixel zien (of elk apparaat dat je instelt) in plaats van je echte. Met een werkende fingerprint heb je meestal geen PlayIntegrityFix of GooglePhotosUnlimited nodig: het is een lichter, robuuster alternatief, en standaard beperkt het de spoof tot de Google Play-stack, zodat de rest van je systeem met rust wordt gelaten.
+Apps weigeren steeds vaker te draaien, of schakelen stilletjes terug, wanneer het apparaat dat ze zien geen schoon, gecertificeerd toestel is: certificeringscontroles, DRM-niveaus en app-specifieke apparaatcontroles lezen allemaal de build-fingerprint en de systeemeigenschappen. COPG-VD herschrijft die identiteit zodat apps een coherente Pixel zien (of elk apparaat dat je instelt) in plaats van je echte. Met een werkende fingerprint heb je meestal geen PlayIntegrityFix of GooglePhotosUnlimited nodig: het is een lichter, robuuster alternatief, en standaard beperkt het de spoof tot de Google Play-stack, zodat de rest van je systeem met rust wordt gelaten.
 
 ## Functies
 
@@ -71,8 +71,8 @@ Apps weigeren steeds vaker te draaien, of schakelen stilletjes terug, wanneer he
 - **Beheer per veld:** elk Build-veld kan worden ingesteld, leeggemaakt, verwijderd of overgeslagen, met een `global_fields`-lijst voor waarden die apparaatbreed consistent moeten blijven.
 - **Altijd verse fingerprint:** een Pixel-profiel zit standaard meegeleverd en vernieuwt zichzelf eens per boot vanuit de nieuwste fabrieksimage van Google, je kunt ook een ander Pixel-profiel ophalen vanuit de WebUI. Het gaat nooit terug en weigert een profiel voor een ander apparaat.
 - **Veilig Android-versiebeleid:** de SDK wordt onder geen enkel beleid boven je echte framework getild (dat doet alleen de telefoon softloopen).
-- **Analyze:** controleert de config tegen je ROM en props en markeert alles wat incoherent is voordat het apps bereikt.
-- **WebUI:** vijf tabbladen om alles aan te sturen, ze draaien lokaal, en alleen de update-functies bereiken het internet wanneer je ze gebruikt. Het configuratiebestand draagt alle instellingen, zodat ze een module-update overleven.
+- **Analyseren:** controleert de config tegen je ROM en props en markeert alles wat incoherent is voordat het apps bereikt.
+- **WebUI:** zes tabbladen om alles aan te sturen, ze draaien lokaal, en alleen de update-functies bereiken het internet wanneer je ze gebruikt. Het configuratiebestand draagt alle instellingen, zodat ze een module-update overleven.
 - **Incrementele zelfupdate (VDLU)** en een native bibliotheek met **vier ABI's** (arm64-v8a, armeabi-v7a, x86, x86_64).
 
 ## AI-agents
@@ -99,22 +99,22 @@ Alles wordt geconfigureerd in `/data/adb/COPG-VD/COPG-VD.json`, of vanuit de Web
 `scope_mode` bepaalt welke processen de gespoofte identiteit krijgen. In een modus met beperkte scope wordt de identiteit per proces geleverd door Zygisk en lekt deze niet via de globale eigenschappen naar de rest van het systeem.  
 * **Google Play** (`playstore`, de standaard): alleen de Play-stack (Google Play services, het bijbehorende unstable-proces en de Play Store).  
 * **Global**: het hele apparaat, elk proces ziet het.  
-* **Whitelist**: alleen de apps in `scope_whitelist`.  
-* **Blacklist**: elke app behalve die in `scope_blacklist`.  
+* **Witte lijst**: alleen de apps in `scope_whitelist`.  
+* **Zwarte lijst**: elke app behalve die in `scope_blacklist`.  
 
 ### Engines: hoe de spoof wordt geleverd
 Elk is onafhankelijk en kan worden uitgeschakeld:  
-* **Build fields (JNI)**: herschrijft `android.os.Build.*` in de beoogde processen.  
-* **Property hook**: presenteert de gespoofte systeemeigenschappen aan de beoogde processen (een clean-room herindeling per proces van het eigenschappengebied, zonder functiehook).  
+* **Build-velden (JNI)**: herschrijft `android.os.Build.*` in de beoogde processen.  
+* **Property-hook**: presenteert de gespoofte systeemeigenschappen aan de beoogde processen (een clean-room herindeling per proces van het eigenschappengebied, zonder functiehook).  
 * **resetprop**: herschrijft de systeemeigenschappen, beheerd per groep: identiteit, versie, bootstatus, SELinux, adb/usb, anti-emulator en een opschoonronde. In een modus met beperkte scope blijven de groepen identiteit en versie buiten de apparaatbrede resetprop (Zygisk levert ze per proces), de groepen boot/lock/SELinux blijven globaal.  
 * **DRM / Widevine** (standaard uit): rapporteert een gekozen Widevine-beveiligingsniveau, L1 of L3, aan de apps die het lezen. Standaard volgt het het bereik hierboven, stel `drm_targets` (een lijst met apps) in om de DRM-spoof **alleen** op die apps toe te passen, onafhankelijk van `scope_mode`: de module blijft in een vermelde app geladen, alleen voor de DRM-hook, zelfs wanneer die app buiten het hoofdbereik valt. Leeg of afwezig betekent het bereik volgen. (Vereist een bereikmodus, niet Global.)  
 
 ### Velden: instellen, leeg, verwijderen of overslaan
 Binnen het `COPG-VD`-object heeft elk Build-veld vier toestanden:  
 * **Set**: `"KEY": "value"` schrijft de waarde.  
-* **Empty**: `"KEY": ""` schrijft een lege waarde.  
+* **Leeg**: `"KEY": ""` schrijft een lege waarde.  
 * **Delete**: noem de sleutel in een `"COPG-VD-Delete": [ ... ]` op het hoogste niveau om deze te verwijderen (een Build-veld wordt null, een eigenschap wordt verwijderd met `resetprop --delete`).  
-* **Skip**: laat de sleutel volledig weg, de eigen waarde van de ROM blijft behouden.  
+* **Overslaan**: laat de sleutel volledig weg, de eigen waarde van de ROM blijft behouden.  
 
 Een lijst `"global_fields": [ ... ]` past de genoemde Build-velden apparaatbreed toe, zelfs in een modus met beperkte scope, om een waarde overal consistent te houden: alleen voor velden die veilig zijn voor de coherentie (de security patch bijvoorbeeld), nooit de identiteit en nooit de groep van de Android-versie.  
 
@@ -155,39 +155,42 @@ Een lijst `"global_fields": [ ... ]` past de genoemde Build-velden apparaatbreed
 }
 ```
 Zorg ervoor dat je strings alleen tussen dubbele aanhalingstekens gebruikt.  
-Het blok hierboven en `module/COPG-VD.json.example` worden dagelijks ververst door de [Update COPG-VD.json](.github/workflows/update-json.yml) workflow, rechtstreeks uit de nieuwste factory image van Google.  
+Het blok hierboven en `module/COPG-VD.json.example` worden bij elke release bijgewerkt, rechtstreeks uit de nieuwste Google-factory-image.  
 
 ### De fingerprint actueel houden
-`fingerprint-update.sh` haalt dat bestand op en werkt je configuratie bij, vanuit de WebUI (**Check Update** / **Update Now**) of vanzelf **één keer per boot** (**Auto-update JSON on boot**, standaard aan).  
+`fingerprint-update.sh` haalt dat bestand op en werkt je configuratie bij, vanuit de WebUI (**Controleer op update** / **Nu bijwerken**) of vanzelf **één keer per boot** (**JSON automatisch bijwerken bij opstarten**, standaard aan).  
 * `/data/adb/COPG-VD/COPG-VD.json` wordt ter plekke bijgewerkt, en de vorige inhoud wordt ernaast bewaard als `COPG-VD.json.bak`.  
-* Alleen de build-velden worden herschreven (fingerprint, ID, incremental, timestamp, security patch, SDK, UUID, host, user). Al het andere dat je hebt aangepast blijft behouden: extra sleutels, `scope_mode`, `BOOTLOADER`/`BOARD`/`HARDWARE`, andere objecten, sleutelvolgorde en opmaak.  
+* Alleen de build-velden worden herschreven (fingerprint, ID, display, incremental, timestamp, security patch, preview SDK, SDK fingerprint, UUID, host, user). Al het andere dat je hebt aangepast blijft behouden: extra sleutels, `scope_mode`, `BOOTLOADER`/`BOARD`/`HARDWARE`, andere objecten, sleutelvolgorde en opmaak.  
 * Het gaat nooit achteruit: een upstream build die ouder is dan de geïnstalleerde wordt geweigerd. Dit is
-  routine (de repository kan achterlopen op een configuratie die je met de hand hebt bijgewerkt) en het is ook de bescherming die
-  het meest telt op Android, waar de enige beschikbare downloader busybox `wget` is, die geen
-  TLS-certificaten kan valideren: om dezelfde reden wordt elke waarde gevalideerd voor gebruik.  
-* Als je profiel **een ander apparaat** spooft (andere `BRAND`/`DEVICE`/`MANUFACTURER`/`MODEL`/`PRODUCT`), wordt er niets toegepast: een Pixel-fingerprint op een ander profiel is slechter dan een oude fingerprint.  
+  routine (de repository kan achterlopen op een configuratie die je met de hand hebt bijgewerkt). Downloads gebruiken `curl` wanneer
+  het apparaat er een heeft, anders de busybox `wget` van de rootmanager, die geen
+  TLS-certificaten kan valideren: daarom draagt alles wat wordt opgehaald een handtekening die eerst wordt gecontroleerd, en
+  wordt elke waarde gevalideerd voor gebruik.  
+* Als je profiel **een andere Pixel** is, wordt het bijgewerkt binnen zijn eigen kanaal, gevonden aan de hand van de exacte build. Als het apparaat of de build niet in de lijst staat (andere `BRAND`/`DEVICE`/`MANUFACTURER`/`MODEL`/`PRODUCT`), wordt er niets toegepast: een Pixel-fingerprint op een ander profiel is slechter dan een oude fingerprint.  
 * Bij het booten draait het op de achtergrond en blijft het ongeveer 10 minuten opnieuw proberen, omdat wifi meestal nog niet beschikbaar is wanneer het booten klaar is. Het vertraagt het booten nooit.  
 * `resetprop` wordt direct na een update opnieuw toegepast, maar `android.os.Build` wordt geschreven door de zygisk-module wanneer zygote start: **herstart** om de nieuwe waarden bij de apps te laten komen.  
 * Logboek op `/data/adb/COPG-VD/update.log`.  
 
-### Android-versie: en waarom die niet gespooft wordt
-`ANDROID_VERSION`, `SDK_INT`, `SDK_FULL` en `CODENAME` beschrijven **jouw ROM**, niet het apparaat dat gespooft wordt. Apps vertellen dat de SDK nieuwer is dan het framework werkelijk is, laat ze API's aanroepen die niet bestaan: de apps van Google crashen, de telefoon herstart, en het begint opnieuw. Het booten zelf voltooit, dus het is een **softloop** en er verschijnt niets in de bootlogs.  
+### Android-versie
+`ANDROID_VERSION`, `SDK_INT`, `SDK_FULL` en `CODENAME` beschrijven **jouw ROM**, niet het apparaat dat gespooft wordt, dus standaard worden ze niet gewijzigd. Wil je dat apps een andere versie zien, dan beslis je dat zelf met **Android-versie spoofen** in het tabblad Apparaat, dat laat zien wat elke keuze zou doen voordat je herstart.  
 * Ze zitten niet in de meegeleverde configuratie en de updater schrijft ze nooit.  
-* **Spoof Android version** in de WebUI bepaalt of ze überhaupt worden toegepast:  
-  * **Never** (standaard): de eigen versie van de ROM wordt gebruikt.  
-  * **Up to this ROM**: alleen wat die niet overschrijdt, wat in de praktijk betekent dat de SDK verlaagd wordt.  
-  * **Force**: forceert de andere versievelden precies zoals de configuratie vraagt, maar de SDK wordt ook hier nog steeds afgetopt op de waarde van jouw ROM (de SDK boven het echte framework tillen softloopt alleen en heeft geen legitiem nut), dus sinds v6.19 **softloopt Force niet meer**.  
+* De keuzes:  
+  * **Nooit** (standaard): de eigen versie van de ROM wordt gebruikt.  
+  * **Tot deze ROM**: de versie uit het profiel, als die gelijk of ouder is. Versie, SDK en codename worden samen toegepast of helemaal niet: één ervan is genoeg en de rest wordt aangevuld, en waarden die niet bij elkaar horen worden geweigerd.  
+  * **Forceren**: de versie en codename precies zoals in het profiel, ook als die nieuwer zijn dan jouw ROM. Apps kunnen tegenstrijdige waarden opmerken, en de apps van Google kunnen crashen. Het blijft aan tot je het wijzigt.  
+* **Het SDK-nummer komt nooit boven het echte**, welke keuze je ook maakt: apps zouden API's aanroepen die niet bestaan, de apps van Google crashen, en de telefoon blijft steeds opnieuw herstarten (een **softloop**).  
+* **Het draait zichzelf terug.** Als de telefoon met een gewijzigde versie in een softloop raakt of niet klaar komt met opstarten, gaat de module terug naar **Nooit** en meldt de WebUI dat. Tik op **Opnieuw proberen** om het nog eens te proberen.  
 * De echte versie wordt gelezen uit `/system/build.prop`, nooit uit `getprop`: dat is namelijk juist wat deze module vervalst.  
 
 ### Analyze
-**Analyze** in de WebUI (of `fingerprint-update.sh analyze`) controleert de configuratie zoals die is: de versie ten opzichte van de ROM, of het bestand nog überhaupt parseerbaar is (een kapot bestand zorgt ervoor dat de module **niets** spooft, en alleen logcat zegt dat), of de fingerprint overeenkomt met de velden eromheen, sleutels die de module niet leest, datums, en of de props al dragen wat de configuratie vraagt.  
+**Analyseren** in de WebUI (of `fingerprint-update.sh analyze`) controleert de configuratie zoals die is: de versie ten opzichte van de ROM, of het bestand nog überhaupt parseerbaar is (een kapot bestand zorgt ervoor dat de module **niets** spooft, en alleen logcat zegt dat), of de fingerprint overeenkomt met de velden eromheen, sleutels die de module niet leest, datums, en of de props al dragen wat de configuratie vraagt.  
 
 ### WebUI
-De WebUI is optioneel (alles kan rechtstreeks in de JSON-configuratie worden bewerkt) maar het is de makkelijke manier om de module aan te sturen. Hij heeft vijf tabbladen: **About**, **Device** (elk veld, ingesteld per toestand, gegroepeerd per categorie), **Spoofing** (scope en engines), **System** (de resetprop-groepen) en **Tools** (Analyze, Check Update, Update Now, Backup/Restore en de auto-update bij het booten). Alles wat hij nodig heeft, zit in de module, alleen de update-functies bereiken het internet wanneer je ze gebruikt.  
+De WebUI is optioneel (alles kan rechtstreeks in de JSON-configuratie worden bewerkt) maar het is de makkelijke manier om de module aan te sturen. Hij heeft zes tabbladen: **Over**, **Apparaat** (elk veld, ingesteld per toestand, gegroepeerd per categorie), **Spoofing** (scope en engines), **Systeem** (de resetprop-groepen), **Hulpmiddelen** (Analyseren, Controleer op update, Nu bijwerken, Pixel-profiel ophalen, Back-up/Herstel, de auto-update bij het booten, het live logboek en Diagnostiek) en **Updates** (updates van de module zelf). Alles wat hij nodig heeft, zit in de module, alleen de update-functies bereiken het internet wanneer je ze gebruikt.  
 Als je een Magisk-gebruiker bent, gebruik dan KsuWebUI van KOW (https://github.com/KOWX712/KsuWebUIStandalone/releases). Je kunt ook WebUI-X Portable van MMRL gebruiken (https://github.com/MMRLApp/WebUI-X-Portable/releases) of STingerLab-SN (https://github.com/dnascorpionofficial/STingerLab-SN/releases).  
 
 ### Instellingen in de configuratie
-`COPG-VD.json` draagt zijn instellingen naast het profiel, zodat je keuzes met een back-up meereizen en met de hand bewerkt kunnen worden: `scope_mode`, de engine-schakelaars, de resetprop-groepen, `global_fields`, en een `COPG-VD-Settings`-object (`resetprop`, `autoupdate`, `spoof_version`). Alles zit in dit ene bestand: de bootscripts en de WebUI lezen de instellingen er rechtstreeks uit, zodat je keuzes een module-update overleven. `"spoof_version": "force"` wordt vanuit het bestand geweigerd en teruggeschaald: het herstellen van een oude back-up mag het niet achter je rug om opnieuw scherpstellen.  
+`COPG-VD.json` draagt zijn instellingen naast het profiel, zodat je keuzes met een back-up meereizen en met de hand bewerkt kunnen worden: `scope_mode`, de engine-schakelaars, de resetprop-groepen, `global_fields`, en een `COPG-VD-Settings`-object (`resetprop`, `autoupdate`, `spoof_version`). Alles zit in dit ene bestand: de bootscripts en de WebUI lezen de instellingen er rechtstreeks uit, zodat je keuzes een module-update overleven. `"spoof_version": "force"` heeft ook de bevestiging nodig die in de WebUI van die telefoon is gegeven, dus het herstellen van een oude back-up kan het niet achter je rug om inschakelen.  
 
 ## Incrementele updates (VDLU)
 
@@ -237,15 +240,15 @@ COPG-VD bevat de **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate) (VDLU)*
 
 ## Licentie
 
-**AGPL-3.0-or-later**: zie [LICENSE](LICENSE). COPG-VD is een fork door VD171 van de originele COPG van AlirezaParsi (Apache-2.0), opnieuw gelicentieerd onder de GNU AGPL-3.0-or-later. NETWERK-COPYLEFT: wie een gewijzigde versie draait, ook als dienst, moet de broncode aanbieden.
+**AGPL-3.0-or-later**: zie [LICENSE](LICENSE). COPG-VD is een fork door VD171 van de originele COPG van AlirezaParsi (Apache-2.0), opnieuw gelicentieerd onder de GNU AGPL-3.0-or-later. NETWERK-COPYLEFT: wie een gewijzigde versie draait, ook als dienst, moet de broncode aanbieden. Componenten van derden worden vermeld in [NOTICE](NOTICE.md).
 
 ## Handelsmerken
 
-COPG-VD is een onafhankelijk, niet-officieel project. Het is niet geassocieerd met, onderschreven door of gesponsord door Google LLC. "Google", "Google Play", "Play Integrity", "Pixel", "Android" en gerelateerde namen en logo's zijn handelsmerken van Google LLC. COPG-VD draait volledig op je toestel.
+COPG-VD is een onafhankelijk, niet-officieel project. Het is niet geassocieerd met, onderschreven door of gesponsord door Google LLC. "Google", "Google Play", "Pixel", "Android" en gerelateerde namen en logo's zijn handelsmerken van Google LLC. COPG-VD draait volledig op je toestel.
 
-## Tags
+## Labels
 
-`Zygisk` `KernelSU` `APatch` `Magisk` `device-spoofing` `fingerprint` `PlayIntegrity` `Pixel` `build.prop` `resetprop` `root` `Android` `COPG-VD`
+`Zygisk` `KernelSU` `APatch` `Magisk` `device-spoofing` `fingerprint` `PlayIntegrityFix` `Pixel` `build.prop` `resetprop` `root` `Android` `COPG-VD`
 
 ---
 

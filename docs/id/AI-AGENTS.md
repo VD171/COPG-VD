@@ -43,7 +43,7 @@ menggunakan keduanya:
 
 `/data/adb/COPG-VD/COPG-VD.json` adalah objek JSON biasa. Modul membacanya dari proses yang diinjeksi
 melalui aturan SELinux khusus yang disertakannya sendiri, file ini tidak menyimpan kredensial. Contoh yang
-disertakan ada di `module/COPG-VD.json.example`, disegarkan setiap hari dari citra pabrik Google terbaru.
+disertakan ada di `module/COPG-VD.json.example`, disegarkan pada setiap rilis dari citra pabrik Google terbaru.
 
 Aturan yang harus diikuti agen:
 
@@ -51,12 +51,14 @@ Aturan yang harus diikuti agen:
 - **Setiap field bersifat opsional.** Field yang tidak disediakan akan dilewati dan nilai milik ROM
   dipertahankan.
 - Kunci tingkat atas yang mengarahkan modul adalah `scope_mode`, `scope_whitelist`, `scope_blacklist`,
-  `motor_drm`, `drm_targets`, `global_fields`, `process_overrides`, objek `COPG-VD` (field Build), daftar
+  `motor_jni`, `motor_prop_hook`, `prop_method`, `motor_drm`, `drm_targets`, `global_fields`, `process_overrides`, `resetprop`, objek `COPG-VD` (field Build), daftar
   `COPG-VD-Delete`, dan objek `COPG-VD-Settings` (`resetprop`, `autoupdate`, `spoof_version`). [Referensi
   konfigurasi](CONFIGURATION.md) mendokumentasikan masing-masing.
-- `"spoof_version": "force"` ditolak ketika berasal dari file di disk dan diturunkan saat dibaca, sehingga
-  memulihkan cadangan lama tidak dapat mengaktifkannya kembali secara diam-diam. Atur kebijakan versi
-  melalui pengaturan, bukan dengan menulis `force` secara manual.
+- `"spoof_version": "force"` hanya berfungsi bersama konfirmasi yang diberikan di WebUI ponsel tersebut,
+  sehingga memulihkan cadangan lama tidak dapat mengaktifkannya secara diam-diam. Menulis `force` secara
+  manual tidak berpengaruh: minta pengguna memilihnya di tab Perangkat.
+- `sh /data/adb/modules/COPG-VD/version.sh preview [never|rom|force]` memberi tahu apa yang akan dilakukan
+  suatu kebijakan versi dengan konfigurasi saat ini, tanpa mengubah apa pun.
 - Setelah mengedit file, jalankan **`analyze`** (di bawah): file yang tidak dapat diurai membuat modul
   tidak memalsukan **apa pun**, dan hanya logcat yang memberitahukannya.
 
@@ -75,16 +77,16 @@ keluarnya `0` saat berhasil dan bukan nol saat gagal.
 
 | Verb | Apa yang dilakukan | Keluaran umum |
 |---|---|---|
-| `check` | Membandingkan profil terpasang dengan build hulu terbaru, tidak menulis apa pun. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: no-config` |
-| `apply` | Mengambil profil terbaru dan menggabungkannya ke dalam config (hanya field Build, kunci Anda yang lain dipertahankan). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: failed` |
-| `analyze` | Mengaudit config apa adanya (parse, versi vs ROM, koherensi fingerprint, kunci tak dikenal, tanggal, props). Mencetak laporan, kode keluar mencerminkan temuan red/warn. | laporan teks |
-| `fetch-index` | Mengunduh dan memverifikasi indeks perangkat yang ditandatangani dan mencetaknya (`index.json`). | JSON indeks \| `status: sig-failed` \| `status: download-failed` |
-| `fetch <path>` | Mengunduh `build.prop` satu perangkat (path dari indeks, mis. `pixel-9a/latest.prop`) dan menulis field Build-nya ke dalam config. | `status: fetched` \| `status: bad-path` \| `status: map-failed` \| `status: write-failed` |
+| `check` | Membandingkan profil terpasang dengan build hulu terbaru, tidak menulis apa pun. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: unknown-build` \| `status: skipped-custom-device` \| `status: no-config` \| `status: failed` |
+| `apply` | Mengambil profil terbaru dan menggabungkannya ke dalam config (hanya field Build, kunci Anda yang lain dipertahankan). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: unknown-build` \| `status: failed` |
+| `analyze` | Mengaudit config apa adanya (parse, versi vs ROM, koherensi fingerprint, kunci tak dikenal, tanggal, props). Mencetak laporan dan keluar dengan kode bukan nol hanya pada temuan red. | laporan teks, lalu `status: analyze-ok` \| `status: analyze-warn` \| `status: analyze-red` |
+| `fetch-index` | Mengunduh dan memverifikasi indeks perangkat yang ditandatangani dan mencetaknya (`index.json`). | JSON indeks \| `status: sig-failed` \| `status: download-failed` \| `status: bad-index` \| `status: no-downloader` |
+| `fetch <path>` | Mengunduh `build.prop` satu perangkat (path dari indeks, mis. `pixel-9a/latest.prop`) dan menulis field Build-nya ke dalam config. | `status: fetched` \| `status: no-arg` \| `status: bad-path` \| `status: no-downloader` \| `status: download-failed` \| `status: sig-failed` \| `status: bad-prop` \| `status: map-failed` \| `status: no-config` \| `status: write-failed` |
 | `sync-settings` | Memigrasi state/config dari tata letak datar lama ke `/data/adb/COPG-VD/`. | - |
 | `migrate` | Migrasi config sekali jalan antar versi modul. | `status: migrated` \| `status: nothing-to-migrate` |
 | `boot` | Pembaruan otomatis sekali per boot, ditujukan untuk `service.sh`, bukan penggunaan interaktif. | menulis `update.status` |
 
-Setiap unduhan divalidasi sebelum digunakan (satu-satunya pengunduh di perangkat adalah `wget` busybox, yang
+Setiap unduhan divalidasi sebelum digunakan (`curl` dipakai bila perangkat memilikinya, jika tidak `wget` busybox, yang
 tidak dapat memvalidasi TLS), dan pembaru profil tidak pernah mundur: build hulu yang lebih tua dari yang
 terpasang ditolak. Indeks feed dan setiap `.prop` membawa tanda tangan ed25519 terpisah yang diverifikasi
 sebelum konten dibaca.

@@ -32,17 +32,18 @@
 Das gesamte Modul wird von einer Datei gesteuert: `/data/adb/COPG-VD/COPG-VD.json`. Die WebUI schreibt
 sie für dich, aber du kannst sie von Hand bearbeiten. Ein mitgeliefertes Beispiel liegt unter
 `module/COPG-VD.json.example`.
-Dies ist die einzige Quelle der Wahrheit, die Kopie im Modulverzeichnis ist nur ein
-schreibgeschützter Standard. Eine aus einer älteren Version übrig gebliebene Konfiguration unter
+Dies ist die einzige Quelle der Wahrheit. Die Kopie im Modulverzeichnis ist nur eine
+Aufzeichnung dessen, was der letzte Boot angewandt hat. Eine aus einer älteren Version übrig gebliebene Konfiguration unter
 `/data/adb/COPG-VD.json` wird automatisch in dieses Verzeichnis verschoben. Das eigene
-Log und der Zustand des Moduls (`update.log`, `update.state`) liegen ebenfalls hier.
+Log und der Zustand des Moduls (`update.log`, `update.state`, `version.state`) und der Ordner des
+Modul-Updaters (`vdlu/`) liegen ebenfalls hier.
 
 Regeln:
 
 - **Strings verwenden nur doppelte Anführungszeichen**, wie in JSON.
 - **Jedes Feld ist optional.** Ein nicht angegebenes Feld wird übersprungen, und der eigene
   Wert der ROM bleibt erhalten.
-- Führe nach dem Bearbeiten von Hand **Analyze** aus: eine Datei, die nicht parst, lässt das
+- Führe nach dem Bearbeiten von Hand **Analysieren** aus: eine Datei, die nicht parst, lässt das
   Modul **nichts** vortäuschen, und nur logcat sagt es.
 
 ## Top-Level-Schlüssel
@@ -52,15 +53,18 @@ Regeln:
 | `scope_mode` | string | `playstore` (Standard), `global`, `whitelist` oder `blacklist`. Siehe [USER-GUIDE.md](USER-GUIDE.md). |
 | `scope_whitelist` | array | Pakete, die die Täuschung erhalten, wenn `scope_mode` auf `whitelist` steht. |
 | `scope_blacklist` | array | Pakete, die ausgeschlossen werden, wenn `scope_mode` auf `blacklist` steht. |
+| `scope_playstore_targets` | array | Prozesse, die die Täuschung erhalten, wenn `scope_mode` auf `playstore` steht. Leer oder fehlend bedeutet Google Play-Dienste, deren unstable-Prozess und den Play Store. |
 | `COPG-VD` | object | Das Profil: die zu präsentierenden Build-Felder (siehe unten). |
 | `COPG-VD-Delete` | array | Feldnamen, die entfernt statt gesetzt werden (ein Build-Feld wird null, eine Property wird mit `resetprop --delete` entfernt). |
 | `COPG-VD-Settings` | object | Moduleinstellungen, die mit dem Profil reisen (siehe unten). |
 | `motor_jni` | bool | Build-Felder-Engine (schreibt `android.os.Build.*` um). Standard `true`. |
-| `motor_prop_hook` | bool | Property-Engine pro Prozess (Clean-Room-Property-Remap). Standard `true`. |
+| `motor_prop_hook` | bool | Property-Engine pro Prozess (Clean-Room-Property-Remap). Sie läuft nur, wenn `prop_method` auf `mmap` steht. |
+| `prop_method` | string | `off` (Standard) oder `mmap`. Mit `off` tut die Property-Engine nichts. |
+| `resetprop` | object | Die geräteweiten Property-Gruppen: `{ "enabled": true, "grupos": { "identity": true } }`. Die Gruppen sind `identity`, `version`, `boot_state`, `selinux_bootmode`, `adb_usb`, `anti_emulator` und `cleanup`. Eine weggelassene Gruppe ist an. |
 | `motor_drm` | bool | DRM-/Widevine-Engine. Standard `false`. |
 | `drm_targets` | array | Apps, die die DRM-Täuschung unabhängig von `scope_mode` erhalten. Leer = dem Scope folgen. |
 | `global_fields` | array | Build-Felder, die auch in einem Scope-Modus geräteweit angewandt werden, nur für kohärenzsichere Felder. |
-| `process_overrides` | object | Feld-Overrides pro Prozess: `{ "process.name": { "FIELD": "value" } }`. |
+| `process_overrides` | object | Feld-Overrides pro Prozess: `{ "process.name": { "FIELD": "value" } }`. Ein Eintrag gilt auch für die Unterprozesse dieser App. |
 | `verbose_logs` | bool | Zusätzliche logcat-Details zum Debuggen. Standard `false`. |
 
 ## Das `COPG-VD`-Profilobjekt
@@ -70,18 +74,20 @@ Jeder Eintrag ist ein Gerätefeld, das den anvisierten Prozessen präsentiert wi
 | Gruppe | Felder |
 |---|---|
 | Identität | `BRAND`, `DEVICE`, `MANUFACTURER`, `MODEL`, `PRODUCT`, `FINGERPRINT`, `BOARD`, `HARDWARE` |
-| Build-ID | `DISPLAY`, `ID`, `INCREMENTAL`, `TIMESTAMP`, `TIME`, `HOST`, `USER`, `TYPE`, `TAGS`, `BOOTLOADER` |
-| Attestierung | `SECURITY_PATCH`, `FIRST_API_LEVEL`, `DEVICE_INITIAL_SDK_INT`, `UUID`, `SDK_FINGERPRINT` |
-| Version (speziell) | `ANDROID_VERSION`, `RELEASE`, `SDK_INT`, `SDK`, `SDK_FULL`, `CODENAME`, `PREVIEW_SDK` |
+| Build-ID | `DISPLAY`, `ID`, `INCREMENTAL`, `TIMESTAMP`, `HOST`, `USER`, `BOOTLOADER`, `ODM_SKU`, `SKU` |
+| Attestierung | `SECURITY_PATCH`, `FIRST_API_LEVEL`, `UUID`, `SDK_FINGERPRINT` |
+| Version (speziell) | `ANDROID_VERSION`, `SDK_INT`, `SDK_FULL`, `CODENAME`, `PREVIEW_SDK` |
 
-Die `*_FOR_ATTESTATION`-Varianten (`BRAND_FOR_ATTESTATION`, `DEVICE_FOR_ATTESTATION`,
-`MANUFACTURER_FOR_ATTESTATION`, `MODEL_FOR_ATTESTATION`, `PRODUCT_FOR_ATTESTATION`) lassen den
-Attestierungspfad einen anderen Wert als den einfachen melden, sodass der Keystore kohärent bleibt.
+Die `*_FOR_ATTESTATION`-Build-Felder (`BRAND_FOR_ATTESTATION`, `DEVICE_FOR_ATTESTATION`,
+`MANUFACTURER_FOR_ATTESTATION`, `MODEL_FOR_ATTESTATION`, `PRODUCT_FOR_ATTESTATION`) sind keine
+eigenen Schlüssel: sie spiegeln immer das einfache Feld, sodass die beiden nie voneinander abweichen.
+`TYPE` und `TAGS` werden immer als `user` und `release-keys` präsentiert.
 
 > **Die Versionsgruppe ist speziell.** `ANDROID_VERSION`, `SDK_INT`, `SDK_FULL` und `CODENAME`
-> beschreiben deine ROM, nicht das vorgetäuschte Gerät. Das SDK über die ROM anzuheben, bringt das Telefon in
-> einen Softloop, daher wird das SDK seit v6.19 unter jeder Policy (Force inbegriffen) auf den Wert der ROM begrenzt. Sie sind nicht im mitgelieferten Profil und greifen nur, wenn
-> `COPG-VD-Settings.spoof_version` es erlaubt: siehe [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
+> beschreiben deine ROM, nicht das vorgetäuschte Gerät. Sie sind nicht im mitgelieferten Profil und
+> greifen nur, wenn `COPG-VD-Settings.spoof_version` es erlaubt. Die SDK-Nummer liegt nie über der
+> der ROM, weil das das Telefon in einen Softloop bringt. Siehe
+> [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
 
 ### Feldzustände
 
@@ -104,7 +110,8 @@ Einstellungen, die mit dem Profil reisen, sodass ein Backup deine Entscheidungen
 |---|---|---|
 | `resetprop` | bool | Ob die geräteweite resetprop-Engine läuft. |
 | `autoupdate` | bool | Ob `fingerprint-update.sh` einmal pro Boot läuft. Standardmäßig an. |
-| `spoof_version` | `never` / `rom` / `force` | Wie die Android-Versionsgruppe greift. `never` ist der Standard. Seit v6.19 wird das SDK unter jeder Policy auf den Wert der ROM begrenzt, sodass `force` die String-Felder erzwingt, aber das SDK nicht anheben kann, `force` wird beim Wiederherstellen eines Backups abgelehnt. |
+| `lang` | Sprachcode | Die zuletzt in der WebUI gewählte Sprache. |
+| `spoof_version` | `never` / `rom` / `force` | Wie die Android-Versionsgruppe greift. `never` ist der Standard. `rom` wendet eine gleiche oder ältere Version an, alle vier Felder zusammen oder keines. `force` wendet Version und Codename wie geschrieben an und braucht zusätzlich die Bestätigung in der WebUI dieses Telefons. Das SDK liegt nie über dem der ROM. |
 
 ## `global_fields`
 
@@ -115,6 +122,24 @@ ist der übliche. Lege **niemals** Identität oder die Android-Versionsgruppe hi
 ```json
 "global_fields": ["SECURITY_PATCH"]
 ```
+
+## Der Modul-Updater
+
+Der Updater des Moduls selbst hält seine eigenen Einstellungen in `/data/adb/COPG-VD/vdlu/config`, ein
+`key=value` pro Zeile. Der Tab **Updates** schreibt sie für dich.
+
+| Schlüssel | Standard | Bedeutung |
+|---|---|---|
+| `source` | `https://vd171.github.io/VD-Modules/COPG-VD` | Von wo der signierte Update-Feed gelesen wird. |
+| `channel` | `stable` | Welcher Release-Linie gefolgt wird. |
+| `auto_on_reboot` | `1` | Bei jedem Boot nach einer neuen Version suchen. Ein bereits laufendes Update wird in jedem Fall abgeschlossen. |
+| `auto_on_webui_open` | `1` | Nach einer neuen Version suchen, wenn die WebUI geöffnet wird. |
+| `net_policy` | `any` | Welche Netzwerke eine automatische Prüfung nutzen darf. |
+| `boot_retry_minutes` | `1440` | Wie lange ein Boot es weiter versucht, solange noch kein Netzwerk da ist. |
+| `profile`, `pubkey_dir`, `key_id` | `hardened`, `keyring`, `vd-2026` | Wie der Feed verifiziert wird. Lass sie, wie sie sind: ohne den richtigen Schlüssel wird jedes Update abgelehnt. |
+
+Fehlt `source`, `channel`, `key_id` oder `boot_retry_minutes`, wird der Wert beim Boot wiederhergestellt. Die beiden
+`auto_*`-Schalter sind deine Entscheidung und werden nie wiederhergestellt.
 
 ## Beispiel
 

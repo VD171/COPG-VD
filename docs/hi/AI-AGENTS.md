@@ -42,19 +42,22 @@ COPG-VD एआई और एजेंट योगदानकर्ताओं
 
 `/data/adb/COPG-VD/COPG-VD.json` एक सादा JSON ऑब्जेक्ट है। मॉड्यूल इसे इंजेक्ट किए गए प्रोसेसों से एक समर्पित
 SELinux नियम के ज़रिए पढ़ता है जिसे वह स्वयं शिप करता है, इसमें कोई क्रेडेंशियल नहीं होता। एक शिप किया गया उदाहरण
-`module/COPG-VD.json.example` में रहता है, जो नवीनतम Google फ़ैक्ट्री इमेज से प्रतिदिन ताज़ा होता है।
+`module/COPG-VD.json.example` में रहता है, जो नवीनतम Google फ़ैक्ट्री इमेज से हर रिलीज़ के साथ ताज़ा होता है।
 
 एजेंट को जिन नियमों का पालन करना चाहिए:
 
 - **स्ट्रिंग केवल दोहरे उद्धरण-चिह्नों का उपयोग करती हैं**, जैसा JSON में होता है।
 - **हर फ़ील्ड वैकल्पिक है।** जो फ़ील्ड नहीं दी जाती उसे छोड़ दिया जाता है और ROM का अपना मान बनाए रखा जाता है।
 - शीर्ष-स्तरीय कुंजियाँ जो मॉड्यूल को संचालित करती हैं वे हैं `scope_mode`, `scope_whitelist`,
-  `scope_blacklist`, `motor_drm`, `drm_targets`, `global_fields`, `process_overrides`, `COPG-VD` ऑब्जेक्ट
+  `scope_blacklist`, `motor_jni`, `motor_prop_hook`, `prop_method`, `motor_drm`, `drm_targets`,
+  `global_fields`, `process_overrides`, `resetprop`, `COPG-VD` ऑब्जेक्ट
   (Build फ़ील्ड), एक `COPG-VD-Delete` सूची और एक `COPG-VD-Settings` ऑब्जेक्ट (`resetprop`, `autoupdate`,
   `spoof_version`)। [कॉन्फ़िगरेशन संदर्भ](CONFIGURATION.md) हर एक का दस्तावेज़ीकरण करता है।
-- `"spoof_version": "force"` तब अस्वीकार कर दिया जाता है जब यह डिस्क पर की फ़ाइल से आता है और पढ़ते समय इसे
-  डाउनग्रेड कर दिया जाता है, ताकि किसी पुराने बैकअप को पुनर्स्थापित करना इसे चुपचाप फिर से सक्रिय न कर सके।
-  संस्करण नीति को सेटिंग्स के माध्यम से निर्धारित करें, `force` को हाथ से लिखकर नहीं।
+- `"spoof_version": "force"` केवल उसी फ़ोन के WebUI में दी गई पुष्टि के साथ काम करता है, ताकि किसी पुराने
+  बैकअप को पुनर्स्थापित करना इसे चुपचाप चालू न कर सके। `force` को हाथ से लिखने का कोई असर नहीं होता:
+  उपयोगकर्ता से कहें कि वह इसे डिवाइस टैब में चुने।
+- `sh /data/adb/modules/COPG-VD/version.sh preview [never|rom|force]` बताता है कि मौजूदा कॉन्फ़िग के साथ कोई
+  संस्करण नीति क्या करेगी, बिना कुछ बदले।
 - फ़ाइल संपादित करने के बाद, **`analyze`** चलाएँ (नीचे): एक फ़ाइल जो पार्स नहीं होती, मॉड्यूल को **कुछ भी** स्पूफ़
   न करने पर मजबूर कर देती है, और केवल logcat ही यह बताता है।
 
@@ -73,16 +76,16 @@ sh /data/adb/modules/COPG-VD/fingerprint-update.sh <verb> [arg]
 
 | Verb | यह क्या करता है | सामान्य आउटपुट |
 |---|---|---|
-| `check` | स्थापित प्रोफ़ाइल की तुलना नवीनतम अपस्ट्रीम बिल्ड से करता है, कुछ नहीं लिखता। | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: no-config` |
-| `apply` | नवीनतम प्रोफ़ाइल लाता है और उसे कॉन्फ़िग में मिला देता है (केवल Build फ़ील्ड, आपकी अन्य कुंजियाँ संरक्षित रहती हैं)। | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: failed` |
-| `analyze` | कॉन्फ़िग की जैसी वह है वैसी जाँच करता है (पार्स, संस्करण बनाम ROM, fingerprint सुसंगति, अज्ञात कुंजियाँ, तारीख़ें, props)। एक रिपोर्ट छापता है, exit code red/warn निष्कर्षों को दर्शाता है। | एक पाठ रिपोर्ट |
-| `fetch-index` | हस्ताक्षरित डिवाइस इंडेक्स को डाउनलोड और सत्यापित करता है और उसे छापता है (`index.json`)। | इंडेक्स JSON \| `status: sig-failed` \| `status: download-failed` |
-| `fetch <path>` | एक डिवाइस का `build.prop` डाउनलोड करता है (पथ इंडेक्स से, उदा. `pixel-9a/latest.prop`) और उसके Build फ़ील्ड कॉन्फ़िग में लिखता है। | `status: fetched` \| `status: bad-path` \| `status: map-failed` \| `status: write-failed` |
+| `check` | स्थापित प्रोफ़ाइल की तुलना नवीनतम अपस्ट्रीम बिल्ड से करता है, कुछ नहीं लिखता। | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: unknown-build` \| `status: skipped-custom-device` \| `status: no-config` \| `status: failed` |
+| `apply` | नवीनतम प्रोफ़ाइल लाता है और उसे कॉन्फ़िग में मिला देता है (केवल Build फ़ील्ड, आपकी अन्य कुंजियाँ संरक्षित रहती हैं)। | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: unknown-build` \| `status: failed` |
+| `analyze` | कॉन्फ़िग की जैसी वह है वैसी जाँच करता है (पार्स, संस्करण बनाम ROM, fingerprint सुसंगति, अज्ञात कुंजियाँ, तारीख़ें, props)। एक रिपोर्ट छापता है और केवल red निष्कर्ष पर ही non-zero के साथ बाहर निकलता है। | एक पाठ रिपोर्ट, फिर `status: analyze-ok` \| `status: analyze-warn` \| `status: analyze-red` |
+| `fetch-index` | हस्ताक्षरित डिवाइस इंडेक्स को डाउनलोड और सत्यापित करता है और उसे छापता है (`index.json`)। | इंडेक्स JSON \| `status: sig-failed` \| `status: download-failed` \| `status: bad-index` \| `status: no-downloader` |
+| `fetch <path>` | एक डिवाइस का `build.prop` डाउनलोड करता है (पथ इंडेक्स से, उदा. `pixel-9a/latest.prop`) और उसके Build फ़ील्ड कॉन्फ़िग में लिखता है। | `status: fetched` \| `status: no-arg` \| `status: bad-path` \| `status: no-downloader` \| `status: download-failed` \| `status: sig-failed` \| `status: bad-prop` \| `status: map-failed` \| `status: no-config` \| `status: write-failed` |
 | `sync-settings` | state/config को पुराने सपाट लेआउट से `/data/adb/COPG-VD/` में माइग्रेट करता है। | - |
 | `migrate` | मॉड्यूल संस्करणों के बीच एक-बार की कॉन्फ़िग माइग्रेशन। | `status: migrated` \| `status: nothing-to-migrate` |
 | `boot` | प्रति-बूट एक बार की स्वतः-अपडेट, `service.sh` के लिए अभिप्रेत, इंटरैक्टिव उपयोग के लिए नहीं। | `update.status` लिखता है |
 
-हर डाउनलोड उपयोग से पहले सत्यापित किया जाता है (डिवाइस पर एकमात्र डाउनलोडर busybox `wget` है, जो TLS सत्यापित
+हर डाउनलोड उपयोग से पहले सत्यापित किया जाता है (डिवाइस में `curl` मौजूद हो तो उसका उपयोग होता है, अन्यथा busybox `wget` का, जो TLS सत्यापित
 नहीं कर सकता), और प्रोफ़ाइल अपडेटर कभी पीछे नहीं जाता: स्थापित बिल्ड से पुराना कोई अपस्ट्रीम बिल्ड अस्वीकार कर
 दिया जाता है। फ़ीड इंडेक्स और हर `.prop` एक अलग किया हुआ ed25519 हस्ताक्षर रखते हैं जिसे सामग्री पढ़े जाने से
 पहले सत्यापित किया जाता है।

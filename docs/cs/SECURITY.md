@@ -36,6 +36,8 @@ vážně.
 
 - **Site:** https://vd171.ru
 - **Site:** https://vd.priv8.ru
+- **Site:** https://vd171.github.io/VD-Modules/
+- **Source:** https://github.com/VD171/COPG-VD
 - **Issues:** https://github.com/VD171/COPG-VD/issues
 - **GitHub:** [@VD171](https://github.com/VD171)
 - **XDA-Developers:** [@VD171](https://xdaforums.com/m/vd171.4699873/)
@@ -55,10 +57,12 @@ jako autora, pokud si to přejete.
   žádné přihlašovací údaje ani přístupové fráze.
 - Spoofing hooky jsou připojeny k živým aplikacím a mají kontrolu na null, takže poškozený
   profil elegantně degraduje místo pádu aplikace.
-- Neexistuje **žádná telemetrie a žádná síť** kromě volitelného stažení profilu, které
-  stáhne veřejný profil Pixelu přes HTTPS z
+- Neexistuje **žádná telemetrie**. Síť používají jen aktualizační funkce a každou z nich lze
+  vypnout: obnovení profilu při bootu (soubor z tohoto repozitáře), volitelné stažení profilu
+  Pixelu z
   [github.com/VictorGabriel7Dev/build.prop](https://github.com/VictorGabriel7Dev/build.prop)
-  pomocí vlastního přibaleného downloaderu modulu, ne `curl`/`wget` z `PATH`.
+  a vlastní aktualizátor modulu (feed na `vd171.github.io/VD-Modules`). Vše stažené
+  přichází přes HTTPS a jeho podpis se ověří dřív, než se použije.
 - Každý předkompilovaný binární soubor a knihovna je dohledatelný k připnutému veřejnému
   upstreamu a je sestaven v CI ze zdrojového kódu, který si můžete prohlédnout.
 

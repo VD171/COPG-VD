@@ -80,8 +80,9 @@ fork는 zygote의 메모리를 copy-on-write로 상속하므로, 각 앱은 부�
 ## 프로파일을 최신으로 유지하기
 
 `fingerprint-update.sh`는 WebUI에서 또는 부팅마다 한 번, 최신 Google factory image로부터 Build
-필드를 새로 고칩니다. 모듈 자체의 번들 다운로더(`PATH`의 `curl`/`wget`이 아님)를 사용하고, 사용 전에
-모든 값을 검증하며, 절대 뒤로 가지 않고, 다른 디바이스를 스푸핑하는 프로파일을 거부합니다.
+필드를 새로 고칩니다. 디바이스에 `curl`이 있으면 그것을 쓰고, 없으면 루트 관리자의 busybox
+`wget`을 쓰며, 가져오는 모든 것의 서명을 확인하고, 사용 전에 모든 값을 검증하며, 절대 뒤로 가지 않고,
+프로파일의 디바이스나 build가 목록에 없으면 아무것도 적용하지 않습니다.
 `android.os.Build`는 zygote 시작 시 작성되므로, 새 값은 다음 재부팅 시 앱에 도달합니다. 사용자 측에
 대해서는 [USER-GUIDE.md](USER-GUIDE.md)를, 필드에 대해서는 [CONFIGURATION.md](CONFIGURATION.md)를
 참조하세요.
@@ -90,7 +91,17 @@ fork는 zygote의 메모리를 copy-on-write로 상속하므로, 각 앱은 부�
 
 `SDK_INT` / `ANDROID_VERSION`을 ROM의 framework의 실제보다 높게 올리면 앱이 존재하지 않는 API를
 호출하게 되어, Google의 앱이 충돌하고 전화기가 softloop로 재부팅됩니다. 따라서 version 그룹은
-기본적으로 꺼져 있고 `spoof_version` 뒤에서 게이트됩니다. 그리고 v6.19부터 SDK는 추가로 **모든** 정책(Force 포함)에서 실제 framework 값으로 제한되므로, SDK를 강제로 높인 프로파일이라도 softloop할 수 없습니다(Force는 여전히 문자열 버전 필드를 강제합니다). 모듈은 실제 버전을
+기본적으로 꺼져 있고 `spoof_version` 뒤에서 게이트됩니다. 그리고 어떤 정책이든 SDK 번호는 절대
+실제 값보다 높게 올라가지 않습니다.
+
+정책은 부팅마다 한 번, zygote 이전에 `module/version.sh`가 결정하여
+`/data/adb/COPG-VD/version.state`에 기록합니다. 라이브러리와 스크립트는 모두 그 결정을 읽습니다. 정책과
+프로파일을 값으로 바꾸는 규칙은 같은 파일에 있고, 라이브러리를 위한 쌍둥이가 `zygisk/version_rule.hpp`에
+있으며, `tests/version-rule-test.sh`는 둘이 항상 일치하는지 검사합니다. 변경된 버전으로 하는 부팅은 시험
+상태입니다: Android의 핵심 프로세스가 다시 시작되어야 하거나 부팅이 끝내 완료되지 않으면, 사용자가 다시
+선택할 때까지 정책이 `never`로 돌아갑니다.
+
+모듈은 실제 버전을
 `/system/build.prop`에서 읽으며, `getprop`에서는 절대 읽지 않습니다. `getprop`이 바로 그것이
 위조하는 것이기 때문입니다. [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap)의 함정을
 참조하세요.

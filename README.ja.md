@@ -62,7 +62,7 @@
 
 ## なぜ
 
-アプリは、見えているデバイスがクリーンで認証された端末でないと、ますます動作を拒否したり、ひそかに機能を落としたりします。Play Integrity、DRM レベル、アプリ固有のデバイスチェックはいずれも build fingerprint とシステムプロパティを読み取ります。COPG-VD はその識別情報を書き換え、アプリが実際の端末ではなく一貫した Pixel(または設定した任意のデバイス)を見るようにします。機能する fingerprint があれば、通常は PlayIntegrityFix も GooglePhotosUnlimited も必要ありません。より軽量で堅牢な代替手段であり、既定ではスプーフの範囲を Google Play スタックに限定するため、システムの残りの部分はそのまま残ります。
+アプリは、見えているデバイスがクリーンで認証された端末でないと、ますます動作を拒否したり、ひそかに機能を落としたりします。認証チェック、DRM レベル、アプリ固有のデバイスチェックはいずれも build fingerprint とシステムプロパティを読み取ります。COPG-VD はその識別情報を書き換え、アプリが実際の端末ではなく一貫した Pixel(または設定した任意のデバイス)を見るようにします。機能する fingerprint があれば、通常は PlayIntegrityFix も GooglePhotosUnlimited も必要ありません。より軽量で堅牢な代替手段であり、既定ではスプーフの範囲を Google Play スタックに限定するため、システムの残りの部分はそのまま残ります。
 
 ## 機能
 
@@ -71,8 +71,8 @@
 - **フィールドごとの制御:** すべての Build フィールドは設定・空に・削除・スキップでき、端末全体で一貫して保つべき値のための `global_fields` リストもあります。
 - **常に最新の fingerprint:** Pixel プロファイルが同梱され、最新の Google 工場出荷イメージから起動ごとに一度自身を更新します。WebUI から別の Pixel プロファイルを取得することもできます。決してダウングレードせず、別のデバイス向けのプロファイルは拒否します。
 - **安全な Android バージョンポリシー:** どのポリシーでも、SDK が実際の framework より上に引き上げられることはありません(引き上げると端末が softloop するだけです)。
-- **Analyze:** 設定を ROM と props に照らして監査し、アプリに届く前に不整合を指摘します。
-- **WebUI:** すべてを操作する 5 つのタブがあり、ローカルで動作し、アップデート機能だけが使用したときにインターネットに接続します。設定ファイルがすべての設定を保持するため、モジュールの更新後も残ります。
+- **分析:** 設定を ROM と props に照らして監査し、アプリに届く前に不整合を指摘します。
+- **WebUI:** すべてを操作する 6 つのタブがあり、ローカルで動作し、アップデート機能だけが使用したときにインターネットに接続します。設定ファイルがすべての設定を保持するため、モジュールの更新後も残ります。
 - **増分的な自己更新(VDLU)** と **4 ABI** のネイティブライブラリ(arm64-v8a, armeabi-v7a, x86, x86_64)。
 
 ## AIエージェント
@@ -99,22 +99,22 @@ KernelSU、APatch、または Magisk で zip をフラッシュして再起動�
 `scope_mode` は、どのプロセスがスプーフされた識別情報を受け取るかを決定します。スコープ付きモードでは、識別情報は Zygisk によってプロセスごとに配信され、グローバルプロパティを通じてシステムの他の部分に漏れることはありません。  
 * **Google Play** (`playstore`、デフォルト): Play スタックのみ (Google Play services、その unstable プロセス、および Play Store)。  
 * **Global**: デバイス全体。すべてのプロセスがそれを見ます。  
-* **Whitelist**: `scope_whitelist` にあるアプリのみ。  
-* **Blacklist**: `scope_blacklist` にあるものを除くすべてのアプリ。  
+* **ホワイトリスト**: `scope_whitelist` にあるアプリのみ。  
+* **ブラックリスト**: `scope_blacklist` にあるものを除くすべてのアプリ。  
 
 ### Engine: スプーフがどのように配信されるか
 それぞれは独立しており、オフにできます:  
-* **Build fields (JNI)**: 対象のプロセスで `android.os.Build.*` を書き換えます。  
-* **Property hook**: スプーフされたシステムプロパティを対象のプロセスに提示します (プロパティ領域のプロセスごとのクリーンルーム再マッピングであり、関数フックは行いません)。  
+* **Buildフィールド (JNI)**: 対象のプロセスで `android.os.Build.*` を書き換えます。  
+* **プロパティフック**: スプーフされたシステムプロパティを対象のプロセスに提示します (プロパティ領域のプロセスごとのクリーンルーム再マッピングであり、関数フックは行いません)。  
 * **resetprop**: システムプロパティを書き換えます。グループごとに管理されます: 識別情報、バージョン、起動状態、SELinux、adb/usb、アンチエミュレーター、およびクリーンアップのパス。スコープ付きモードでは、識別情報とバージョンのグループはデバイス全体の resetprop から除外されます (Zygisk がそれらをプロセスごとに配信します)。boot/lock/SELinux のグループはグローバルのままです。  
 * **DRM / Widevine** (デフォルトでオフ): 選択した Widevine セキュリティレベル (L1 または L3) を、それを読み取るアプリに報告します。 デフォルトでは上記の範囲に従います。DRM スプーフをそれらのアプリ**のみ**に適用するには `drm_targets` (アプリのリスト) を設定します。これは `scope_mode` とは独立しています: 対象のアプリがメインの範囲の外にある場合でも、モジュールは DRM フックのためだけにリスト内のアプリに読み込まれたままになります。空または未設定は範囲に従うことを意味します。(スコープ付きモードが必要です。Global ではありません。)  
 
 ### フィールド: 設定、空、削除、スキップ
 `COPG-VD` オブジェクト内で、各 Build フィールドには 4 つの状態があります:  
 * **Set**: `"KEY": "value"` は値を書き込みます。  
-* **Empty**: `"KEY": ""` は空の値を書き込みます。  
+* **空**: `"KEY": ""` は空の値を書き込みます。  
 * **Delete**: キーを削除するには、トップレベルの `"COPG-VD-Delete": [ ... ]` にそのキーを列挙します (Build フィールドは null になり、プロパティは `resetprop --delete` で削除されます)。  
-* **Skip**: キーを完全に省略します。ROM 自身の値が保持されます。  
+* **スキップ**: キーを完全に省略します。ROM 自身の値が保持されます。  
 
 `"global_fields": [ ... ]` のリストは、スコープ付きモードであっても、指定された Build フィールドをデバイス全体に適用し、値をどこでも一貫させます: 一貫性の観点から安全なフィールド (例えば security patch) のみを対象とし、識別情報は決して対象とせず、Android バージョンのグループも決して対象としません。  
 
@@ -155,39 +155,41 @@ KernelSU、APatch、または Magisk で zip をフラッシュして再起動�
 }
 ```
 文字列は必ず二重引用符で囲んで使用してください。  
-上記のブロックと `module/COPG-VD.json.example` は、[Update COPG-VD.json](.github/workflows/update-json.yml) ワークフローによって、最新の Google 工場出荷イメージから直接、毎日更新されます。  
+上のブロックと `module/COPG-VD.json.example` は、リリースごとに最新の Google ファクトリーイメージから直接更新されます。  
 
 ### fingerprint を最新に保つ
-`fingerprint-update.sh` はそのファイルを取得して設定を更新します。WebUI から (**Check Update** / **Update Now**)、またはそれ自身で**起動ごとに一度** (**Auto-update JSON on boot**、デフォルトで有効) 実行されます。  
+`fingerprint-update.sh` はそのファイルを取得して設定を更新します。WebUI から (**更新を確認** / **今すぐ更新**)、またはそれ自身で**起動ごとに一度** (**起動時に JSON を自動更新**、デフォルトで有効) 実行されます。  
 * `/data/adb/COPG-VD/COPG-VD.json` はその場で更新され、以前の内容はその隣に `COPG-VD.json.bak` として保持されます。  
-* 書き換えられるのはビルドフィールドのみです (fingerprint、ID、incremental、timestamp、security patch、SDK、UUID、host、user)。カスタマイズしたその他すべては保持されます: 追加のキー、`scope_mode`、`BOOTLOADER`/`BOARD`/`HARDWARE`、他のオブジェクト、キーの順序、書式。  
+* 書き換えられるのはビルドフィールドのみです (fingerprint、ID、display、incremental、timestamp、security patch、preview SDK、SDK fingerprint、UUID、host、user)。カスタマイズしたその他すべては保持されます: 追加のキー、`scope_mode`、`BOOTLOADER`/`BOARD`/`HARDWARE`、他のオブジェクト、キーの順序、書式。  
 * 決して後退しません: インストール済みより古い上流ビルドは拒否されます。これは
-  通常のことであり (リポジトリは手動で更新した設定より遅れることがあります)、同時に Android において
-  最も重要な保護でもあります。Android で利用できる唯一のダウンローダーは busybox の `wget` で、TLS 証明書を
-  検証できないためです: 同じ理由で、すべての値は使用前に検証されます。  
-* プロファイルが**別のデバイス**をスプーフィングしている場合 (`BRAND`/`DEVICE`/`MANUFACTURER`/`MODEL`/`PRODUCT` が異なる)、何も適用されません: 別のプロファイルに Pixel の fingerprint を使うのは、古い fingerprint よりも悪いからです。  
+  通常のことです (リポジトリは手動で更新した設定より遅れることがあります)。ダウンロードには、デバイスに
+  `curl` があればそれを使い、なければルートマネージャーの busybox の `wget` を使います。この `wget` は TLS 証明書を
+  検証できません。そのため、取得したものにはすべて署名が付いていて最初に確認され、すべての値は使用前に検証されます。  
+* プロファイルが**別の Pixel** の場合は、正確なビルドから見つけたそのプロファイル自身のチャンネル内で更新されます。デバイスまたはビルドが一覧にない場合 (`BRAND`/`DEVICE`/`MANUFACTURER`/`MODEL`/`PRODUCT` が異なる)、何も適用されません: 別のプロファイルに Pixel の fingerprint を使うのは、古い fingerprint よりも悪いからです。  
 * 起動時にはバックグラウンドで実行され、約 10 分間リトライを続けます。起動完了時には通常まだ wifi が立ち上がっていないためです。起動を遅らせることは決してありません。  
 * 更新直後に `resetprop` が再適用されますが、`android.os.Build` は zygote の開始時に zygisk モジュールによって書き込まれます: 新しい値をアプリに届けるには**再起動**してください。  
 * ログは `/data/adb/COPG-VD/update.log` にあります。  
 
-### Android バージョン: そしてなぜスプーフィングされないのか
-`ANDROID_VERSION`、`SDK_INT`、`SDK_FULL`、`CODENAME` は、スプーフィングされるデバイスではなく、**あなたの ROM** を表します。SDK が実際のフレームワークより新しいとアプリに伝えると、存在しない API を呼び出すようになります: Google のアプリがクラッシュし、端末が再起動し、それを繰り返します。起動自体は完了するため、これは **softloop** であり、起動ログには何も表示されません。  
+### Android バージョン
+`ANDROID_VERSION`、`SDK_INT`、`SDK_FULL`、`CODENAME` は、スプーフィングされるデバイスではなく、**あなたの ROM** を表すため、デフォルトでは変更されません。アプリに別のバージョンを見せたい場合は、**デバイス** タブの **Android バージョンをスプーフィング** で決めます。ここでは、それぞれの選択肢で何が起こるかを再起動の前に確認できます。  
 * これらは配布される設定には含まれておらず、アップデーターが書き込むこともありません。  
-* WebUI の **Spoof Android version** が、これらを適用するかどうかを決定します:  
-  * **Never** (デフォルト): ROM 自身のバージョンが使用されます。  
-  * **Up to this ROM**: それを超えないものだけ、つまり実際には SDK を下げることを意味します。  
-  * **Force**: 設定が求めるとおりに他のバージョンフィールドを強制しますが、ここでも SDK は依然としてあなたの ROM の値に制限されます(SDK を実際のフレームワークより上げることは softloop するだけで正当な用途がありません)。そのため v6.19 以降、**Force はもう softloop しません**。  
+* 選択肢:  
+  * **しない** (デフォルト): ROM 自身のバージョンが使用されます。  
+  * **この ROM まで**: 同じか古い場合に、プロファイルのバージョンを使用します。バージョン、SDK、コードネームはまとめて適用されるか、まったく適用されないかのどちらかです: どれか 1 つがあれば残りは補完され、互いに対応していない値は拒否されます。  
+  * **強制**: あなたの ROM より新しい場合でも、バージョンとコードネームをプロファイルのとおりに使用します。アプリが値の食い違いに気づくことがあり、Google のアプリがクラッシュすることもあります。変更するまで有効のままです。  
+* どの選択肢でも、**SDK の番号が実際の値を超えることはありません**: 超えると、アプリが存在しない API を呼び出し、Google のアプリがクラッシュし、端末が再起動を繰り返すためです (**softloop**)。  
+* **自動的に元に戻ります。** バージョンを変更した状態で端末が softloop するか、起動が完了しない場合、モジュールは **しない** に戻り、WebUI がそのことを知らせます。もう一度試すには **再試行** をタップしてください。  
 * 実際のバージョンは `/system/build.prop` から読み取られ、`getprop` からは決して読み取られません: それこそがこのモジュールが偽装するものだからです。  
 
 ### Analyze
-WebUI の **Analyze** (または `fingerprint-update.sh analyze`) は、現状の設定を監査します: ROM に対するバージョン、ファイルがそもそもまだパースできるか (壊れていると、モジュールは**何も**スプーフィングせず、logcat だけがそれを伝えます)、fingerprint が周囲のフィールドと一致するか、モジュールが読まないキー、日付、そして props がすでに設定の要求する内容を保持しているか。  
+WebUI の **分析** (または `fingerprint-update.sh analyze`) は、現状の設定を監査します: ROM に対するバージョン、ファイルがそもそもまだパースできるか (壊れていると、モジュールは**何も**スプーフィングせず、logcat だけがそれを伝えます)、fingerprint が周囲のフィールドと一致するか、モジュールが読まないキー、日付、そして props がすでに設定の要求する内容を保持しているか。  
 
 ### WebUI
-WebUI は任意です (すべては JSON 設定で直接編集できます) が、モジュールを操作する簡単な方法です。5 つのタブがあります: **About**、**Device** (すべてのフィールドを状態ごとに設定し、カテゴリごとにグループ化)、**Spoofing** (スコープとエンジン)、**System** (resetprop グループ)、**Tools** (Analyze、Check Update、Update Now、Backup/Restore、および起動時の自動更新)。必要なものはすべてモジュール内に同梱されており、アップデート機能だけが使用したときにインターネットに接続します。  
+WebUI は任意です (すべては JSON 設定で直接編集できます) が、モジュールを操作する簡単な方法です。6 つのタブがあります: **情報**、**デバイス** (すべてのフィールドを状態ごとに設定し、カテゴリごとにグループ化)、**Spoofing** (スコープとエンジン)、**システム** (resetprop グループ)、**ツール** (分析、更新を確認、今すぐ更新、Pixel プロファイルを取得、バックアップ/復元、起動時の自動更新、ライブログ、診断)、**更新** (モジュール自体の更新)。必要なものはすべてモジュール内に同梱されており、アップデート機能だけが使用したときにインターネットに接続します。  
 Magisk ユーザーの場合は、KOW による KsuWebUI を使用してください (https://github.com/KOWX712/KsuWebUIStandalone/releases)。 WebUI-X Portable（MMRL 製）を使用することもできます (https://github.com/MMRLApp/WebUI-X-Portable/releases) または STingerLab-SN (https://github.com/dnascorpionofficial/STingerLab-SN/releases)。  
 
 ### 設定内の設定項目
-`COPG-VD.json` は設定をプロファイルの隣に保持するため、あなたの選択はバックアップとともに移動し、手動で編集できます: `scope_mode`、エンジンのスイッチ、resetprop グループ、`global_fields`、そして `COPG-VD-Settings` オブジェクト (`resetprop`、`autoupdate`、`spoof_version`)。すべてはこの 1 つのファイルに存在します: 起動スクリプトと WebUI は設定をそこから直接読み取るため、あなたの選択はモジュールの更新を越えて残ります。`"spoof_version": "force"` はファイルからは拒否され、ダウングレードされます: 古いバックアップを復元しても、知らないうちに再び有効化されてはならないからです。  
+`COPG-VD.json` は設定をプロファイルの隣に保持するため、あなたの選択はバックアップとともに移動し、手動で編集できます: `scope_mode`、エンジンのスイッチ、resetprop グループ、`global_fields`、そして `COPG-VD-Settings` オブジェクト (`resetprop`、`autoupdate`、`spoof_version`)。すべてはこの 1 つのファイルに存在します: 起動スクリプトと WebUI は設定をそこから直接読み取るため、あなたの選択はモジュールの更新を越えて残ります。`"spoof_version": "force"` には、その端末の WebUI で行った確認も必要です。そのため、古いバックアップを復元しても、知らないうちに有効になることはありません。  
 
 ## 増分アップデート (VDLU)
 
@@ -196,7 +198,7 @@ COPG-VD は **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate) (VDLU)** エ
 - **`vdlu/`**（zip に同梱）: `update.sh`（エンジン）+ `vdlu-verify` + `config.default` + `keyring/`（公開鍵）。
 - **状態** は `/data/adb/COPG-VD/vdlu/`（config/journal/blobs/staged/rollback）- モジュールの外にあり、再フラッシュ後も残ります。
 - **ブートトリガー:** `post-fs-data.sh`、zygote より前、COPG-VD には `zygisk/*.so` + `sepolicy.rule`（REBOOT-hard）があるため、新しい `.so` は zygote がマップする前にステージングされて入れ替えられます。
-- **WebUI:** 進捗トーストとキャンセルを備えた **Updates** パネル（`webroot/vdlu.js`）。
+- **WebUI:** 進捗トーストとキャンセルを備えた **更新** パネル（`webroot/vdlu.js`）。
 - **リリース:** `module/vdlu/RELEASE.md` を参照（`vdlu-pack` + `vdlu-sign`、manifest をアーカイブ、`vdlu-gc` が孤立した blob を削除、Pages へのバッチプッシュ）。
 
 <!-- vd-docs -->
@@ -218,7 +220,7 @@ COPG-VD は **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate) (VDLU)** エ
 - **[VDInstaller](https://github.com/VD171/VD-Installer)**: Play Protect 検証の切り替えとインストール元の偽装を備えた、単体・一括・分割 APK 向けの摩擦のない root サイドロードインストーラー。
 - **[VDInfos](https://github.com/VD171/VD-Infos)**: 各項目を、それを読み取れるあらゆる方法で読み取り、結果を並べて比較する端末メソッドのデバッガー。
 - **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate)**: KernelSU・APatch・Magisk モジュールに組み込む、フラッシュ不要の差分自己更新エンジン。
-- **[VDModules](https://github.com/VD171/VD-Modules)**: VD171のAndroidエコシステムの拠点でありカタログ.
+- **[VDModules](https://github.com/VD171/VD-Modules)**: VD171のAndroidエコシステムの拠点でありカタログ。
 - **[@VictorGabriel7Dev/build.prop](https://github.com/VictorGabriel7Dev/build.prop)**: Pixel の `build.prop` フィンガープリントのデータセット（[@T3SL4](https://github.com/0x11DFE) のフォーク）。
 - **[@VictorGabriel7Dev/mtproto-store](https://github.com/VictorGabriel7Dev/mtproto-store)**: 小さな Go CLI から Telegram をオブジェクトストアとして使えます。
 
@@ -237,15 +239,15 @@ COPG-VD は **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate) (VDLU)** エ
 
 ## ライセンス
 
-**AGPL-3.0-or-later**: [LICENSE](LICENSE) を参照してください。COPG-VD は、AlirezaParsi によるオリジナルの COPG (Apache-2.0) を VD171 がフォークしたもので、GNU AGPL-3.0-or-later で再ライセンスされています。ネットワークコピーレフト: 改変版をサービスとして動作させる場合でも、そのソースコードを提供しなければなりません。
+**AGPL-3.0-or-later**: [LICENSE](LICENSE) を参照してください。COPG-VD は、AlirezaParsi によるオリジナルの COPG (Apache-2.0) を VD171 がフォークしたもので、GNU AGPL-3.0-or-later で再ライセンスされています。ネットワークコピーレフト: 改変版をサービスとして動作させる場合でも、そのソースコードを提供しなければなりません。 サードパーティのコンポーネントのクレジットは次に記載されています: [NOTICE](NOTICE.md)
 
 ## 商標
 
-COPG-VD は独立した非公式プロジェクトです。Google LLC とは提携しておらず、承認も後援も受けていません。「Google」、「Google Play」、「Play Integrity」、「Pixel」、「Android」および関連する名称とロゴは Google LLC の商標です。COPG-VD は完全にあなたの端末上で動作します。
+COPG-VD は独立した非公式プロジェクトです。Google LLC とは提携しておらず、承認も後援も受けていません。「Google」、「Google Play」、「Pixel」、「Android」および関連する名称とロゴは Google LLC の商標です。COPG-VD は完全にあなたの端末上で動作します。
 
-## Tags
+## タグ
 
-`Zygisk` `KernelSU` `APatch` `Magisk` `device-spoofing` `fingerprint` `PlayIntegrity` `Pixel` `build.prop` `resetprop` `root` `Android` `COPG-VD`
+`Zygisk` `KernelSU` `APatch` `Magisk` `device-spoofing` `fingerprint` `PlayIntegrityFix` `Pixel` `build.prop` `resetprop` `root` `Android` `COPG-VD`
 
 ---
 

@@ -22,6 +22,9 @@
 #  E-mail         : vd.priv8@pm.me
 # ======================================================================
 
+# The root manager may install with umask 0: without this, everything created here is world-writable.
+umask 022
+
 ENABLE_GPHOTO_SPOOF=false
 DATA_DIR="/data/adb/COPG-VD"
 CONFIG_FILE="$DATA_DIR/COPG-VD.json"
@@ -30,9 +33,13 @@ CONFLICT_MODULES="COPG playintegrity playintegrityfix [i][n][t][e][g][r][i][t][y
 
 # Headless/commandline mode: resolve the volume prompts to their default without the
 # hardware key wait. On when a marker/env is set, or when `timeout` is missing (then the
-# getevent prompt cannot be time-boxed and would block forever).
+# getevent prompt cannot be time-boxed and would block forever). A marker file is read
+# once and removed: it answers this install only and nothing is left behind for an app to find.
 CLI_MODE=false
+GPHOTO_MARK=
+[ -f /data/local/tmp/.copgvd_gphoto ] && GPHOTO_MARK=$(cat /data/local/tmp/.copgvd_gphoto 2>/dev/null || echo false)
 { [ -f /data/local/tmp/.copgvd_cli ] || [ -n "$COPGVD_CLI" ] || ! command -v timeout >/dev/null 2>&1; } && CLI_MODE=true
+rm -f /data/local/tmp/.copgvd_cli /data/local/tmp/.copgvd_gphoto
 
 print_box_start() {
   ui_print "╔═════════════════════════════════╗"
@@ -97,7 +104,7 @@ prompt_gphoto_spoof() {
 
   if $CLI_MODE; then
     [ -n "$COPGVD_GPHOTO" ] && ENABLE_GPHOTO_SPOOF="$COPGVD_GPHOTO"
-    [ -f /data/local/tmp/.copgvd_gphoto ] && ENABLE_GPHOTO_SPOOF="$(cat /data/local/tmp/.copgvd_gphoto 2>/dev/null || echo false)"
+    [ -n "$GPHOTO_MARK" ] && ENABLE_GPHOTO_SPOOF="$GPHOTO_MARK"
     # normalize to exactly true/false: the value is later used as `if $ENABLE_GPHOTO_SPOOF`,
     # so an arbitrary token (e.g. "yes") would run as a command and hang the installer.
     case "$ENABLE_GPHOTO_SPOOF" in true) ENABLE_GPHOTO_SPOOF=true ;; *) ENABLE_GPHOTO_SPOOF=false ;; esac
@@ -337,9 +344,10 @@ if [ "$API" -lt 28 ]; then
   print_failure_and_exit
 fi
 
-# Flash-time integrity gate (STANDARDS 8): verify each shipped file against its .sha256
-# companion and ABORT on mismatch (owner decision 19/11); safe-skips without `sha256sum -c`.
+# Flash-time integrity gate: verify each shipped file against its .sha256
+# companion and ABORT on mismatch, safe-skips without `sha256sum -c`.
 # Runs on the pristine payload, before any setup touches it.
+[ -f "$MODPATH/.vd/sha256-gate.sh" ] || abort "! The integrity gate is missing from this zip (cut short?). Flash aborted, re-download the zip."
 . "$MODPATH/.vd/sha256-gate.sh"
 # .vd/ and the .sha256 companions are flash-time only and out of the VDLU baseline; drop them
 # so the on-device tree matches the manifest.
@@ -353,6 +361,7 @@ setup_vdlu
 
 chmod 0755 "$MODPATH/service.sh"
 chmod 0755 "$MODPATH/fingerprint-update.sh"
+chmod 0755 "$MODPATH/version.sh"
 chmod 0644 "$CONFIG_FILE"
 chcon u:object_r:system_file:s0 "$CONFIG_FILE"
 

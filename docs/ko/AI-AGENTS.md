@@ -41,18 +41,21 @@ COPG-VD는 AI 및 에이전트 기여자를 환영하며, 모듈 전체가 WebUI
 
 `/data/adb/COPG-VD/COPG-VD.json`은 평범한 JSON 객체입니다. 모듈은 자신이 직접 포함한 전용 SELinux 규칙을
 통해 주입된 프로세스에서 이 파일을 읽습니다, 어떤 자격 증명도 담지 않습니다. 포함된 예시는
-`module/COPG-VD.json.example`에 있으며, Google의 최신 공장 이미지로부터 매일 갱신됩니다.
+`module/COPG-VD.json.example`에 있으며, Google의 최신 공장 이미지로부터 릴리스마다 갱신됩니다.
 
 에이전트가 반드시 따라야 할 규칙:
 
 - **문자열은 큰따옴표만 사용**, JSON에서처럼.
 - **모든 필드는 선택 사항입니다.** 제공되지 않은 필드는 건너뛰어지고 ROM 자체의 값이 유지됩니다.
-- 모듈을 조종하는 최상위 키는 `scope_mode`, `scope_whitelist`, `scope_blacklist`, `motor_drm`,
-  `drm_targets`, `global_fields`, `process_overrides`, `COPG-VD` 객체(빌드 필드), `COPG-VD-Delete` 목록,
+- 모듈을 조종하는 최상위 키는 `scope_mode`, `scope_whitelist`, `scope_blacklist`, `motor_jni`, `motor_prop_hook`, `prop_method`, `motor_drm`,
+  `drm_targets`, `global_fields`, `process_overrides`, `resetprop`, `COPG-VD` 객체(빌드 필드), `COPG-VD-Delete` 목록,
   그리고 `COPG-VD-Settings` 객체(`resetprop`, `autoupdate`, `spoof_version`)입니다.
   [설정 레퍼런스](CONFIGURATION.md)가 각각을 문서화합니다.
-- `"spoof_version": "force"`는 디스크의 파일에서 올 때 거부되며 읽을 때 낮춰지므로, 오래된 백업을
-  복원해도 조용히 다시 활성화할 수 없습니다. 버전 정책은 `force`를 손으로 쓰지 말고 설정을 통해 지정하세요.
+- `"spoof_version": "force"`는 해당 전화기의 WebUI에서 한 확인이 함께 있을 때만 작동하므로, 오래된 백업을
+  복원해도 조용히 켜질 수 없습니다. `force`를 손으로 써도 효과가 없습니다: 사용자에게 기기 탭에서
+  선택해 달라고 요청하세요.
+- `sh /data/adb/modules/COPG-VD/version.sh preview [never|rom|force]`는 현재 설정에서 버전 정책이 무엇을
+  할지를 아무것도 변경하지 않고 알려줍니다.
 - 파일을 편집한 후에는 **`analyze`**(아래)를 실행하세요: parse되지 않는 파일은 모듈이 **아무것도** 위조하지
   않게 만들며, logcat만이 그 사실을 알려줍니다.
 
@@ -71,16 +74,16 @@ sh /data/adb/modules/COPG-VD/fingerprint-update.sh <verb> [arg]
 
 | 동사 | 하는 일 | 일반적인 출력 |
 |---|---|---|
-| `check` | 설치된 프로필을 최신 upstream 빌드와 비교하며, 아무것도 쓰지 않습니다. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: no-config` |
-| `apply` | 최신 프로필을 가져와 구성에 병합합니다(빌드 필드만, 당신의 다른 키는 보존됩니다). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: failed` |
-| `analyze` | 현재 상태의 구성을 감사합니다(parse, 버전 대 ROM, fingerprint 일관성, 알 수 없는 키, 날짜, props). 보고서를 출력하며, 종료 코드는 red/warn 발견을 반영합니다. | 텍스트 보고서 |
-| `fetch-index` | 서명된 기기 색인을 다운로드·검증하고 출력합니다(`index.json`). | 색인 JSON \| `status: sig-failed` \| `status: download-failed` |
-| `fetch <path>` | 한 기기의 `build.prop`을 다운로드하고(경로는 색인에서, 예: `pixel-9a/latest.prop`) 그 빌드 필드를 구성에 씁니다. | `status: fetched` \| `status: bad-path` \| `status: map-failed` \| `status: write-failed` |
+| `check` | 설치된 프로필을 최신 upstream 빌드와 비교하며, 아무것도 쓰지 않습니다. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: unknown-build` \| `status: skipped-custom-device` \| `status: no-config` \| `status: failed` |
+| `apply` | 최신 프로필을 가져와 구성에 병합합니다(빌드 필드만, 당신의 다른 키는 보존됩니다). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: unknown-build` \| `status: failed` |
+| `analyze` | 현재 상태의 구성을 감사합니다(parse, 버전 대 ROM, fingerprint 일관성, 알 수 없는 키, 날짜, props). 보고서를 출력하며, red 발견이 있을 때만 0이 아닌 코드로 종료합니다. | 텍스트 보고서, 이어서 `status: analyze-ok` \| `status: analyze-warn` \| `status: analyze-red` |
+| `fetch-index` | 서명된 기기 색인을 다운로드·검증하고 출력합니다(`index.json`). | 색인 JSON \| `status: sig-failed` \| `status: download-failed` \| `status: bad-index` \| `status: no-downloader` |
+| `fetch <path>` | 한 기기의 `build.prop`을 다운로드하고(경로는 색인에서, 예: `pixel-9a/latest.prop`) 그 빌드 필드를 구성에 씁니다. | `status: fetched` \| `status: no-arg` \| `status: bad-path` \| `status: no-downloader` \| `status: download-failed` \| `status: sig-failed` \| `status: bad-prop` \| `status: map-failed` \| `status: no-config` \| `status: write-failed` |
 | `sync-settings` | 상태/구성을 예전의 평평한 레이아웃에서 `/data/adb/COPG-VD/`로 마이그레이션합니다. | - |
 | `migrate` | 모듈 버전 간 일회성 구성 마이그레이션. | `status: migrated` \| `status: nothing-to-migrate` |
 | `boot` | 부팅당 한 번의 자동 업데이트, `service.sh`용이며 대화형 사용을 위한 것이 아닙니다. | `update.status`를 씁니다 |
 
-모든 다운로드는 사용 전에 검증되며(기기 내 유일한 다운로더는 busybox `wget`로, TLS를 검증할 수 없습니다),
+모든 다운로드는 사용 전에 검증되며(기기에 `curl`이 있으면 그것을 쓰고, 없으면 TLS를 검증할 수 없는 busybox `wget`을 씁니다),
 프로필 업데이터는 결코 거꾸로 가지 않습니다: 설치된 것보다 오래된 upstream 빌드는 거부됩니다. 피드 색인과 각
 `.prop`은 분리된 ed25519 서명을 담고 있으며, 내용을 읽기 전에 검증됩니다.
 

@@ -33,68 +33,90 @@
 
 ```
 COPG-VD/
-├── zygisk/                     # ネイティブソース(ABI ごとに libspoof.so にビルド)
-│   ├── spoof_module.cpp        # Zygisk モジュール: スコープ、エンジン、config
-│   ├── prop_virtualizer.cpp    # クリーンルームなプロセスごとのプロパティリマップ(prop hook)
+├── zygisk/                     # ネイティブソース (libspoof.so に組み込み、ABI ごと)
+│   ├── spoof_module.cpp        # Zygisk モジュール: スコープ、エンジン、設定
+│   ├── version_rule.hpp        # Android バージョンのルール、module/version.sh と同じ
+│   ├── prop_virtualizer.cpp    # クリーンルームなプロセスごとのプロパティ再マップ (prop hook)
 │   ├── prop_virtualizer.hpp
-│   ├── atexit.cpp              # vendored (AOSP)
-│   ├── jsmn.h                  # vendored JSON パーサー (MIT)
+│   ├── atexit.cpp              # ベンダー取り込み (AOSP)
+│   ├── jsmn.h                  # ベンダー取り込みの JSON パーサー (MIT)
+│   ├── zygisk.hpp              # Zygisk API ヘッダー
 │   └── CMakeLists.txt
 │
 ├── module/                     # フラッシュ可能なモジュール
-│   ├── module.prop             # id, name, version, versionCode, updateJson
+│   ├── module.prop             # id、名前、バージョン、versionCode、updateJson
 │   ├── customize.sh            # インストール時のセットアップ
-│   ├── service.sh              # boot: デバイス全体の resetprop グループを適用
-│   ├── post-fs-data.sh         # pre-zygote: VDLiveUpdate (VDLU) boot trigger + staged .so swap
+│   ├── service.sh              # ブート: デバイス全体の resetprop グループを適用
+│   ├── post-fs-data.sh         # pre-zygote: Android バージョンの決定、VDLU のブートトリガー + ステージ済み .so の差し替え
 │   ├── uninstall.sh            # モジュールとその一時的な状態を削除
 │   ├── fingerprint-update.sh   # プロファイル取得 + Analyze
-│   ├── sepolicy.rule           # 注入されたプロセスが config を読めるようにする
-│   ├── update.json             # アプリ内 updater のマニフェスト
+│   ├── version.sh              # Android バージョンのポリシー: ルールと起動ごとの決定
+│   ├── sepolicy.rule           # 注入されたプロセスが設定を読めるようにする
+│   ├── update.json             # アプリ内アップデーターのマニフェスト
 │   ├── COPG-VD.json.example     # ドキュメント化された設定例
-│   ├── zygisk/<abi>.so         # ビルド済みライブラリ(パッケージ時に CI が追加)
-│   ├── META-INF/               # インストーラースタブ
-│   ├── system/                 # system にマウントされるファイル
-│   ├── vdlu/                   # VDLU self-updater (flashless incremental)
-│   │   ├── update.sh  vdlu-verify     # engine + ed25519-mini signature check
-│   │   ├── config.default  baseline.json   # profile + signed install seed
-│   │   ├── keyring/vd-2026.pub         # release pubkey (raw 32 bytes)
-│   │   └── verify/<abi>/ed25519-mini   # embedded verifier (device ABI kept on install)
+│   ├── COPG-VD.json.example.sig # 設定例の署名
+│   ├── .vd/sha256-gate.sh      # インストール時の zip の整合性チェック
+│   ├── zygisk/<abi>.so         # ビルド済みライブラリ (パッケージ時に CI が追加)
+│   ├── etc/copgvd_scope.dex    # ビルド済みアプリ一覧ヘルパー (パッケージ時に CI が追加)
+│   ├── META-INF/               # インストーラーの stub
+│   ├── system/                 # システムにマウントされるファイル
+│   ├── vdlu/                   # VDLU 自己アップデーター (フラッシュ不要の差分)
+│   │   ├── update.sh  vdlu-verify     # エンジン + ed25519-mini の署名検証
+│   │   ├── config.default  baseline.json   # プロファイル + 署名付きインストールシード
+│   │   ├── keyring/                    # リリースとプロファイルフィードの公開鍵 (生の 32 バイト)
+│   │   └── verify/<abi>/ed25519-mini   # 組み込み検証器 (インストール時にデバイスの ABI を保持)
 │   └── webroot/                # WebUI
 │       ├── index.html  scripts.js  i18n.js  styles.css  fonts.css  config.json
-│       ├── marked.min.js  icon.png
-│       └── lang/               # en.js + en.json + 20 個の <code>.json 翻訳
+│       ├── ns.js  boot.js  shell.js  theme.css  cs-dropdown.js  cs-dropdown.css  vdlu.js  vdlu.css
+│       ├── marked.min.js  icon.png  THIRD-PARTY.md
+│       ├── fonts/              # セルフホストのフォント
+│       ├── lang/               # en.js + en.json + 21 個の <code>.json 翻訳
+│       └── vdlu-i18n/
+│
+├── dex/                        # アプリとプロセスの一覧ヘルパー (module/etc にビルド)
 │
 ├── .github/
 │   ├── workflows/
-│   │   ├── COPG-VD.yml          # build + release (workflow_dispatch)
-│   │   ├── update-json.yml      # 毎日のプロファイル更新
+│   │   ├── COPG-VD.yml          # ビルド + リリース (workflow_dispatch)
+│   │   ├── ci.yml               # push と pull request ごとのチェック
+│   │   ├── update-json.yml      # 最新プロファイルの手動プレビュー
+│   │   ├── refresh-release-notes.yml  # 公開済みリリースのノートを書き換え
 │   │   └── wiki-sync.yml        # docs/ を GitHub wiki にミラー
 │   └── scripts/
-│       ├── version.sh           # バージョンの単一ソース(module.prop)
-│       ├── gen_wiki.sh          # docs/ から wiki をレンダリング
-│       └── update_copg_json.py  # 毎日の更新ヘルパー
+│       ├── version.sh           # バージョンの唯一の情報源 (module.prop)
+│       ├── gen_wiki.sh          # docs/ から wiki を生成
+│       └── update_copg_json.py  # 同梱プロファイルの更新ヘルパー
 │
-├── tools/                      # documentation and i18n maintenance scripts
-│   ├── fix-switchers.py        # set the language switcher on every doc
-│   ├── fix-links.py            # normalize cross-doc links per location
-│   ├── readme-docs.py          # refresh the README documentation section
-│   └── sync-docs-example.py    # keep the docs example on the shipped profile
+├── tests/                      # バージョンルールのテストとプロパティフックのプローブ
 │
-├── docs/                       # ドキュメント(このフォルダ)
-│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md
-│   └── <code>/                 # 20 言語それぞれでの同じドキュメント
+├── tools/                      # ドキュメントと i18n のメンテナンススクリプト
+│   ├── fix-switchers.py        # 各ドキュメントに言語スイッチャーを設定
+│   ├── fix-links.py            # ロケーションごとにドキュメント間リンクを正規化
+│   ├── readme-docs.py          # README のドキュメントセクションを更新
+│   ├── sync-docs-example.py    # ドキュメントの例を同梱プロファイルに合わせて維持
+│   ├── doc-footer.py           # 各ドキュメントにフッターを設定
+│   └── screenshots/            # WebUI のスクリーンショットを撮影
 │
-├── README.md + README.<code>.md   # 21 言語
+├── docs/                       # ドキュメント (このフォルダ)
+│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md  AI-AGENTS.md
+│   ├── <code>/                 # 21 言語それぞれにおける同じドキュメント
+│   ├── screenshots/<code>/     # 各言語の WebUI
+│   └── _tree-comments/         # このツリーのコメントの翻訳
+│
+├── README.md + README.<code>.md   # 22 言語
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md
 ├── LICENSE                     # AGPL-3.0-or-later
-└── screenshots/                # README が使う画像
+├── NOTICE.md  LICENSE-APACHE
+└── images/                     # README が使用する画像
 ```
 
 ## ランタイム config(リポジトリには含まれない)
 
 デバイス上の `/data/adb/COPG-VD/` はモジュール自身のディレクトリです: `COPG-VD.json` がプロファイルと
-設定を保持し([CONFIGURATION.md](CONFIGURATION.md) を参照)、`update.log`、`update.state`、`update.status`
+設定を保持し([CONFIGURATION.md](CONFIGURATION.md) を参照)、`update.log`、`update.state`、`update.status`、
+起動ごとの Android バージョンの決定(`version.state`、該当する場合は `version.trial`、`version.tripped`、
+`.force`)、以前の設定(`COPG-VD.json.bak`)、モジュールアップデーターのフォルダー(`vdlu/`)
 が隣にあります。設定は決してコミットされません、`module/COPG-VD.json.example`
 がテンプレートです。
 

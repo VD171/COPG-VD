@@ -41,19 +41,22 @@ scrapování WebUI. Existují dvě plochy, a agent běžící jako root (jako to
 
 `/data/adb/COPG-VD/COPG-VD.json` je prostý JSON objekt. Modul jej čte z injektovaných procesů přes vlastní
 SELinux pravidlo, které sám dodává, neobsahuje žádné přihlašovací údaje. Dodávaný příklad leží v
-`module/COPG-VD.json.example` a je denně obnovován z nejnovějšího továrního image Google.
+`module/COPG-VD.json.example` a je s každým vydáním obnovován z nejnovějšího továrního image Google.
 
 Pravidla, která agent musí dodržovat:
 
 - **Řetězce pouze v dvojitých uvozovkách**, jako v JSON.
 - **Každé pole je volitelné.** Pole, které není uvedeno, se přeskočí a zachová se vlastní hodnota ROM.
 - Klíče nejvyšší úrovně, které řídí modul, jsou `scope_mode`, `scope_whitelist`, `scope_blacklist`,
-  `motor_drm`, `drm_targets`, `global_fields`, `process_overrides`, objekt `COPG-VD` (pole Build), seznam
+  `motor_jni`, `motor_prop_hook`, `prop_method`, `motor_drm`, `drm_targets`, `global_fields`,
+  `process_overrides`, `resetprop`, objekt `COPG-VD` (pole Build), seznam
   `COPG-VD-Delete` a objekt `COPG-VD-Settings` (`resetprop`, `autoupdate`, `spoof_version`). [Referenční
   příručka konfigurace](CONFIGURATION.md) dokumentuje každý z nich.
-- `"spoof_version": "force"` je odmítnut, když pochází ze souboru na disku, a při čtení je snížen, takže
-  obnovení staré zálohy ho nemůže potichu znovu aktivovat. Nastav politiku verze přes nastavení, ne ručním
-  zápisem `force`.
+- `"spoof_version": "force"` funguje jen společně s potvrzením uděleným ve WebUI daného telefonu, takže
+  obnovení staré zálohy ho nemůže potichu zapnout. Ruční zápis `force` nemá žádný účinek: požádej
+  uživatele, ať ho zvolí v záložce Zařízení.
+- `sh /data/adb/modules/COPG-VD/version.sh preview [never|rom|force]` řekne, co by politika verze udělala
+  s aktuální konfigurací, aniž by cokoli změnil.
 - Po úpravě souboru spusť **`analyze`** (níže): soubor, který se nenaparsuje, způsobí, že modul nespoofuje
   **nic**, a řekne to jen logcat.
 
@@ -72,16 +75,16 @@ Skript vypisuje řádky čitelné pro člověka, strojově čitelné začínají
 
 | Sloveso | Co dělá | Typický výstup |
 |---|---|---|
-| `check` | Porovná nainstalovaný profil s nejnovějším upstream buildem, nic nezapisuje. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: no-config` |
-| `apply` | Stáhne nejnovější profil a sloučí jej do konfigurace (pouze pole build, tvé ostatní klíče zůstanou zachovány). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: failed` |
-| `analyze` | Prověří konfiguraci v aktuálním stavu (parsování, verze vs. ROM, koherence fingerprintu, neznámé klíče, data, props). Vypíše zprávu, návratový kód odráží červené/varovné nálezy. | textová zpráva |
-| `fetch-index` | Stáhne a ověří podepsaný index zařízení a vypíše jej (`index.json`). | JSON indexu \| `status: sig-failed` \| `status: download-failed` |
-| `fetch <path>` | Stáhne `build.prop` jednoho zařízení (cesta z indexu, např. `pixel-9a/latest.prop`) a zapíše jeho pole build do konfigurace. | `status: fetched` \| `status: bad-path` \| `status: map-failed` \| `status: write-failed` |
+| `check` | Porovná nainstalovaný profil s nejnovějším upstream buildem, nic nezapisuje. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: unknown-build` \| `status: skipped-custom-device` \| `status: no-config` \| `status: failed` |
+| `apply` | Stáhne nejnovější profil a sloučí jej do konfigurace (pouze pole build, tvé ostatní klíče zůstanou zachovány). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: unknown-build` \| `status: failed` |
+| `analyze` | Prověří konfiguraci v aktuálním stavu (parsování, verze vs. ROM, koherence fingerprintu, neznámé klíče, data, props). Vypíše zprávu a nenulovým kódem skončí jen při červeném nálezu. | textová zpráva, poté `status: analyze-ok` \| `status: analyze-warn` \| `status: analyze-red` |
+| `fetch-index` | Stáhne a ověří podepsaný index zařízení a vypíše jej (`index.json`). | JSON indexu \| `status: sig-failed` \| `status: download-failed` \| `status: bad-index` \| `status: no-downloader` |
+| `fetch <path>` | Stáhne `build.prop` jednoho zařízení (cesta z indexu, např. `pixel-9a/latest.prop`) a zapíše jeho pole build do konfigurace. | `status: fetched` \| `status: no-arg` \| `status: bad-path` \| `status: no-downloader` \| `status: download-failed` \| `status: sig-failed` \| `status: bad-prop` \| `status: map-failed` \| `status: no-config` \| `status: write-failed` |
 | `sync-settings` | Přemigruje stav/konfiguraci ze starého plochého rozložení do `/data/adb/COPG-VD/`. | - |
 | `migrate` | Jednorázová migrace konfigurace mezi verzemi modulu. | `status: migrated` \| `status: nothing-to-migrate` |
 | `boot` | Automatická aktualizace jednou za boot, určená pro `service.sh`, ne pro interaktivní použití. | zapíše `update.status` |
 
-Každé stažení je před použitím ověřeno (jediný stahovač na zařízení je busybox `wget`, který neumí ověřit
+Každé stažení je před použitím ověřeno (použije se `curl`, pokud ho zařízení má, jinak busybox `wget`, který neumí ověřit
 TLS), a aktualizátor profilů nikdy nejde zpět: upstream build starší než nainstalovaný je odmítnut. Index
 feedu i každá `.prop` nesou oddělený podpis ed25519, který se ověří dřív, než se obsah přečte.
 

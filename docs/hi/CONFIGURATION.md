@@ -31,14 +31,14 @@
 
 पूरा मॉड्यूल एक फ़ाइल द्वारा चलाया जाता है: `/data/adb/COPG-VD/COPG-VD.json`। WebUI इसे आपके लिए लिखती है,
 लेकिन आप इसे हाथ से संपादित कर सकते हैं। एक भेजा गया उदाहरण `module/COPG-VD.json.example` पर रहता है।
-यही एकमात्र सत्य-स्रोत है, मॉड्यूल डायरेक्टरी के नीचे की प्रति केवल एक केवल-पढ़ने योग्य डिफ़ॉल्ट है। किसी पुराने संस्करण से `/data/adb/COPG-VD.json` पर बची हुई कॉन्फ़िग स्वचालित रूप से इस डायरेक्टरी में स्थानांतरित कर दी जाती है। मॉड्यूल का अपना लॉग और स्थिति (`update.log`, `update.state`) भी यहीं रहते हैं।
+यही एकमात्र सत्य-स्रोत है। मॉड्यूल डायरेक्टरी के नीचे की प्रति केवल इस बात का रिकॉर्ड है कि पिछले boot ने क्या लागू किया। किसी पुराने संस्करण से `/data/adb/COPG-VD.json` पर बची हुई कॉन्फ़िग स्वचालित रूप से इस डायरेक्टरी में स्थानांतरित कर दी जाती है। मॉड्यूल का अपना लॉग और स्थिति (`update.log`, `update.state`, `version.state`) और मॉड्यूल अपडेटर का फ़ोल्डर (`vdlu/`) भी यहीं रहते हैं।
 
 नियम:
 
 - **स्ट्रिंग केवल दोहरे उद्धरण चिह्नों का उपयोग करती हैं**, जैसा कि JSON में।
 - **हर फ़ील्ड वैकल्पिक है।** जो फ़ील्ड प्रदान नहीं की जाती उसे छोड़ दिया जाता है और ROM का अपना
   मान रखा जाता है।
-- हाथ से संपादित करने के बाद **Analyze** चलाएँ: एक फ़ाइल जो parse नहीं होती वह मॉड्यूल को **कुछ भी**
+- हाथ से संपादित करने के बाद **विश्लेषण करें** चलाएँ: एक फ़ाइल जो parse नहीं होती वह मॉड्यूल को **कुछ भी**
   spoof नहीं करने देती, और केवल logcat ही यह बताता है।
 
 ## शीर्ष-स्तरीय keys
@@ -48,15 +48,18 @@
 | `scope_mode` | string | `playstore` (डिफ़ॉल्ट), `global`, `whitelist` या `blacklist`। [USER-GUIDE.md](USER-GUIDE.md) देखें। |
 | `scope_whitelist` | array | वे पैकेज जिन्हें `scope_mode` के `whitelist` होने पर spoof मिलता है। |
 | `scope_blacklist` | array | वे पैकेज जो `scope_mode` के `blacklist` होने पर बाहर रखे जाते हैं। |
+| `scope_playstore_targets` | array | वे प्रोसेस जिन्हें `scope_mode` के `playstore` होने पर spoof मिलता है। खाली या अनुपस्थित होने का अर्थ है Google Play services, उसका unstable प्रोसेस और Play Store। |
 | `COPG-VD` | object | प्रोफ़ाइल: प्रस्तुत करने के लिए Build फ़ील्ड (नीचे देखें)। |
 | `COPG-VD-Delete` | array | सेट करने के बजाय हटाने के लिए फ़ील्ड नाम (Build फ़ील्ड null हो जाता है, एक property को `resetprop --delete` से हटाया जाता है)। |
 | `COPG-VD-Settings` | object | मॉड्यूल सेटिंग्स जो प्रोफ़ाइल के साथ यात्रा करती हैं (नीचे देखें)। |
 | `motor_jni` | bool | Build-फ़ील्ड इंजन (`android.os.Build.*` को फिर से लिखता है)। डिफ़ॉल्ट `true`। |
-| `motor_prop_hook` | bool | प्रति-प्रोसेस property इंजन (clean-room property remap)। डिफ़ॉल्ट `true`। |
+| `motor_prop_hook` | bool | प्रति-प्रोसेस property इंजन (clean-room property remap)। यह केवल तब चलता है जब `prop_method` `mmap` हो। |
+| `prop_method` | string | `off` (डिफ़ॉल्ट) या `mmap`। `off` होने पर property इंजन कुछ नहीं करता। |
+| `resetprop` | object | डिवाइस-भर के property समूह: `{ "enabled": true, "grupos": { "identity": true } }`। समूह हैं `identity`, `version`, `boot_state`, `selinux_bootmode`, `adb_usb`, `anti_emulator` और `cleanup`। छोड़ा गया समूह चालू रहता है। |
 | `motor_drm` | bool | DRM / Widevine इंजन। डिफ़ॉल्ट `false`। |
 | `drm_targets` | array | वे ऐप्स जिन्हें `scope_mode` की परवाह किए बिना DRM spoof मिलता है। खाली = scope का अनुसरण करें। |
 | `global_fields` | array | Build फ़ील्ड जो scoped मोड में भी डिवाइस-भर में लागू होते हैं, केवल सुसंगतता-सुरक्षित फ़ील्ड के लिए। |
-| `process_overrides` | object | प्रति-प्रोसेस फ़ील्ड ओवरराइड: `{ "process.name": { "FIELD": "value" } }`। |
+| `process_overrides` | object | प्रति-प्रोसेस फ़ील्ड ओवरराइड: `{ "process.name": { "FIELD": "value" } }`। एक प्रविष्टि उस ऐप के उप-प्रोसेस को भी कवर करती है। |
 | `verbose_logs` | bool | डिबगिंग के लिए अतिरिक्त logcat विवरण। डिफ़ॉल्ट `false`। |
 
 ## `COPG-VD` प्रोफ़ाइल object
@@ -66,18 +69,19 @@
 | समूह | फ़ील्ड |
 |---|---|
 | Identity | `BRAND`, `DEVICE`, `MANUFACTURER`, `MODEL`, `PRODUCT`, `FINGERPRINT`, `BOARD`, `HARDWARE` |
-| Build id | `DISPLAY`, `ID`, `INCREMENTAL`, `TIMESTAMP`, `TIME`, `HOST`, `USER`, `TYPE`, `TAGS`, `BOOTLOADER` |
-| Attestation | `SECURITY_PATCH`, `FIRST_API_LEVEL`, `DEVICE_INITIAL_SDK_INT`, `UUID`, `SDK_FINGERPRINT` |
-| Version (विशेष) | `ANDROID_VERSION`, `RELEASE`, `SDK_INT`, `SDK`, `SDK_FULL`, `CODENAME`, `PREVIEW_SDK` |
+| Build id | `DISPLAY`, `ID`, `INCREMENTAL`, `TIMESTAMP`, `HOST`, `USER`, `BOOTLOADER`, `ODM_SKU`, `SKU` |
+| Attestation | `SECURITY_PATCH`, `FIRST_API_LEVEL`, `UUID`, `SDK_FINGERPRINT` |
+| Version (विशेष) | `ANDROID_VERSION`, `SDK_INT`, `SDK_FULL`, `CODENAME`, `PREVIEW_SDK` |
 
-`*_FOR_ATTESTATION` वेरिएंट (`BRAND_FOR_ATTESTATION`, `DEVICE_FOR_ATTESTATION`,
-`MANUFACTURER_FOR_ATTESTATION`, `MODEL_FOR_ATTESTATION`, `PRODUCT_FOR_ATTESTATION`) attestation
-पथ को सादे मान से एक भिन्न मान रिपोर्ट करने देते हैं, ताकि keystore सुसंगत रहे।
+`*_FOR_ATTESTATION` Build फ़ील्ड (`BRAND_FOR_ATTESTATION`, `DEVICE_FOR_ATTESTATION`,
+`MANUFACTURER_FOR_ATTESTATION`, `MODEL_FOR_ATTESTATION`, `PRODUCT_FOR_ATTESTATION`) अपनी अलग
+key नहीं हैं: ये हमेशा सादे फ़ील्ड को प्रतिबिंबित करते हैं, इसलिए दोनों में कभी अंतर नहीं होता। `TYPE` और
+`TAGS` हमेशा `user` और `release-keys` के रूप में प्रस्तुत किए जाते हैं।
 
 > **version समूह विशेष है।** `ANDROID_VERSION`, `SDK_INT`, `SDK_FULL` और `CODENAME` आपके ROM का
-> वर्णन करते हैं, spoof किए गए डिवाइस का नहीं। SDK को ROM से ऊपर बढ़ाने से फ़ोन softloop करता है, इसलिए v6.19 के बाद से हर नीति (Force सहित) के अंतर्गत SDK को ROM के मान पर सीमित कर दिया जाता है। ये भेजी गई
-> प्रोफ़ाइल में नहीं हैं और केवल तभी लागू होते हैं जब `COPG-VD-Settings.spoof_version` इसकी अनुमति
-> देता है: [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap) देखें।
+> वर्णन करते हैं, spoof किए गए डिवाइस का नहीं। ये भेजी गई प्रोफ़ाइल में नहीं हैं और केवल तभी लागू होते हैं
+> जब `COPG-VD-Settings.spoof_version` इसकी अनुमति देता है। SDK संख्या कभी ROM की संख्या से ऊपर नहीं जाती,
+> क्योंकि इससे फ़ोन softloop करता है। [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap) देखें।
 
 ### फ़ील्ड states
 
@@ -101,7 +105,8 @@
 |---|---|---|
 | `resetprop` | bool | क्या डिवाइस-भर resetprop इंजन चलता है। |
 | `autoupdate` | bool | क्या `fingerprint-update.sh` प्रति boot एक बार चलता है। डिफ़ॉल्ट चालू। |
-| `spoof_version` | `never` / `rom` / `force` | Android version समूह कैसे लागू होता है। `never` डिफ़ॉल्ट है। v6.19 के बाद से हर नीति के अंतर्गत SDK को ROM के मान पर सीमित कर दिया जाता है, इसलिए `force` string फ़ील्ड्स को बाध्य करता है लेकिन SDK नहीं बढ़ा सकता, `force` को backup बहाल करते समय अस्वीकार किया जाता है। |
+| `lang` | भाषा कोड | WebUI में पिछली बार चुनी गई भाषा। |
+| `spoof_version` | `never` / `rom` / `force` | Android version समूह कैसे लागू होता है। `never` डिफ़ॉल्ट है। `rom` ऐसा संस्करण लागू करता है जो समान या पुराना हो, चारों फ़ील्ड एक साथ या कोई भी नहीं। `force` संस्करण और कोडनेम को जैसा लिखा है वैसा ही लागू करता है, और इसके लिए उसी फ़ोन के WebUI में दी गई पुष्टि भी ज़रूरी है। SDK कभी ROM के SDK से ऊपर नहीं जाता। |
 
 ## `global_fields`
 
@@ -112,6 +117,24 @@ identity या Android version समूह को यहाँ **कभी** �
 ```json
 "global_fields": ["SECURITY_PATCH"]
 ```
+
+## मॉड्यूल अपडेटर
+
+स्वयं मॉड्यूल का अपडेटर अपनी सेटिंग्स `/data/adb/COPG-VD/vdlu/config` में रखता है, प्रति पंक्ति एक
+`key=value`। **अपडेट** टैब इसे आपके लिए लिखता है।
+
+| Key | डिफ़ॉल्ट | अर्थ |
+|---|---|---|
+| `source` | `https://vd171.github.io/VD-Modules/COPG-VD` | हस्ताक्षरित अपडेट फ़ीड कहाँ से पढ़ी जाती है। |
+| `channel` | `stable` | रिलीज़ की किस श्रृंखला का अनुसरण करना है। |
+| `auto_on_reboot` | `1` | हर boot पर नया संस्करण खोजें। पहले से चल रहा अपडेट हर हाल में पूरा किया जाता है। |
+| `auto_on_webui_open` | `1` | WebUI खुलने पर नया संस्करण खोजें। |
+| `net_policy` | `any` | स्वचालित जाँच किन नेटवर्क का उपयोग कर सकती है। |
+| `boot_retry_minutes` | `1440` | जब तक नेटवर्क उपलब्ध नहीं है, boot कितनी देर तक प्रयास करता रहता है। |
+| `profile`, `pubkey_dir`, `key_id` | `hardened`, `keyring`, `vd-2026` | फ़ीड कैसे सत्यापित की जाती है। इन्हें जैसा है वैसा ही रहने दें: सही कुंजी के बिना हर अपडेट अस्वीकार कर दिया जाता है। |
+
+`source`, `channel`, `key_id` या `boot_retry_minutes` में से जो अनुपस्थित हो, उसे boot पर वापस रख दिया जाता है। दोनों
+`auto_*` स्विच आपकी पसंद हैं और कभी बहाल नहीं किए जाते।
 
 ## उदाहरण
 

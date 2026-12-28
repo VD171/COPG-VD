@@ -33,69 +33,91 @@ Di mana segala sesuatu berada di dalam repositori.
 
 ```
 COPG-VD/
-├── zygisk/                     # native source (built into libspoof.so, per ABI)
-│   ├── spoof_module.cpp        # the Zygisk module: scope, engines, config
-│   ├── prop_virtualizer.cpp    # clean-room per-process property remap (prop hook)
+├── zygisk/                     # sumber native (tertanam di libspoof.so, per ABI)
+│   ├── spoof_module.cpp        # modul Zygisk: cakupan, mesin, konfigurasi
+│   ├── version_rule.hpp        # aturan versi Android, sama dengan module/version.sh
+│   ├── prop_virtualizer.cpp    # pemetaan ulang properti per proses yang bersih (hook prop)
 │   ├── prop_virtualizer.hpp
-│   ├── atexit.cpp              # vendored (AOSP)
-│   ├── jsmn.h                  # vendored JSON parser (MIT)
+│   ├── atexit.cpp              # di-vendor (AOSP)
+│   ├── jsmn.h                  # pengurai JSON yang di-vendor (MIT)
+│   ├── zygisk.hpp              # header API Zygisk
 │   └── CMakeLists.txt
 │
-├── module/                     # the flashable module
-│   ├── module.prop             # id, name, version, versionCode, updateJson
-│   ├── customize.sh            # install-time setup
-│   ├── service.sh              # boot: applies the device-wide resetprop groups
-│   ├── post-fs-data.sh         # pre-zygote: VDLiveUpdate (VDLU) boot trigger + staged .so swap
-│   ├── uninstall.sh            # removes the module and its transient state
-│   ├── fingerprint-update.sh   # profile fetcher + Analyze
-│   ├── sepolicy.rule           # lets the injected process read the config
-│   ├── update.json             # in-app updater manifest
-│   ├── COPG-VD.json.example     # a documented example config
-│   ├── zygisk/<abi>.so         # built library (added by CI at package time)
-│   ├── META-INF/               # installer stub
-│   ├── system/                 # files mounted into the system
-│   ├── vdlu/                   # VDLU self-updater (flashless incremental)
-│   │   ├── update.sh  vdlu-verify     # engine + ed25519-mini signature check
-│   │   ├── config.default  baseline.json   # profile + signed install seed
-│   │   ├── keyring/vd-2026.pub         # release pubkey (raw 32 bytes)
-│   │   └── verify/<abi>/ed25519-mini   # embedded verifier (device ABI kept on install)
-│   └── webroot/                # the WebUI
+├── module/                     # modul yang dapat di-flash
+│   ├── module.prop             # id, nama, versi, versionCode, updateJson
+│   ├── customize.sh            # penyiapan saat pemasangan
+│   ├── service.sh              # boot: menerapkan grup resetprop seluruh perangkat
+│   ├── post-fs-data.sh         # pra-zygote: keputusan versi Android, pemicu boot VDLU + penukaran .so yang disiapkan
+│   ├── uninstall.sh            # menghapus modul dan status sementaranya
+│   ├── fingerprint-update.sh   # pengambil profil + Analyze
+│   ├── version.sh              # kebijakan versi Android: aturan dan keputusan setiap boot
+│   ├── sepolicy.rule           # memungkinkan proses yang disuntikkan membaca konfigurasi
+│   ├── update.json             # manifest pembaru dalam aplikasi
+│   ├── COPG-VD.json.example     # contoh konfigurasi yang terdokumentasi
+│   ├── COPG-VD.json.example.sig # tanda tangan contoh konfigurasi
+│   ├── .vd/sha256-gate.sh      # pemeriksaan integritas zip saat pemasangan
+│   ├── zygisk/<abi>.so         # pustaka terbangun (ditambahkan oleh CI saat pemaketan)
+│   ├── etc/copgvd_scope.dex    # helper daftar aplikasi terbangun (ditambahkan oleh CI saat pemaketan)
+│   ├── META-INF/               # stub pemasang
+│   ├── system/                 # berkas yang dipasang ke dalam sistem
+│   ├── vdlu/                   # pembaru mandiri VDLU (inkremental tanpa flash)
+│   │   ├── update.sh  vdlu-verify     # mesin + pemeriksaan tanda tangan ed25519-mini
+│   │   ├── config.default  baseline.json   # profil + seed pemasangan bertanda tangan
+│   │   ├── keyring/                    # kunci publik rilis dan feed profil (32 bita mentah)
+│   │   └── verify/<abi>/ed25519-mini   # verifikator tertanam (ABI perangkat dipertahankan saat pemasangan)
+│   └── webroot/                # WebUI
 │       ├── index.html  scripts.js  i18n.js  styles.css  fonts.css  config.json
-│       ├── marked.min.js  icon.png
-│       └── lang/               # en.js + en.json + 20 <code>.json translations
+│       ├── ns.js  boot.js  shell.js  theme.css  cs-dropdown.js  cs-dropdown.css  vdlu.js  vdlu.css
+│       ├── marked.min.js  icon.png  THIRD-PARTY.md
+│       ├── fonts/              # font yang di-host sendiri
+│       ├── lang/               # en.js + en.json + 21 terjemahan <code>.json
+│       └── vdlu-i18n/
+│
+├── dex/                        # pembantu daftar aplikasi dan proses (dibangun ke module/etc)
 │
 ├── .github/
 │   ├── workflows/
-│   │   ├── COPG-VD.yml          # build + release (workflow_dispatch)
-│   │   ├── update-json.yml      # daily profile refresh
-│   │   └── wiki-sync.yml        # mirror docs/ into the GitHub wiki
+│   │   ├── COPG-VD.yml          # bangun + rilis (workflow_dispatch)
+│   │   ├── ci.yml               # pemeriksaan pada setiap push dan pull request
+│   │   ├── update-json.yml      # pratinjau manual profil terbaru
+│   │   ├── refresh-release-notes.yml  # menulis ulang catatan rilis yang sudah diterbitkan
+│   │   └── wiki-sync.yml        # mencerminkan docs/ ke GitHub wiki
 │   └── scripts/
-│       ├── version.sh           # single source of the version (module.prop)
-│       ├── gen_wiki.sh          # render the wiki from docs/
-│       └── update_copg_json.py  # the daily refresh helper
+│       ├── version.sh           # sumber tunggal versi (module.prop)
+│       ├── gen_wiki.sh          # merender wiki dari docs/
+│       └── update_copg_json.py  # pembantu pembaruan profil bawaan
 │
-├── tools/                      # documentation and i18n maintenance scripts
-│   ├── fix-switchers.py        # set the language switcher on every doc
-│   ├── fix-links.py            # normalize cross-doc links per location
-│   ├── readme-docs.py          # refresh the README documentation section
-│   └── sync-docs-example.py    # keep the docs example on the shipped profile
+├── tests/                      # uji aturan versi dan probe property hook
 │
-├── docs/                       # documentation (this folder)
-│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md
-│   └── <code>/                 # the same docs in each of the 20 languages
+├── tools/                      # skrip pemeliharaan dokumentasi dan i18n
+│   ├── fix-switchers.py        # menyetel pengalih bahasa di setiap dokumen
+│   ├── fix-links.py            # menormalkan tautan antar-dokumen per lokasi
+│   ├── readme-docs.py          # menyegarkan bagian dokumentasi README
+│   ├── sync-docs-example.py    # menjaga contoh dokumentasi pada profil yang dikirim
+│   ├── doc-footer.py           # menyetel footer di setiap dokumen
+│   └── screenshots/            # mengambil tangkapan layar WebUI
 │
-├── README.md + README.<code>.md   # 21 languages
+├── docs/                       # dokumentasi (folder ini)
+│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md  AI-AGENTS.md
+│   ├── <code>/                 # dokumen yang sama dalam masing-masing 21 bahasa
+│   ├── screenshots/<code>/     # WebUI dalam setiap bahasa
+│   └── _tree-comments/         # terjemahan komentar di pohon ini
+│
+├── README.md + README.<code>.md   # 22 bahasa
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md
 ├── LICENSE                     # AGPL-3.0-or-later
-└── screenshots/                # images used by the README
+├── NOTICE.md  LICENSE-APACHE
+└── images/                     # gambar yang digunakan README
 ```
 
 ## Config runtime (tidak ada di repositori)
 
 `/data/adb/COPG-VD/` di perangkat adalah direktori milik modul sendiri: `COPG-VD.json` menyimpan
 profil dan pengaturan (lihat [CONFIGURATION.md](CONFIGURATION.md)), bersama `update.log`,
-`update.state`, dan `update.status`. Config ini tidak pernah di-commit, `module/COPG-VD.json.example`
+`update.state`, `update.status`, keputusan versi Android setiap boot (`version.state`, serta
+`version.trial`, `version.tripped`, dan `.force` bila berlaku), config sebelumnya (`COPG-VD.json.bak`),
+dan folder pembaru modul (`vdlu/`). Config ini tidak pernah di-commit, `module/COPG-VD.json.example`
 adalah templatnya.
 
 <!-- doc-footer -->

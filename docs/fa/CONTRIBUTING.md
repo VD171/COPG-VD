@@ -60,7 +60,7 @@ COPG-VD یک **spoofer دستگاه مبتنی بر Zygisk** است: یک کتا
 - برای تست به یک دستگاه یا امولاتور روت‌شده با Zygisk (KernelSU، APatch یا Magisk) نیاز دارید.
 - کتابخانه native را به ازای هر ABI با NDK (r29) و CMake بسازید: برای فرمان دقیق، گام
   `Build zygisk libraries` در [`.github/workflows/COPG-VD.yml`](../../.github/workflows/COPG-VD.yml)
-  را ببینید. CI هر سه ABI را برای شما می‌سازد.
+  را ببینید. CI هر چهار ABI را برای شما می‌سازد.
 - یک zip قابل فلش بسازید: `libspoof.so` ساخته‌شده را به `module/zygisk/<abi>.so` کپی کنید،
   سپس `cd module && zip -r9 ../COPG-VD-dev.zip .` و آن را فلش کنید.
 - WebUI در `module/webroot/` است (آن را از مدیر روت باز کنید). منطق spoofing در
@@ -80,7 +80,7 @@ COPG-VD یک **spoofer دستگاه مبتنی بر Zygisk** است: یک کتا
 ## بین‌المللی‌سازی (i18n)
 
 - رشته‌های UI در `module/webroot/lang/` قرار دارند. انگلیسی fallback متعارف است
-  (`en.js` + `en.json`)؛ ۲۰ زبان دیگر `<code>.json` هستند.
+  (`en.js` + `en.json`)؛ ۲۱ زبان دیگر `<code>.json` هستند.
 - برای افزودن یا تغییر یک رشته: `en.js` **و** `en.json` را ویرایش کنید، سپس هر `<code>.json`
   را به‌روز کنید. دست زدن به یک برچسب قابل‌مشاهده یعنی به‌روزرسانی **همه** فایل‌های زبان و
   **همه** `README.<code>.md`.

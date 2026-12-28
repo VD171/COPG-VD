@@ -59,18 +59,19 @@ systemet via globala properties.
 | `whitelist` | Endast apparna som listas i `scope_whitelist`. |
 | `blacklist` | Varje app utom de som finns i `scope_blacklist`. |
 
-Börja med `playstore`. Det är det lättaste alternativet och det som klarar Play Integrity
-utan att exponera spoofen för orelaterade appar.
+Börja med `playstore`. Det är det lättaste alternativet och håller spoofen borta
+från orelaterade appar.
 
 ## Motorerna
 
-Varje motor är oberoende och kan stängas av. Alla är på som standard utom DRM.
+Varje motor är oberoende och kan stängas av. Build-fält och resetprop är på som standard,
+property-hooken och DRM är av.
 
 - **Build-fält (`motor_jni`)**: skriver om `android.os.Build.*` i de riktade
   processerna. Det är detta de flesta appar läser.
 - **Property-hook (`motor_prop_hook`)**: presenterar de spoofade systemproperties för de
   riktade processerna, genom en clean-room-ommappning per process av property-området (ingen
-  funktionshook).
+  funktionshook). Av som standard: slå på den på fliken Spoofing (`"prop_method": "mmap"`).
 - **resetprop**: skriver om systemproperties över hela enheten, per grupp (identitet,
   version, boot-tillstånd, SELinux, adb/usb, anti-emulator och ett upprensningspass). I ett läge
   med omfattning hålls identitets- och versionsgrupperna utanför passet över hela enheten (Zygisk levererar
@@ -84,19 +85,22 @@ Varje motor är oberoende och kan stängas av. Alla är på som standard utom DR
 Ett fingerprint åldras: Google roterar fabriksavbildningarna och ett gammalt tappar långsamt värde.
 `fingerprint-update.sh` håller ditt aktuellt, från den nyaste Google-fabriksavbildningen.
 
-- Från WebUI (fliken Tools): **Check Update** och **Update Now**.
-- På egen hand, **en gång per boot**: **Auto-update JSON on boot** (på som standard). Det körs i
+- Från WebUI (fliken Verktyg): **Sök efter uppdatering** och **Uppdatera nu**.
+- På egen hand, **en gång per boot**: **Autouppdatera JSON vid start** (på som standard). Det körs i
   bakgrunden, fortsätter försöka i ungefär tio minuter eftersom wifi oftast inte är uppe ännu
   vid boot, och fördröjer aldrig booten.
-- Det skriver bara om build-fälten (fingerprint, ID, incremental, timestamp, security
-  patch, SDK, UUID, host, user). Allt du anpassat behålls, och det tidigare innehållet
+- Det skriver bara om build-fälten (fingerprint, ID, display, incremental, timestamp, security
+  patch, preview SDK, SDK fingerprint, UUID, host, user). Allt du anpassat behålls, och det tidigare innehållet
   sparas som `.bak`.
-- Det går aldrig bakåt (en äldre upstream-build nekas), och om din profil spoofar
-  en annan enhet tillämpar det ingenting: ett Pixel-fingerprint på en annan profil är sämre
+- Det går aldrig bakåt (en äldre upstream-build nekas). En profil för en annan Pixel
+  uppdateras inom sin egen kanal, som hittas via dess exakta build. Om enheten eller builden
+  inte finns i listan tillämpar det ingenting: ett Pixel-fingerprint på en annan profil är sämre
   än ett gammalt.
 - `resetprop` tillämpas på nytt direkt efter en uppdatering, men `android.os.Build` skrivs när
   zygote startar, så **starta om** för att nya värden ska nå apparna. Logg:
   `/data/adb/COPG-VD/update.log`.
+
+<a id="the-android-version-trap"></a>
 
 ## Android-versionsfällan
 
@@ -106,33 +110,42 @@ ramverket verkligen är får dem att anropa API:er som inte finns: Googles appar
 startar om, och allt börjar om. Själva booten slutförs, så det är en **softloop** som
 inte lämnar något i boot-loggarna.
 
-Dessa fält finns inte i den levererade konfigurationen och uppdateraren skriver dem aldrig. **Spoof
-Android version** (`COPG-VD-Settings.spoof_version`) avgör om de tillämpas alls:
+Dessa fält finns inte i den levererade konfigurationen och uppdateraren skriver dem aldrig.
+**Spoofa Android-version** (`COPG-VD-Settings.spoof_version`) avgör om de tillämpas alls:
 
 - `never` (standard): ROM:ens egen version används.
-- `rom`: tillämpar endast det som inte överskrider ROM:en, vilket i praktiken innebär att sänka SDK.
-- `force`: tvingar fram versionsfälten som konfigurationen begär. SDK:n begränsas fortfarande till ROM:ens
-  värde även här (sedan v6.19), eftersom att höja SDK:n över det riktiga ramverket bara orsakar en softloop
-  och är meningslöst, så `force` softloopar inte längre, den tvingar fram strängfälten (release, codename).
+- `rom`: tillämpar versionen i profilen när den är samma som eller äldre än ROM:ens. De fyra fälten
+  tillämpas tillsammans eller inte alls. Ett av dem räcker, resten fylls i, och värden som inte hör
+  ihop (Android 15 med SDK 33) avvisas.
+- `force`: tillämpar versionen och kodnamnet precis som i profilen, även nyare än ROM:en. Appar kan
+  märka värden som inte stämmer överens, och Googles appar kan krascha. Det förblir på tills du
+  ändrar det.
 
-Den riktiga versionen läses från `/system/build.prop`, aldrig från `getprop` (vilket är precis
-det som den här modulen förfalskar). `force` nekas också vid återställning av en säkerhetskopia, så en
-gammal säkerhetskopia kan inte osedd beväpna om det bakom ryggen på dig.
+SDK-numret går aldrig över ROM:ens, oavsett val. Fliken Enhet visar vad varje val skulle göra innan
+du startar om, och **Analysera** förklarar varför en version inte tillämpas.
+
+**Det ångrar sig självt.** En start med ändrad version är på prov under de första minuterna. Om
+telefonen hamnar i en softloop eller inte startar klart går modulen tillbaka till `never` och WebUI
+talar om det. Tryck på **Försök igen** för att försöka på nytt.
+
+Den riktiga versionen läses från `/system/build.prop`, aldrig från `getprop` (vilket är precis det
+som den här modulen förfalskar). `force` kräver också bekräftelsen som getts i WebUI på just den
+telefonen, så att återställa en gammal säkerhetskopia kan inte slå på det bakom ryggen på dig.
 
 ## DRM / Widevine
 
 Av som standard (`motor_drm`). När det är på rapporterar det en vald Widevine-nivå,
 `DRM_SECURITY_LEVEL` (`L1` eller `L3`), till appar som läser den.
 
-Som standard följer DRM-spoofen `scope_mode`. För att istället tillämpa den på en specifik uppsättning appar
-- oberoende av huvudomfattningen: lista dem i `drm_targets`. Modulen förblir då
+Som standard följer DRM-spoofen `scope_mode`. För att istället tillämpa den på en specifik uppsättning appar,
+oberoende av huvudomfattningen, lista dem i `drm_targets`. Modulen förblir då
 inläst i en listad app **enbart** för DRM-hooken, även när den appen är utanför
 huvudomfattningen, en tom eller frånvarande lista betyder följ omfattningen. Detta kräver ett läge med omfattning (inte
 `global`), och träder i kraft vid nästa **omstart**.
 
-## Analyze: kontrollera din konfiguration
+## Analysera: kontrollera din konfiguration
 
-**Analyze** i WebUI (eller `fingerprint-update.sh analyze`) granskar konfigurationen som den
+**Analysera** i WebUI (eller `fingerprint-update.sh analyze`) granskar konfigurationen som den
 är och berättar vad som är fel innan en app gör det:
 
 - versionen gentemot ROM:en (skulle den softloopa?),
@@ -146,29 +159,30 @@ Kör det varje gång du redigerar konfigurationen för hand.
 
 ## WebUI
 
-Valfritt, men det enkla sättet att styra allt. Fem flikar:
+Valfritt, men det enkla sättet att styra allt. Sex flikar:
 
-- **About**: modul- och versionsinfo.
-- **Device**: varje build-fält, satt per tillstånd och grupperat per kategori.
+- **Om**: modul- och versionsinfo.
+- **Enhet**: varje build-fält, satt per tillstånd och grupperat per kategori.
 - **Spoofing**: omfattningsläge och motoromkopplarna.
 - **System**: resetprop-grupperna.
-- **Tools**: Analyze, Check Update, Update Now, Backup / Restore, auto-uppdateringen vid boot
-  och Diagnostics-rapporten (en knapp för att läsa och exportera allt användbart för en
+- **Verktyg**: Analysera, Sök efter uppdatering, Uppdatera nu, Hämta Pixel-profil, Säkerhetskopiera/Återställ,
+  auto-uppdateringen vid boot, liveloggen och Diagnostik-rapporten (en knapp för att läsa och exportera allt användbart för en
   buggrapport).
+- **Uppdateringar**: uppdateringar av själva modulen, söks och tillämpas här.
 
 Allt det behöver levereras inuti modulen. Bara dess uppdateringsfunktioner når internet när du använder dem.
 
 ## Felsökning
 
 - **En app ser fortfarande den riktiga enheten.** Kontrollera omfattningen: i `playstore` täcks bara Play-
-  stacken. Bekräfta att konfigurationen parsas (kör Analyze). Efter att ha ändrat motorer,
+  stacken. Bekräfta att konfigurationen parsas (kör Analysera). Efter att ha ändrat motorer,
   `drm_targets` eller profilen, **starta om**: Zygisk läser omfattningen när zygote startar.
-- **Play Integrity misslyckas fortfarande.** Se till att fingerprintet är färskt (Check Update) och
-  att `SECURITY_PATCH` finns i `global_fields` så att det förblir koherent över hela enheten. Döda
-  Google Play services så att det attesterar om.
-- **Telefonen softloopar efter att versionsspoofing aktiverats (på versioner före v6.19).** Det är Android-versionsfällan
-  ovan: ställ tillbaka `spoof_version` till `never`, eller uppdatera till v6.19+, som begränsar
-  SDK:n till det riktiga ramverkets värde under varje policy (Force inkluderat) så att detta inte kan hända.
+- **Google Play ser fortfarande den gamla profilen.** Se till att fingerprintet är färskt (Sök efter uppdatering) och
+  att `SECURITY_PATCH` finns i `global_fields` så att det förblir koherent över hela enheten. Starta om
+  Google Play services så att det läser profilen igen.
+- **Telefonen softloopar efter att versionsspoofing aktiverats.** Det är Android-versionsfällan
+  ovan. Modulen märker det och går tillbaka till `never` av sig själv. På en äldre version av
+  modulen ställer du tillbaka `spoof_version` till `never` för hand.
 - **WebUI öppnas inte på Magisk.** Använd [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) eller [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) eller [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases).
 
 <!-- doc-footer -->

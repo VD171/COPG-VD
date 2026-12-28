@@ -31,15 +31,16 @@
 
 모듈 전체는 하나의 파일 `/data/adb/COPG-VD/COPG-VD.json`으로 구동됩니다. WebUI가 당신을 위해 그것을
 작성하지만, 손으로 편집할 수 있습니다. 제공되는 예시는 `module/COPG-VD.json.example`에 있습니다.
-이것이 유일한 신뢰 출처입니다, 모듈 디렉터리 아래의 사본은 읽기 전용 기본값일 뿐입니다.
+이것이 유일한 신뢰 출처입니다. 모듈 디렉터리 아래의 사본은 마지막 부팅이 적용한 내용의 기록일 뿐입니다.
 이전 버전에서 `/data/adb/COPG-VD.json`에 남은 설정은 이 디렉터리로 자동으로 이동됩니다.
-모듈 자신의 로그와 상태(`update.log`, `update.state`)도 여기에 존재합니다.
+모듈 자신의 로그와 상태(`update.log`, `update.state`,
+`version.state`)와 모듈 업데이터의 폴더(`vdlu/`)도 여기에 존재합니다.
 
 규칙:
 
 - **문자열은 큰따옴표만 사용합니다** (JSON처럼).
 - **모든 필드는 선택 사항입니다.** 제공되지 않은 필드는 건너뛰어지고 ROM 자체의 값이 유지됩니다.
-- 손으로 편집한 후에는 **Analyze**를 실행하세요: 파싱되지 않는 파일은 모듈이 **아무것도** 스푸핑하지
+- 손으로 편집한 후에는 **분석**를 실행하세요: 파싱되지 않는 파일은 모듈이 **아무것도** 스푸핑하지
   않게 만들고, logcat만이 그것을 알려줍니다.
 
 ## 최상위 키
@@ -49,15 +50,18 @@
 | `scope_mode` | string | `playstore` (기본값), `global`, `whitelist` 또는 `blacklist`. [USER-GUIDE.md](USER-GUIDE.md)를 참조하세요. |
 | `scope_whitelist` | array | `scope_mode`가 `whitelist`일 때 스푸핑을 받는 패키지. |
 | `scope_blacklist` | array | `scope_mode`가 `blacklist`일 때 제외되는 패키지. |
+| `scope_playstore_targets` | array | `scope_mode`가 `playstore`일 때 스푸핑을 받는 프로세스. 비어 있거나 없으면 Google Play 서비스, 그 unstable 프로세스, Play 스토어를 뜻합니다. |
 | `COPG-VD` | object | 프로파일: 제시할 Build 필드(아래 참조). |
 | `COPG-VD-Delete` | array | 설정이 아니라 제거할 필드 이름(Build 필드는 null이 됨, 속성은 `resetprop --delete`로 제거됨). |
 | `COPG-VD-Settings` | object | 프로파일과 함께 이동하는 모듈 설정(아래 참조). |
 | `motor_jni` | bool | Build 필드 엔진(`android.os.Build.*`를 다시 작성). 기본값 `true`. |
-| `motor_prop_hook` | bool | 프로세스별 속성 엔진(clean-room 속성 리맵). 기본값 `true`. |
+| `motor_prop_hook` | bool | 프로세스별 속성 엔진(clean-room 속성 리맵). `prop_method`가 `mmap`일 때만 동작합니다. |
+| `prop_method` | string | `off`(기본값) 또는 `mmap`. `off`이면 속성 엔진은 아무것도 하지 않습니다. |
+| `resetprop` | object | 디바이스 전체 속성 그룹: `{ "enabled": true, "grupos": { "identity": true } }`. 그룹은 `identity`, `version`, `boot_state`, `selinux_bootmode`, `adb_usb`, `anti_emulator`, `cleanup`입니다. 생략한 그룹은 켜져 있습니다. |
 | `motor_drm` | bool | DRM / Widevine 엔진. 기본값 `false`. |
 | `drm_targets` | array | `scope_mode`와 관계없이 DRM 스푸핑을 받는 앱. 비어 있음 = 스코프를 따름. |
 | `global_fields` | array | 스코프 모드에서도 디바이스 전체에 적용되는 Build 필드. 일관성에 안전한 필드만. |
-| `process_overrides` | object | 프로세스별 필드 오버라이드: `{ "process.name": { "FIELD": "value" } }`. |
+| `process_overrides` | object | 프로세스별 필드 오버라이드: `{ "process.name": { "FIELD": "value" } }`. 항목 하나는 그 앱의 하위 프로세스에도 적용됩니다. |
 | `verbose_logs` | bool | 디버깅용 추가 logcat 세부 정보. 기본값 `false`. |
 
 ## `COPG-VD` 프로파일 객체
@@ -67,27 +71,29 @@
 | 그룹 | 필드 |
 |---|---|
 | Identity | `BRAND`, `DEVICE`, `MANUFACTURER`, `MODEL`, `PRODUCT`, `FINGERPRINT`, `BOARD`, `HARDWARE` |
-| Build id | `DISPLAY`, `ID`, `INCREMENTAL`, `TIMESTAMP`, `TIME`, `HOST`, `USER`, `TYPE`, `TAGS`, `BOOTLOADER` |
-| Attestation | `SECURITY_PATCH`, `FIRST_API_LEVEL`, `DEVICE_INITIAL_SDK_INT`, `UUID`, `SDK_FINGERPRINT` |
-| Version (특별) | `ANDROID_VERSION`, `RELEASE`, `SDK_INT`, `SDK`, `SDK_FULL`, `CODENAME`, `PREVIEW_SDK` |
+| Build id | `DISPLAY`, `ID`, `INCREMENTAL`, `TIMESTAMP`, `HOST`, `USER`, `BOOTLOADER`, `ODM_SKU`, `SKU` |
+| Attestation | `SECURITY_PATCH`, `FIRST_API_LEVEL`, `UUID`, `SDK_FINGERPRINT` |
+| Version (특별) | `ANDROID_VERSION`, `SDK_INT`, `SDK_FULL`, `CODENAME`, `PREVIEW_SDK` |
 
-`*_FOR_ATTESTATION` 변형(`BRAND_FOR_ATTESTATION`, `DEVICE_FOR_ATTESTATION`,
-`MANUFACTURER_FOR_ATTESTATION`, `MODEL_FOR_ATTESTATION`, `PRODUCT_FOR_ATTESTATION`)은 attestation
-경로가 일반 값과 다른 값을 보고할 수 있게 하여 keystore가 일관성을 유지하도록 합니다.
+`*_FOR_ATTESTATION` Build 필드(`BRAND_FOR_ATTESTATION`, `DEVICE_FOR_ATTESTATION`,
+`MANUFACTURER_FOR_ATTESTATION`, `MODEL_FOR_ATTESTATION`, `PRODUCT_FOR_ATTESTATION`)는 독립된 키가
+아닙니다: 항상 일반 필드를 그대로 따르므로 둘이 어긋나는 일이 없습니다. `TYPE`과 `TAGS`는
+항상 `user`와 `release-keys`로 제시됩니다.
 
 > **version 그룹은 특별합니다.** `ANDROID_VERSION`, `SDK_INT`, `SDK_FULL`, `CODENAME`은 스푸핑하는
-> 디바이스가 아니라 당신의 ROM을 설명합니다. SDK를 ROM보다 올리면 전화기가 softloop하므로, v6.19부터 SDK는 모든 정책(Force 포함)에서 ROM 값으로 제한됩니다. 이것들은
-> 제공되는 프로파일에 없으며 `COPG-VD-Settings.spoof_version`이 허용할 때만 적용됩니다 -
-> [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap)를 참조하세요.
+> 디바이스가 아니라 당신의 ROM을 설명합니다. 이것들은 제공되는 프로파일에 없으며
+> `COPG-VD-Settings.spoof_version`이 허용할 때만 적용됩니다. SDK 번호는 절대 ROM의 값을 넘지 않습니다.
+> 넘으면 전화기가 softloop하기 때문입니다. [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap)를
+> 참조하세요.
 
 ### 필드 상태
 
 | 상태 | 방법 | 결과 |
 |---|---|---|
 | Set | `"KEY": "value"` | 값을 작성합니다. |
-| Empty | `"KEY": ""` | 빈 값을 작성합니다. |
+| 비움 | `"KEY": ""` | 빈 값을 작성합니다. |
 | Delete | `"COPG-VD-Delete": [ ... ]`의 이름 | 필드를 제거합니다. |
-| Skip | 키를 생략 | ROM 자체의 값을 유지합니다. |
+| 건너뛰기 | 키를 생략 | ROM 자체의 값을 유지합니다. |
 
 ### DRM
 
@@ -101,7 +107,8 @@
 |---|---|---|
 | `resetprop` | bool | 디바이스 전체 resetprop 엔진이 실행되는지 여부. |
 | `autoupdate` | bool | `fingerprint-update.sh`가 부팅마다 한 번 실행되는지 여부. 기본적으로 켜짐. |
-| `spoof_version` | `never` / `rom` / `force` | Android version 그룹이 적용되는 방식. `never`가 기본값. v6.19부터 SDK는 모든 정책에서 ROM 값으로 제한되므로, `force`는 문자열 필드를 강제하지만 SDK를 올릴 수는 없습니다, `force`는 백업을 복원할 때 거부됩니다. |
+| `lang` | 언어 코드 | WebUI에서 마지막으로 선택한 언어. |
+| `spoof_version` | `never` / `rom` / `force` | Android version 그룹이 적용되는 방식. `never`가 기본값. `rom`은 같거나 더 오래된 버전을 적용하며, 네 필드가 모두 함께 적용되거나 하나도 적용되지 않습니다. `force`는 버전과 코드네임을 적힌 그대로 적용하며, 해당 전화기의 WebUI에서 한 확인도 필요합니다. SDK는 절대 ROM의 값을 넘지 않습니다. |
 
 ## `global_fields`
 
@@ -112,6 +119,24 @@ Android version 그룹을 여기에 **절대** 넣지 마세요.
 ```json
 "global_fields": ["SECURITY_PATCH"]
 ```
+
+## 모듈 업데이터
+
+모듈 자체의 업데이터는 자신의 설정을 `/data/adb/COPG-VD/vdlu/config`에 한 줄에 하나씩
+`key=value`로 보관합니다. **업데이트** 탭이 당신을 위해 그것을 작성합니다.
+
+| 키 | 기본값 | 의미 |
+|---|---|---|
+| `source` | `https://vd171.github.io/VD-Modules/COPG-VD` | 서명된 업데이트 피드를 읽어 오는 곳. |
+| `channel` | `stable` | 어느 릴리스 라인을 따를지. |
+| `auto_on_reboot` | `1` | 부팅할 때마다 새 버전을 확인합니다. 이미 진행 중인 업데이트는 어느 쪽이든 마무리됩니다. |
+| `auto_on_webui_open` | `1` | WebUI가 열릴 때 새 버전을 확인합니다. |
+| `net_policy` | `any` | 자동 확인이 사용할 수 있는 네트워크. |
+| `boot_retry_minutes` | `1440` | 아직 네트워크가 없는 동안 부팅이 계속 시도하는 시간. |
+| `profile`, `pubkey_dir`, `key_id` | `hardened`, `keyring`, `vd-2026` | 피드를 검증하는 방식. 그대로 두세요: 올바른 키가 없으면 모든 업데이트가 거부됩니다. |
+
+`source`, `channel`, `key_id` 또는 `boot_retry_minutes`가 없으면 부팅 시 다시 채워집니다. 두 `auto_*`
+스위치는 당신의 선택이며 절대 복원되지 않습니다.
 
 ## 예시
 

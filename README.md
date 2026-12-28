@@ -62,7 +62,7 @@
 
 ## Why
 
-Apps increasingly refuse to run, or quietly downgrade, when the device they see is not a clean, certified phone: Play Integrity, DRM levels and app-specific device checks all read the build fingerprint and the system properties. COPG-VD rewrites that identity so apps see a coherent Pixel (or any device you configure) instead of your real one. With a working fingerprint you usually do not need PlayIntegrityFix or GooglePhotosUnlimited: it is a lighter, more robust alternative, and by default it scopes the spoof to the Google Play stack so the rest of your system is left alone.
+Apps increasingly refuse to run, or quietly downgrade, when the device they see is not a clean, certified phone: certification checks, DRM levels and app-specific device checks all read the build fingerprint and the system properties. COPG-VD rewrites that identity so apps see a coherent Pixel (or any device you configure) instead of your real one. With a working fingerprint you usually do not need PlayIntegrityFix or GooglePhotosUnlimited: it is a lighter, more robust alternative, and by default it scopes the spoof to the Google Play stack so the rest of your system is left alone.
 
 ## Features
 
@@ -72,7 +72,7 @@ Apps increasingly refuse to run, or quietly downgrade, when the device they see 
 - **Always-fresh fingerprint:** a Pixel profile ships in the box and refreshes itself once per boot from the newest Google factory image, you can also fetch another Pixel profile from the WebUI. It never downgrades and refuses a profile for a different device.
 - **Safe Android-version policy:** the SDK is never raised above your real framework (raising it only softloops the phone), under every policy.
 - **Analyze:** audits the config against your ROM and props and flags anything incoherent before it reaches apps.
-- **WebUI:** five tabs to drive everything, they run locally, and only the update features reach the internet when you use them. The config file carries all settings so they survive a module update.
+- **WebUI:** six tabs to drive everything, they run locally, and only the update features reach the internet when you use them. The config file carries all settings so they survive a module update.
 - **Incremental self-update (VDLU)** and a **four-ABI** native library (arm64-v8a, armeabi-v7a, x86, x86_64).
 
 ## AI agents
@@ -155,39 +155,42 @@ A `"global_fields": [ ... ]` list applies the named Build fields device-wide eve
 }
 ```
 Be sure to use strings on double-quotes only.  
-The block above and `module/COPG-VD.json.example` are refreshed daily by the [Update COPG-VD.json](.github/workflows/update-json.yml) workflow, straight from the newest Google factory image.  
+The block above and `module/COPG-VD.json.example` are refreshed with each release, straight from the newest Google factory image.  
 
 ### Keeping the fingerprint fresh
 `fingerprint-update.sh` pulls that file and updates your config, from the WebUI (**Check Update** / **Update Now**) or by itself **once per boot** (**Auto-update JSON on boot**, on by default).  
 * `/data/adb/COPG-VD/COPG-VD.json` is updated in place, and the previous content is kept next to it as `COPG-VD.json.bak`.  
-* Only the build fields are rewritten (fingerprint, ID, incremental, timestamp, security patch, SDK, UUID, host, user). Everything else you customized is preserved: extra keys, `scope_mode`, `BOOTLOADER`/`BOARD`/`HARDWARE`, other objects, key order and formatting.  
+* Only the build fields are rewritten (fingerprint, ID, display, incremental, timestamp, security patch, preview SDK, SDK fingerprint, UUID, host, user). Everything else you customized is preserved: extra keys, `scope_mode`, `BOOTLOADER`/`BOARD`/`HARDWARE`, other objects, key order and formatting.  
 * It never goes backwards: an upstream build older than the one installed is refused. This is
-  routine (the repo can sit behind a config you updated by hand) and it is also the guard that
-  matters most on Android, where the only downloader available is busybox `wget`, which cannot
-  validate TLS certificates: every value is validated before use for the same reason.  
-* If your profile spoofs **another device** (different `BRAND`/`DEVICE`/`MANUFACTURER`/`MODEL`/`PRODUCT`), nothing is applied: a Pixel fingerprint on another profile is worse than an old fingerprint.  
+  routine (the repo can sit behind a config you updated by hand). Downloads use `curl` when the
+  device has one, otherwise the root manager's busybox `wget`, which cannot validate TLS
+  certificates: that is why everything fetched carries a signature that is checked first, and
+  every value is validated before use.  
+* If your profile is **another Pixel**, it is updated within its own channel, found by its exact build. If the device or the build is not in the list (different `BRAND`/`DEVICE`/`MANUFACTURER`/`MODEL`/`PRODUCT`), nothing is applied: a Pixel fingerprint on another profile is worse than an old fingerprint.  
 * At boot it runs in the background and keeps retrying for ~10 minutes, because wifi is usually not up yet when the boot finishes. It never delays the boot.  
 * `resetprop` is re-applied right after an update, but `android.os.Build` is written by the zygisk module when zygote starts: **reboot** for the new values to reach apps.  
 * Log at `/data/adb/COPG-VD/update.log`.  
 
-### Android version: and why it is not spoofed
-`ANDROID_VERSION`, `SDK_INT`, `SDK_FULL` and `CODENAME` describe **your ROM**, not the device being spoofed. Telling apps the SDK is newer than the framework really is makes them call APIs that do not exist: Google's apps crash, the phone reboots, and it starts over. The boot itself completes, so it is a **softloop** and nothing shows up in the boot logs.  
+### Android version
+`ANDROID_VERSION`, `SDK_INT`, `SDK_FULL` and `CODENAME` describe **your ROM**, not the device being spoofed, so by default they are not changed. If you want apps to see another version, you decide with **Spoof Android version** in the Device tab, which shows what each choice would do before you reboot.  
 * They are not in the shipped config and the updater never writes them.  
-* **Spoof Android version** in the WebUI decides whether they are applied at all:  
+* The choices:  
   * **Never** (default): the ROM's own version is used.  
-  * **Up to this ROM**: only what does not exceed it, which in practice means lowering the SDK.  
-  * **Force**: forces the other version fields exactly as the config asks, but the SDK is still capped at your ROM's value even here (raising the SDK above the real framework only softloops and has no legitimate use), so since v6.19 **Force no longer softloops**.  
+  * **Up to this ROM**: the version in the profile, when it is the same or older. Version, SDK and codename are applied together or not at all: one of them is enough and the rest is filled in, and values that do not belong together are refused.  
+  * **Force**: the version and codename exactly as the profile has them, even newer than your ROM. Apps can notice values that disagree, and Google's apps may crash. It stays on until you change it.  
+* **The SDK number never goes above the real one**, whatever the choice: apps would call APIs that do not exist, Google's apps crash, and the phone restarts in circles (a **softloop**).  
+* **It undoes itself.** If the phone softloops or does not finish starting with a changed version, the module goes back to **Never** and the WebUI says so. Tap **Try Again** to retry.  
 * The real version is read from `/system/build.prop`, never from `getprop`: that is the very thing this module falsifies.  
 
 ### Analyze
 **Analyze** in the WebUI (or `fingerprint-update.sh analyze`) audits the config as it stands: version against the ROM, whether the file still parses at all (a broken one makes the module spoof **nothing**, and only logcat says so), whether the fingerprint agrees with the fields around it, keys the module does not read, dates, and whether the props already carry what the config asks for.  
 
 ### WebUI
-The WebUI is optional (everything can be edited in the JSON config directly) but it is the easy way to drive the module. It has five tabs: **About**, **Device** (every field, set per state, grouped by category), **Spoofing** (scope and engines), **System** (the resetprop groups) and **Tools** (Analyze, Check Update, Update Now, Backup/Restore and the boot auto-update). Everything it needs ships inside the module, only its update features reach the internet when you use them.  
+The WebUI is optional (everything can be edited in the JSON config directly) but it is the easy way to drive the module. It has six tabs: **About**, **Device** (every field, set per state, grouped by category), **Spoofing** (scope and engines), **System** (the resetprop groups), **Tools** (Analyze, Check Update, Update Now, Fetch Pixel profile, Backup/Restore, the boot auto-update, the live log and Diagnostics) and **Updates** (updates to the module itself). Everything it needs ships inside the module, only its update features reach the internet when you use them.  
 If you are a Magisk user, use KsuWebUI by KOW (https://github.com/KOWX712/KsuWebUIStandalone/releases). You can also use WebUI-X Portable by MMRL (https://github.com/MMRLApp/WebUI-X-Portable/releases) or STingerLab-SN (https://github.com/dnascorpionofficial/STingerLab-SN/releases).  
 
 ### Settings in the config
-`COPG-VD.json` carries its settings next to the profile, so your choices travel with a backup and can be edited by hand: `scope_mode`, the engine switches, the resetprop groups, `global_fields`, and a `COPG-VD-Settings` object (`resetprop`, `autoupdate`, `spoof_version`). Everything lives in this one file: the boot scripts and the WebUI read the settings straight from it, so your choices survive a module update. `"spoof_version": "force"` is refused from the file and downgraded: restoring an old backup must not re-arm it behind your back.  
+`COPG-VD.json` carries its settings next to the profile, so your choices travel with a backup and can be edited by hand: `scope_mode`, the engine switches, the resetprop groups, `global_fields`, and a `COPG-VD-Settings` object (`resetprop`, `autoupdate`, `spoof_version`). Everything lives in this one file: the boot scripts and the WebUI read the settings straight from it, so your choices survive a module update. `"spoof_version": "force"` also needs the confirmation given in the WebUI of that phone, so restoring an old backup cannot turn it on behind your back.  
 
 ## Incremental updates (VDLU)
 
@@ -244,11 +247,11 @@ whole `.zip`. **Hardened** profile: the ed25519 signature is mandatory and downg
 
 ## Trademarks
 
-COPG-VD is an independent, unofficial project. It is not affiliated with, endorsed by, or sponsored by Google LLC. "Google", "Google Play", "Play Integrity", "Pixel", "Android" and related names and logos are trademarks of Google LLC. COPG-VD runs entirely on your device.
+COPG-VD is an independent, unofficial project. It is not affiliated with, endorsed by, or sponsored by Google LLC. "Google", "Google Play", "Pixel", "Android" and related names and logos are trademarks of Google LLC. COPG-VD runs entirely on your device.
 
 ## Tags
 
-`Zygisk` `KernelSU` `APatch` `Magisk` `device-spoofing` `fingerprint` `PlayIntegrity` `Pixel` `build.prop` `resetprop` `root` `Android` `COPG-VD`
+`Zygisk` `KernelSU` `APatch` `Magisk` `device-spoofing` `fingerprint` `PlayIntegrityFix` `Pixel` `build.prop` `resetprop` `root` `Android` `COPG-VD`
 
 ---
 

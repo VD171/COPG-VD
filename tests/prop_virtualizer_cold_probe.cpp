@@ -46,7 +46,7 @@ int main(int argc, char**) {
     const auto board = callback("ro.product.board");
     const std::string fingerprint = "copg/lab/lab:14/TEST/1:user/release-keys";
     bool installed = copgvd::propvirt::install({{"FINGERPRINT", fingerprint}, {"MODEL", "copg-lab"},
-                                               {"SDK_INT", "99"}, {"BOARD", "copg-board"}});
+                                               {"BOARD", "copg-board"}});
     char value[PROP_VALUE_MAX] = {};
     __system_property_get("ro.build.fingerprint", value);
     bool get_matches = std::string(value) == fingerprint;

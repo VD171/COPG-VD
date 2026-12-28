@@ -83,9 +83,10 @@ inbäddad JSON-parser (`jsmn`), en fil som inte parsas betyder att modulen spoof
 ## Att hålla profilen färsk
 
 `fingerprint-update.sh` uppdaterar build-fälten från den nyaste Google-fabriksavbildningen,
-från WebUI eller en gång per boot. Den använder modulens egen medföljande nedladdare (inte en `curl`/`wget`
-från `PATH`), validerar varje värde före användning, går aldrig bakåt och nekar en
-profil som spoofar en annan enhet. `android.os.Build` skrivs vid zygote-start, så
+från WebUI eller en gång per boot. Den använder `curl` när enheten har det, annars rothanterarens
+busybox `wget`, kontrollerar en signatur på allt den hämtar, validerar varje värde före användning,
+går aldrig bakåt och tillämpar ingenting när profilens enhet eller build inte finns
+i listan. `android.os.Build` skrivs vid zygote-start, så
 nya värden når apparna vid nästa omstart. Se [USER-GUIDE.md](USER-GUIDE.md) för användarsidan
 och [CONFIGURATION.md](CONFIGURATION.md) för fälten.
 
@@ -94,8 +95,17 @@ och [CONFIGURATION.md](CONFIGURATION.md) för fälten.
 Att höja `SDK_INT` / `ANDROID_VERSION` över vad ROM:ens ramverk verkligen är får appar att
 anropa API:er som inte finns, vilket kraschar Googles appar och startar om telefonen i en
 softloop. Versionsgruppen är därför av som standard och grindad bakom
-`spoof_version`, och sedan v6.19 begränsas SDK:n dessutom till det riktiga ramverkets värde under **varje** policy (Force inkluderat), så att inte ens en profil med framtvingad högre SDK kan softloopa (Force tvingar fortfarande fram strängversionsfälten). Modulen läser den riktiga versionen från `/system/build.prop`, aldrig från
-`getprop`, eftersom `getprop` är precis det som den förfalskar. Se fällan i
+`spoof_version`, och SDK-numret höjs aldrig över det verkliga, oavsett policy.
+
+Policyn avgörs en gång per boot, före zygote, av `module/version.sh`, som skriver den till
+`/data/adb/COPG-VD/version.state`. Både biblioteket och skripten läser det beslutet. Regeln som
+omvandlar en policy och en profil till värden finns i samma fil, med en tvilling för biblioteket i
+`zygisk/version_rule.hpp`, och `tests/version-rule-test.sh` kontrollerar att de två alltid stämmer
+överens. En start med ändrad version är på prov: om Androids kärnprocess måste starta igen, eller om
+booten aldrig slutförs, går policyn tillbaka till `never` tills användaren väljer igen.
+
+Modulen läser den riktiga versionen från `/system/build.prop`, aldrig från `getprop`, eftersom
+`getprop` är precis det som den förfalskar. Se fällan i
 [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
 
 <!-- doc-footer -->

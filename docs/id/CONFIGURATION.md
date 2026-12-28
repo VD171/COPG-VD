@@ -32,15 +32,15 @@
 Seluruh modul dikendalikan oleh satu file: `/data/adb/COPG-VD/COPG-VD.json`. WebUI menuliskannya
 untuk Anda, tetapi Anda dapat mengeditnya secara manual. Contoh yang disertakan ada di
 `module/COPG-VD.json.example`.
-Inilah satu-satunya sumber kebenaran, salinan di bawah direktori modul hanyalah default yang hanya-baca. Konfigurasi yang tersisa dari versi lama di `/data/adb/COPG-VD.json` dipindahkan ke direktori ini secara otomatis. Log dan keadaan milik modul sendiri (`update.log`, `update.state`) juga berada di sini.
+Inilah satu-satunya sumber kebenaran. Salinan di bawah direktori modul hanyalah catatan dari apa yang diterapkan boot terakhir. Konfigurasi yang tersisa dari versi lama di `/data/adb/COPG-VD.json` dipindahkan ke direktori ini secara otomatis. Log dan keadaan milik modul sendiri (`update.log`, `update.state`, `version.state`) serta folder pembaru modul (`vdlu/`) juga berada di sini.
 
 Aturan:
 
 - **String hanya menggunakan tanda kutip ganda**, seperti dalam JSON.
 - **Setiap field bersifat opsional.** Field yang tidak disediakan akan dilewati dan nilai ROM
   sendiri dipertahankan.
-- Jalankan **Analyze** setelah mengedit secara manual: file yang tidak dapat diparse membuat
-  modul men-spoof **apa pun**, dan hanya logcat yang mengatakannya.
+- Jalankan **Analisis** setelah mengedit secara manual: file yang tidak dapat diparse membuat
+  modul tidak men-spoof **apa pun**, dan hanya logcat yang mengatakannya.
 
 ## Key tingkat atas
 
@@ -49,15 +49,18 @@ Aturan:
 | `scope_mode` | string | `playstore` (default), `global`, `whitelist` atau `blacklist`. Lihat [USER-GUIDE.md](USER-GUIDE.md). |
 | `scope_whitelist` | array | Paket yang mendapat spoof ketika `scope_mode` adalah `whitelist`. |
 | `scope_blacklist` | array | Paket yang dikecualikan ketika `scope_mode` adalah `blacklist`. |
+| `scope_playstore_targets` | array | Proses yang mendapat spoof ketika `scope_mode` adalah `playstore`. Kosong atau tidak ada berarti layanan Google Play, proses unstable-nya, dan Play Store. |
 | `COPG-VD` | object | Profil: field Build yang akan disajikan (lihat di bawah). |
 | `COPG-VD-Delete` | array | Nama field yang akan dihapus alih-alih diatur (field Build menjadi null, sebuah properti dihapus dengan `resetprop --delete`). |
 | `COPG-VD-Settings` | object | Pengaturan modul yang ikut bersama profil (lihat di bawah). |
 | `motor_jni` | bool | Mesin field Build (menulis ulang `android.os.Build.*`). Default `true`. |
-| `motor_prop_hook` | bool | Mesin properti per proses (remap properti clean-room). Default `true`. |
+| `motor_prop_hook` | bool | Mesin properti per proses (remap properti clean-room). Hanya berjalan ketika `prop_method` adalah `mmap`. |
+| `prop_method` | string | `off` (default) atau `mmap`. Dengan `off` mesin properti tidak melakukan apa pun. |
+| `resetprop` | object | Grup properti seluruh perangkat: `{ "enabled": true, "grupos": { "identity": true } }`. Grupnya adalah `identity`, `version`, `boot_state`, `selinux_bootmode`, `adb_usb`, `anti_emulator`, dan `cleanup`. Grup yang tidak dicantumkan berarti aktif. |
 | `motor_drm` | bool | Mesin DRM / Widevine. Default `false`. |
 | `drm_targets` | array | Aplikasi yang mendapat spoof DRM terlepas dari `scope_mode`. Kosong = ikuti scope. |
 | `global_fields` | array | Field Build yang diterapkan di seluruh perangkat bahkan dalam mode scoped, hanya untuk field yang aman secara koherensi. |
-| `process_overrides` | object | Override field per proses: `{ "process.name": { "FIELD": "value" } }`. |
+| `process_overrides` | object | Override field per proses: `{ "process.name": { "FIELD": "value" } }`. Satu entri juga mencakup sub-proses aplikasi tersebut. |
 | `verbose_logs` | bool | Detail logcat tambahan untuk debugging. Default `false`. |
 
 ## Object profil `COPG-VD`
@@ -66,30 +69,30 @@ Setiap entri adalah field perangkat yang disajikan ke proses yang ditargetkan. Y
 
 | Grup | Field |
 |---|---|
-| Identity | `BRAND`, `DEVICE`, `MANUFACTURER`, `MODEL`, `PRODUCT`, `FINGERPRINT`, `BOARD`, `HARDWARE` |
-| Build id | `DISPLAY`, `ID`, `INCREMENTAL`, `TIMESTAMP`, `TIME`, `HOST`, `USER`, `TYPE`, `TAGS`, `BOOTLOADER` |
-| Attestation | `SECURITY_PATCH`, `FIRST_API_LEVEL`, `DEVICE_INITIAL_SDK_INT`, `UUID`, `SDK_FINGERPRINT` |
-| Version (khusus) | `ANDROID_VERSION`, `RELEASE`, `SDK_INT`, `SDK`, `SDK_FULL`, `CODENAME`, `PREVIEW_SDK` |
+| Identitas | `BRAND`, `DEVICE`, `MANUFACTURER`, `MODEL`, `PRODUCT`, `FINGERPRINT`, `BOARD`, `HARDWARE` |
+| Build id | `DISPLAY`, `ID`, `INCREMENTAL`, `TIMESTAMP`, `HOST`, `USER`, `BOOTLOADER`, `ODM_SKU`, `SKU` |
+| Attestation | `SECURITY_PATCH`, `FIRST_API_LEVEL`, `UUID`, `SDK_FINGERPRINT` |
+| Versi (khusus) | `ANDROID_VERSION`, `SDK_INT`, `SDK_FULL`, `CODENAME`, `PREVIEW_SDK` |
 
-Varian `*_FOR_ATTESTATION` (`BRAND_FOR_ATTESTATION`, `DEVICE_FOR_ATTESTATION`,
-`MANUFACTURER_FOR_ATTESTATION`, `MODEL_FOR_ATTESTATION`, `PRODUCT_FOR_ATTESTATION`) memungkinkan
-jalur attestation melaporkan nilai yang berbeda dari nilai biasa, sehingga keystore tetap
-koheren.
+Field Build `*_FOR_ATTESTATION` (`BRAND_FOR_ATTESTATION`, `DEVICE_FOR_ATTESTATION`,
+`MANUFACTURER_FOR_ATTESTATION`, `MODEL_FOR_ATTESTATION`, `PRODUCT_FOR_ATTESTATION`) bukan key
+tersendiri: field itu selalu mencerminkan field biasa, sehingga keduanya tidak pernah berbeda. `TYPE` dan
+`TAGS` selalu disajikan sebagai `user` dan `release-keys`.
 
 > **Grup version bersifat khusus.** `ANDROID_VERSION`, `SDK_INT`, `SDK_FULL` dan `CODENAME`
-> menggambarkan ROM Anda, bukan perangkat yang di-spoof. Menaikkan SDK di atas ROM membuat ponsel softloop, jadi sejak v6.19 SDK dibatasi pada nilai ROM di bawah setiap kebijakan (termasuk Force).
-> Mereka tidak ada dalam profil yang dikirimkan dan hanya diterapkan ketika
-> `COPG-VD-Settings.spoof_version` mengizinkannya: lihat
+> menggambarkan ROM Anda, bukan perangkat yang di-spoof. Mereka tidak ada dalam profil yang dikirimkan
+> dan hanya diterapkan ketika `COPG-VD-Settings.spoof_version` mengizinkannya. Angka SDK tidak pernah
+> melebihi milik ROM, karena hal itu membuat ponsel softloop. Lihat
 > [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
 
 ### State field
 
 | State | Cara | Hasil |
 |---|---|---|
-| Set | `"KEY": "value"` | Menulis nilai. |
-| Empty | `"KEY": ""` | Menulis nilai kosong. |
-| Delete | nama di `"COPG-VD-Delete": [ ... ]` | Menghapus field. |
-| Skip | biarkan key dihilangkan | Mempertahankan nilai ROM sendiri. |
+| Atur | `"KEY": "value"` | Menulis nilai. |
+| Kosong | `"KEY": ""` | Menulis nilai kosong. |
+| Hapus | nama di `"COPG-VD-Delete": [ ... ]` | Menghapus field. |
+| Lewati | biarkan key dihilangkan | Mempertahankan nilai ROM sendiri. |
 
 ### DRM
 
@@ -104,7 +107,8 @@ Pengaturan yang ikut bersama profil, sehingga backup membawa pilihan Anda.
 |---|---|---|
 | `resetprop` | bool | Apakah mesin resetprop seluruh perangkat berjalan. |
 | `autoupdate` | bool | Apakah `fingerprint-update.sh` berjalan sekali per boot. Default aktif. |
-| `spoof_version` | `never` / `rom` / `force` | Bagaimana grup version Android diterapkan. `never` adalah default. Sejak v6.19 SDK dibatasi pada nilai ROM di bawah setiap kebijakan, jadi `force` memaksa field string tetapi tidak dapat menaikkan SDK, `force` ditolak saat memulihkan backup. |
+| `lang` | kode bahasa | Bahasa yang terakhir dipilih di WebUI. |
+| `spoof_version` | `never` / `rom` / `force` | Bagaimana grup version Android diterapkan. `never` adalah default. `rom` menerapkan versi yang sama atau lebih lama, keempat field bersama-sama atau tidak satu pun. `force` menerapkan versi dan codename seperti yang tertulis, dan juga memerlukan konfirmasi yang diberikan di WebUI ponsel tersebut. SDK tidak pernah melebihi milik ROM. |
 
 ## `global_fields`
 
@@ -116,6 +120,24 @@ version Android di sini.
 ```json
 "global_fields": ["SECURITY_PATCH"]
 ```
+
+## Pembaru modul
+
+Pembaru modul itu sendiri menyimpan pengaturannya di `/data/adb/COPG-VD/vdlu/config`, satu
+`key=value` per baris. Tab **Pembaruan** menuliskannya untuk Anda.
+
+| Key | Default | Arti |
+|---|---|---|
+| `source` | `https://vd171.github.io/VD-Modules/COPG-VD` | Dari mana feed pembaruan yang ditandatangani dibaca. |
+| `channel` | `stable` | Jalur rilis mana yang diikuti. |
+| `auto_on_reboot` | `1` | Mencari versi baru di setiap boot. Pembaruan yang sudah berjalan tetap diselesaikan. |
+| `auto_on_webui_open` | `1` | Mencari versi baru ketika WebUI dibuka. |
+| `net_policy` | `any` | Jaringan mana yang boleh dipakai pemeriksaan otomatis. |
+| `boot_retry_minutes` | `1440` | Berapa lama sebuah boot terus mencoba selama jaringan belum tersedia. |
+| `profile`, `pubkey_dir`, `key_id` | `hardened`, `keyring`, `vd-2026` | Cara feed diverifikasi. Biarkan apa adanya: tanpa kunci yang benar, setiap pembaruan ditolak. |
+
+`source`, `channel`, `key_id`, atau `boot_retry_minutes` yang hilang dikembalikan saat boot. Dua sakelar
+`auto_*` adalah pilihan Anda dan tidak pernah dipulihkan.
 
 ## Contoh
 

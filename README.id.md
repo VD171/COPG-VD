@@ -37,7 +37,7 @@
 </p>
 
 <p align="center">
-  <b>COPG-VD adalah pengusur (spoofer) perangkat: ia menulis ulang fingerprint dan build perangkat sehingga aplikasi melihat perangkat yang Anda pilih alih-alih perangkat yang sebenarnya.</b><br>
+  <b>COPG-VD adalah pemalsu (spoofer) perangkat: ia menulis ulang fingerprint dan build perangkat sehingga aplikasi melihat perangkat yang Anda pilih alih-alih perangkat yang sebenarnya.</b><br>
   Ia berjalan di Zygisk (KernelSU, APatch, atau Magisk) dan, secara default, membatasi cakupan spoofing ke tumpukan Google Play: sehingga menjadi alternatif yang lebih ringan dan lebih tangguh dibandingkan PlayIntegrityFix.
 </p>
 
@@ -62,17 +62,17 @@
 
 ## Mengapa
 
-Semakin banyak aplikasi menolak berjalan, atau diam-diam menurunkan kualitas, ketika perangkat yang mereka lihat bukan ponsel yang bersih dan bersertifikat: Play Integrity, tingkat DRM, dan pemeriksaan perangkat khusus aplikasi semuanya membaca build fingerprint dan properti sistem. COPG-VD menulis ulang identitas itu sehingga aplikasi melihat Pixel yang koheren (atau perangkat apa pun yang Anda konfigurasikan) alih-alih perangkat asli Anda. Dengan fingerprint yang berfungsi, Anda biasanya tidak memerlukan PlayIntegrityFix atau GooglePhotosUnlimited: ini alternatif yang lebih ringan dan lebih tangguh, dan secara bawaan membatasi cakupan spoofing ke stack Google Play sehingga sisa sistem Anda dibiarkan apa adanya.
+Semakin banyak aplikasi menolak berjalan, atau diam-diam menurunkan kualitas, ketika perangkat yang mereka lihat bukan ponsel yang bersih dan bersertifikat: pemeriksaan sertifikasi, tingkat DRM, dan pemeriksaan perangkat khusus aplikasi semuanya membaca build fingerprint dan properti sistem. COPG-VD menulis ulang identitas itu sehingga aplikasi melihat Pixel yang koheren (atau perangkat apa pun yang Anda konfigurasikan) alih-alih perangkat asli Anda. Dengan fingerprint yang berfungsi, Anda biasanya tidak memerlukan PlayIntegrityFix atau GooglePhotosUnlimited: ini alternatif yang lebih ringan dan lebih tangguh, dan secara bawaan membatasi cakupan spoofing ke stack Google Play sehingga sisa sistem Anda dibiarkan apa adanya.
 
 ## Fitur
 
 - **Kontrol cakupan:** kirimkan identitas palsu hanya ke stack Google Play (bawaan), ke seluruh perangkat, ke whitelist, atau ke semua kecuali blacklist. Dalam mode bercakupan, Zygisk mengirimkan identitas per proses, jadi tidak pernah bocor melalui properti global.
-- **Engine independen:** field Build (penulisan ulang JNI dari `android.os.Build.*`), property hook clean-room per proses (tanpa function hook), `resetprop` berkelompok, dan tingkat DRM / Widevine opsional (L1 atau L3) dengan daftar targetnya sendiri. Masing-masing dapat dimatikan.
+- **Mesin independen:** field Build (penulisan ulang JNI dari `android.os.Build.*`), property hook clean-room per proses (tanpa function hook), `resetprop` berkelompok, dan tingkat DRM / Widevine opsional (L1 atau L3) dengan daftar targetnya sendiri. Masing-masing dapat dimatikan.
 - **Kontrol per field:** setiap field Build dapat diatur, dikosongkan, dihapus, atau dilewati, dengan daftar `global_fields` untuk nilai yang harus tetap konsisten di seluruh perangkat.
 - **Fingerprint selalu segar:** profil Pixel disertakan dalam paket dan menyegarkan dirinya sendiri sekali per boot dari citra pabrik Google terbaru, Anda juga dapat mengambil profil Pixel lain dari WebUI. Ia tidak pernah menurunkan versi dan menolak profil untuk perangkat yang berbeda.
 - **Kebijakan versi Android yang aman:** SDK tidak pernah dinaikkan di atas framework asli Anda (menaikkannya hanya membuat ponsel softloop), di bawah setiap kebijakan.
-- **Analyze:** mengaudit config terhadap ROM dan props Anda serta menandai apa pun yang tidak koheren sebelum mencapai aplikasi.
-- **WebUI:** lima tab untuk mengendalikan semuanya, semuanya berjalan secara lokal, dan hanya fitur pembaruan yang mengakses internet saat Anda menggunakannya. File konfigurasi membawa semua pengaturan sehingga bertahan melewati pembaruan modul.
+- **Analisis:** mengaudit config terhadap ROM dan props Anda serta menandai apa pun yang tidak koheren sebelum mencapai aplikasi.
+- **WebUI:** enam tab untuk mengendalikan semuanya, semuanya berjalan secara lokal, dan hanya fitur pembaruan yang mengakses internet saat Anda menggunakannya. File konfigurasi membawa semua pengaturan sehingga bertahan melewati pembaruan modul.
 - **Pembaruan mandiri inkremental (VDLU)** dan pustaka native **empat ABI** (arm64-v8a, armeabi-v7a, x86, x86_64).
 
 ## Agen AI
@@ -95,26 +95,26 @@ Selalu release, tidak pernah debug. Pustaka native dan helper cakupan dibangun d
 Pasang modul, reboot, dan profil yang disertakan (sebuah Pixel) di-spoof ke aplikasi yang ditargetkan. Dengan fingerprint yang berfungsi, Anda tidak memerlukan PlayIntegrityFix atau GooglePhotosUnlimited.  
 Semuanya dikonfigurasi di `/data/adb/COPG-VD/COPG-VD.json`, atau dari WebUI. Semua field bersifat OPSIONAL: field yang tidak disediakan akan dilewati.  
 
-### Scope: siapa yang melihat spoofing
+### Cakupan: siapa yang melihat spoofing
 `scope_mode` menentukan proses mana yang mendapatkan identitas yang di-spoof. Dalam mode bercakupan terbatas, identitas dikirimkan per proses oleh Zygisk dan tidak bocor ke seluruh sistem lainnya melalui properti global.  
 * **Google Play** (`playstore`, default): hanya tumpukan Play (Google Play services, proses unstable-nya, dan Play Store).  
 * **Global**: seluruh perangkat, setiap proses melihatnya.  
-* **Whitelist**: hanya aplikasi dalam `scope_whitelist`.  
-* **Blacklist**: setiap aplikasi kecuali yang ada dalam `scope_blacklist`.  
+* **Daftar putih**: hanya aplikasi dalam `scope_whitelist`.  
+* **Daftar hitam**: setiap aplikasi kecuali yang ada dalam `scope_blacklist`.  
 
-### Engines: bagaimana spoofing dikirimkan
+### Mesin: bagaimana spoofing dikirimkan
 Masing-masing bersifat independen dan dapat dimatikan:  
-* **Build fields (JNI)**: menulis ulang `android.os.Build.*` di proses yang ditargetkan.  
-* **Property hook**: menyajikan properti sistem yang di-spoof ke proses yang ditargetkan (pemetaan ulang area properti per proses secara clean-room, tanpa hook fungsi).  
+* **Field Build (JNI)**: menulis ulang `android.os.Build.*` di proses yang ditargetkan.  
+* **Hook properti**: menyajikan properti sistem yang di-spoof ke proses yang ditargetkan (pemetaan ulang area properti per proses secara clean-room, tanpa hook fungsi).  
 * **resetprop**: menulis ulang properti sistem, dikelola per grup: identitas, versi, keadaan boot, SELinux, adb/usb, anti-emulator, dan sebuah lintasan pembersihan. Dalam mode bercakupan terbatas, grup identitas dan versi tetap di luar resetprop yang berlaku untuk seluruh perangkat (Zygisk mengirimkannya per proses), grup boot/lock/SELinux tetap global.  
 * **DRM / Widevine** (nonaktif secara default): melaporkan tingkat keamanan Widevine yang dipilih, L1 atau L3, ke aplikasi yang membacanya. Secara default ia mengikuti cakupan di atas, atur `drm_targets` (daftar aplikasi) untuk menerapkan spoof DRM **hanya** ke aplikasi tersebut, terlepas dari `scope_mode`: modul tetap dimuat dalam aplikasi yang terdaftar hanya untuk hook DRM, bahkan ketika aplikasi itu berada di luar cakupan utama. Kosong atau tidak ada berarti mengikuti cakupan. (Membutuhkan mode bercakupan terbatas, bukan Global.)  
 
-### Fields: set, kosongkan, hapus, atau lewati
+### Field: atur, kosongkan, hapus, atau lewati
 Di dalam objek `COPG-VD`, setiap field Build memiliki empat keadaan:  
-* **Set**: `"KEY": "value"` menulis nilainya.  
-* **Empty**: `"KEY": ""` menulis nilai kosong.  
-* **Delete**: cantumkan kunci di dalam `"COPG-VD-Delete": [ ... ]` tingkat atas untuk menghapusnya (field Build menjadi null, properti dihapus dengan `resetprop --delete`).  
-* **Skip**: biarkan kunci itu sepenuhnya tidak dicantumkan, nilai milik ROM sendiri yang dipertahankan.  
+* **Atur**: `"KEY": "value"` menulis nilainya.  
+* **Kosong**: `"KEY": ""` menulis nilai kosong.  
+* **Hapus**: cantumkan kunci di dalam `"COPG-VD-Delete": [ ... ]` tingkat atas untuk menghapusnya (field Build menjadi null, properti dihapus dengan `resetprop --delete`).  
+* **Lewati**: biarkan kunci itu sepenuhnya tidak dicantumkan, nilai milik ROM sendiri yang dipertahankan.  
 
 Daftar `"global_fields": [ ... ]` menerapkan field Build yang disebutkan ke seluruh perangkat bahkan dalam mode bercakupan terbatas, untuk menjaga sebuah nilai tetap konsisten di mana saja: hanya untuk field yang aman terhadap koherensi (security patch, misalnya), tidak pernah identitas dan tidak pernah grup versi Android.  
 
@@ -155,36 +155,38 @@ Daftar `"global_fields": [ ... ]` menerapkan field Build yang disebutkan ke selu
 }
 ```
 Pastikan untuk menggunakan string hanya dalam tanda kutip ganda.  
-Blok di atas dan `module/COPG-VD.json.example` disegarkan setiap hari oleh workflow [Update COPG-VD.json](.github/workflows/update-json.yml), langsung dari image pabrik Google terbaru.  
+Blok di atas dan `module/COPG-VD.json.example` diperbarui pada setiap rilis, langsung dari factory image Google terbaru.  
 
 ### Menjaga fingerprint tetap baru
-`fingerprint-update.sh` menarik file tersebut dan memperbarui konfigurasi Anda, dari WebUI (**Check Update** / **Update Now**) atau dengan sendirinya **sekali per boot** (**Auto-update JSON on boot**, aktif secara default).  
+`fingerprint-update.sh` menarik file tersebut dan memperbarui konfigurasi Anda, dari WebUI (**Periksa Pembaruan** / **Perbarui Sekarang**) atau dengan sendirinya **sekali per boot** (**Perbarui JSON otomatis saat boot**, aktif secara default).  
 * `/data/adb/COPG-VD/COPG-VD.json` diperbarui di tempat, dan konten sebelumnya disimpan di sampingnya sebagai `COPG-VD.json.bak`.  
-* Hanya field build yang ditulis ulang (fingerprint, ID, incremental, timestamp, security patch, SDK, UUID, host, user). Semua yang lain yang Anda sesuaikan tetap dipertahankan: kunci tambahan, `scope_mode`, `BOOTLOADER`/`BOARD`/`HARDWARE`, objek lain, urutan kunci, dan pemformatan.  
-* Ini tidak pernah mundur: build hulu yang lebih lama daripada yang terpasang akan ditolak. Ini hal biasa (repo bisa tertinggal di belakang konfigurasi yang Anda perbarui secara manual) dan ini juga merupakan penjaga yang paling penting di Android, di mana satu-satunya pengunduh yang tersedia adalah `wget` busybox, yang tidak dapat memvalidasi sertifikat TLS: setiap nilai divalidasi sebelum digunakan dengan alasan yang sama.  
-* Jika profil Anda melakukan spoofing **perangkat lain** (`BRAND`/`DEVICE`/`MANUFACTURER`/`MODEL`/`PRODUCT` yang berbeda), tidak ada yang diterapkan: fingerprint Pixel pada profil lain lebih buruk daripada fingerprint yang lama.  
+* Hanya field build yang ditulis ulang (fingerprint, ID, display, incremental, timestamp, security patch, preview SDK, SDK fingerprint, UUID, host, user). Semua yang lain yang Anda sesuaikan tetap dipertahankan: kunci tambahan, `scope_mode`, `BOOTLOADER`/`BOARD`/`HARDWARE`, objek lain, urutan kunci, dan pemformatan.  
+* Ini tidak pernah mundur: build hulu yang lebih lama daripada yang terpasang akan ditolak. Ini hal biasa (repo bisa tertinggal di belakang konfigurasi yang Anda perbarui secara manual). Unduhan memakai `curl` bila perangkat memilikinya, jika tidak memakai `wget` busybox milik root manager, yang tidak dapat memvalidasi sertifikat TLS: itulah sebabnya semua yang diunduh membawa tanda tangan yang diperiksa lebih dulu, dan setiap nilai divalidasi sebelum digunakan.  
+* Jika profil Anda adalah **Pixel lain**, profil itu diperbarui di dalam kanalnya sendiri, yang ditemukan lewat build persisnya. Jika perangkat atau build-nya tidak ada dalam daftar (`BRAND`/`DEVICE`/`MANUFACTURER`/`MODEL`/`PRODUCT` yang berbeda), tidak ada yang diterapkan: fingerprint Pixel pada profil lain lebih buruk daripada fingerprint yang lama.  
 * Saat boot, ia berjalan di latar belakang dan terus mencoba lagi selama sekitar 10 menit, karena wifi biasanya belum aktif ketika boot selesai. Ia tidak pernah menunda boot.  
 * `resetprop` diterapkan kembali segera setelah pembaruan, tetapi `android.os.Build` ditulis oleh modul zygisk saat zygote dimulai: **reboot** agar nilai-nilai baru sampai ke aplikasi.  
 * Log di `/data/adb/COPG-VD/update.log`.  
 
-### Versi Android: dan mengapa tidak di-spoof
-`ANDROID_VERSION`, `SDK_INT`, `SDK_FULL`, dan `CODENAME` menggambarkan **ROM Anda**, bukan perangkat yang sedang di-spoof. Memberi tahu aplikasi bahwa SDK lebih baru daripada framework yang sebenarnya membuat mereka memanggil API yang tidak ada: aplikasi Google crash, ponsel reboot, dan mulai dari awal lagi. Boot itu sendiri selesai, jadi ini adalah **softloop** dan tidak ada yang muncul di log boot.  
+### Versi Android
+`ANDROID_VERSION`, `SDK_INT`, `SDK_FULL`, dan `CODENAME` menggambarkan **ROM Anda**, bukan perangkat yang sedang di-spoof, jadi secara default tidak diubah. Jika Anda ingin aplikasi melihat versi lain, Anda yang menentukan melalui **Spoof versi Android** di tab **Perangkat**, yang menunjukkan apa yang akan dilakukan setiap pilihan sebelum Anda reboot.  
 * Mereka tidak ada dalam konfigurasi yang dikirim dan pembaru tidak pernah menulisnya.  
-* **Spoof Android version** di WebUI menentukan apakah mereka diterapkan sama sekali:  
-  * **Never** (default): versi milik ROM sendiri yang digunakan.  
-  * **Up to this ROM**: hanya yang tidak melebihinya, yang dalam praktiknya berarti menurunkan SDK.  
-  * **Force**: memaksa field versi lainnya persis seperti yang diminta konfigurasi, tetapi SDK tetap dibatasi pada nilai ROM Anda bahkan di sini (menaikkan SDK di atas framework sebenarnya hanya menyebabkan softloop dan tidak memiliki kegunaan yang sah), jadi sejak v6.19 **Force tidak lagi menyebabkan softloop**.  
+* Pilihannya:  
+  * **Tidak pernah** (default): versi milik ROM sendiri yang digunakan.  
+  * **Hingga ROM ini**: versi di profil, jika sama atau lebih lama. Versi, SDK, dan codename diterapkan bersama-sama atau tidak sama sekali: satu saja sudah cukup dan sisanya dilengkapi, dan nilai yang tidak cocok satu sama lain ditolak.  
+  * **Paksa**: versi dan codename persis seperti di profil, bahkan yang lebih baru dari ROM Anda. Aplikasi dapat menyadari nilai yang tidak selaras, dan aplikasi Google bisa crash. Pilihan ini tetap aktif sampai Anda mengubahnya.  
+* **Angka SDK tidak pernah melebihi yang asli**, apa pun pilihannya: aplikasi akan memanggil API yang tidak ada, aplikasi Google crash, dan ponsel terus-menerus memulai ulang (sebuah **softloop**).  
+* **Perubahan dibatalkan dengan sendirinya.** Jika ponsel mengalami softloop atau tidak selesai menyala dengan versi yang diubah, modul kembali ke **Tidak pernah** dan WebUI memberitahukannya. Ketuk **Coba Lagi** untuk mengulanginya.  
 * Versi sebenarnya dibaca dari `/system/build.prop`, tidak pernah dari `getprop`: itulah justru hal yang dipalsukan oleh modul ini.  
 
-### Analyze
-**Analyze** di WebUI (atau `fingerprint-update.sh analyze`) mengaudit konfigurasi apa adanya: versi terhadap ROM, apakah file masih dapat diurai sama sekali (file yang rusak membuat modul tidak spoofing **apa pun**, dan hanya logcat yang mengatakannya), apakah fingerprint sesuai dengan field di sekitarnya, kunci-kunci yang tidak dibaca modul, tanggal, dan apakah props sudah membawa apa yang diminta konfigurasi.  
+### Analisis
+**Analisis** di WebUI (atau `fingerprint-update.sh analyze`) mengaudit konfigurasi apa adanya: versi terhadap ROM, apakah file masih dapat diurai sama sekali (file yang rusak membuat modul tidak spoofing **apa pun**, dan hanya logcat yang mengatakannya), apakah fingerprint sesuai dengan field di sekitarnya, kunci-kunci yang tidak dibaca modul, tanggal, dan apakah props sudah membawa apa yang diminta konfigurasi.  
 
 ### WebUI
-WebUI bersifat opsional (semuanya dapat diedit langsung di konfigurasi JSON) tetapi inilah cara mudah untuk mengendalikan modul. Ia memiliki lima tab: **About**, **Device** (setiap field, diatur per keadaan, dikelompokkan berdasarkan kategori), **Spoofing** (scope dan engines), **System** (grup-grup resetprop), dan **Tools** (Analyze, Check Update, Update Now, Backup/Restore, dan auto-update saat boot). Semua yang dibutuhkannya disertakan di dalam modul, hanya fitur pembaruannya yang mengakses internet saat Anda menggunakannya.  
+WebUI bersifat opsional (semuanya dapat diedit langsung di konfigurasi JSON) tetapi inilah cara mudah untuk mengendalikan modul. Ia memiliki enam tab: **Tentang**, **Perangkat** (setiap field, diatur per keadaan, dikelompokkan berdasarkan kategori), **Spoofing** (cakupan dan mesin), **Sistem** (grup-grup resetprop), **Alat** (Analisis, Periksa Pembaruan, Perbarui Sekarang, Ambil profil Pixel, Cadangkan/Pulihkan, auto-update saat boot, log langsung, dan Diagnostik), dan **Pembaruan** (pembaruan modul itu sendiri). Semua yang dibutuhkannya disertakan di dalam modul, hanya fitur pembaruannya yang mengakses internet saat Anda menggunakannya.  
 Jika Anda pengguna Magisk, gunakan KsuWebUI oleh KOW (https://github.com/KOWX712/KsuWebUIStandalone/releases). Anda juga dapat menggunakan WebUI-X Portable oleh MMRL (https://github.com/MMRLApp/WebUI-X-Portable/releases) atau STingerLab-SN (https://github.com/dnascorpionofficial/STingerLab-SN/releases).  
 
 ### Pengaturan dalam konfigurasi
-`COPG-VD.json` membawa pengaturannya di samping profil, sehingga pilihan Anda ikut bersama cadangan dan dapat diedit secara manual: `scope_mode`, sakelar-sakelar engine, grup-grup resetprop, `global_fields`, dan sebuah objek `COPG-VD-Settings` (`resetprop`, `autoupdate`, `spoof_version`). Semuanya berada di satu file ini: skrip boot dan WebUI membaca pengaturan langsung darinya, sehingga pilihan Anda bertahan melewati pembaruan modul. `"spoof_version": "force"` ditolak dari file dan diturunkan: memulihkan cadangan lama tidak boleh mengaktifkannya kembali tanpa sepengetahuan Anda.  
+`COPG-VD.json` membawa pengaturannya di samping profil, sehingga pilihan Anda ikut bersama cadangan dan dapat diedit secara manual: `scope_mode`, sakelar-sakelar mesin, grup-grup resetprop, `global_fields`, dan sebuah objek `COPG-VD-Settings` (`resetprop`, `autoupdate`, `spoof_version`). Semuanya berada di satu file ini: skrip boot dan WebUI membaca pengaturan langsung darinya, sehingga pilihan Anda bertahan melewati pembaruan modul. `"spoof_version": "force"` juga memerlukan konfirmasi yang diberikan di WebUI ponsel tersebut, sehingga memulihkan cadangan lama tidak dapat mengaktifkannya tanpa sepengetahuan Anda.  
 
 ## Pembaruan inkremental (VDLU)
 
@@ -193,7 +195,7 @@ COPG-VD menyertakan mesin **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate
 - **`vdlu/`** (disertakan dalam zip): `update.sh` (mesin) + `vdlu-verify` + `config.default` + `keyring/` (kunci publik).
 - **Status** di `/data/adb/COPG-VD/vdlu/` (config/journal/blobs/staged/rollback), di luar modul, bertahan setelah flash ulang.
 - **Pemicu boot:** `post-fs-data.sh`, sebelum zygote, COPG-VD memiliki `zygisk/*.so` + `sepolicy.rule` (REBOOT-hard), sehingga `.so` baru disiapkan dan ditukar sebelum zygote memetakannya.
-- **WebUI:** panel **Updates** (`webroot/vdlu.js`) dengan toast progres dan pembatalan.
+- **WebUI:** panel **Pembaruan** (`webroot/vdlu.js`) dengan toast progres dan pembatalan.
 - **Rilis:** lihat `module/vdlu/RELEASE.md` (`vdlu-pack` + `vdlu-sign`, arsipkan manifest, `vdlu-gc` memangkas blob yatim, push Pages secara batch).
 
 <!-- vd-docs -->
@@ -212,7 +214,7 @@ COPG-VD menyertakan mesin **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate
 - **[VDBackup](https://github.com/VD171/VD-Backup)**: pencadangan dan pemulihan penuh aplikasi dan data sebagai root, dikendalikan sepenuhnya dari sebuah WebUI.
 - **[VDdropbear](https://github.com/VD171/VD-dropbear)**: sebuah daemon SSH ber-root mandiri (Dropbear).
 - **[VDGoogle](https://github.com/VD171/VD-Google)**: layanan Google Anda (RCS, Wallet, atestasi Play Integrity), dibaca di perangkat melalui root.
-- **[VDInstaller](https://github.com/VD171/VD-Installer)**: penginstal sideload root yang mulus untuk APK tunggal, massal, dan terpisah, dengan sakelar verifier Play Protect dan pemalsuan sumber pemasangan.
+- **[VDInstaller](https://github.com/VD171/VD-Installer)**: penginstal sideload root yang mulus untuk APK tunggal, massal, dan split, dengan sakelar verifier Play Protect dan pemalsuan sumber pemasangan.
 - **[VDInfos](https://github.com/VD171/VD-Infos)**: debugger metode perangkat yang membaca setiap item melalui semua metode yang bisa membacanya lalu membandingkannya secara berdampingan.
 - **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate)**: mesin pembaruan mandiri inkremental tanpa flash yang disematkan ke dalam modul KernelSU, APatch, dan Magisk.
 - **[VDModules](https://github.com/VD171/VD-Modules)**: rumah dan katalog ekosistem Android VD171.
@@ -234,15 +236,15 @@ COPG-VD menyertakan mesin **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate
 
 ## Lisensi
 
-**AGPL-3.0-or-later**: lihat [LICENSE](LICENSE). COPG-VD adalah fork oleh VD171 dari COPG asli karya AlirezaParsi (Apache-2.0), dilisensikan ulang di bawah GNU AGPL-3.0-or-later. COPYLEFT JARINGAN: jika Anda menjalankan versi yang dimodifikasi, bahkan sebagai layanan, Anda harus menyediakan kode sumbernya.
+**AGPL-3.0-or-later**: lihat [LICENSE](LICENSE). COPG-VD adalah fork oleh VD171 dari COPG asli karya AlirezaParsi (Apache-2.0), dilisensikan ulang di bawah GNU AGPL-3.0-or-later. COPYLEFT JARINGAN: jika Anda menjalankan versi yang dimodifikasi, bahkan sebagai layanan, Anda harus menyediakan kode sumbernya. Komponen pihak ketiga dicantumkan dalam [NOTICE](NOTICE.md).
 
 ## Merek Dagang
 
-COPG-VD adalah proyek independen dan tidak resmi. Proyek ini tidak berafiliasi dengan, didukung oleh, atau disponsori oleh Google LLC. "Google", "Google Play", "Play Integrity", "Pixel", "Android" serta nama dan logo terkait adalah merek dagang dari Google LLC. COPG-VD berjalan sepenuhnya di perangkat Anda.
+COPG-VD adalah proyek independen dan tidak resmi. Proyek ini tidak berafiliasi dengan, didukung oleh, atau disponsori oleh Google LLC. "Google", "Google Play", "Pixel", "Android" serta nama dan logo terkait adalah merek dagang dari Google LLC. COPG-VD berjalan sepenuhnya di perangkat Anda.
 
-## Tags
+## Tag
 
-`Zygisk` `KernelSU` `APatch` `Magisk` `device-spoofing` `fingerprint` `PlayIntegrity` `Pixel` `build.prop` `resetprop` `root` `Android` `COPG-VD`
+`Zygisk` `KernelSU` `APatch` `Magisk` `device-spoofing` `fingerprint` `PlayIntegrityFix` `Pixel` `build.prop` `resetprop` `root` `Android` `COPG-VD`
 
 ---
 

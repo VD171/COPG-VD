@@ -59,7 +59,7 @@ COPG-VD เป็น **ตัวปลอมอุปกรณ์ Zygisk (Zygisk
 - คุณต้องมีอุปกรณ์ที่ root แล้วหรือ emulator ที่มี Zygisk (KernelSU, APatch หรือ Magisk) เพื่อทดสอบ
 - Build ไลบรารี native ต่อ ABI ด้วย NDK (r29) และ CMake: ดูขั้นตอน `Build zygisk
   libraries` ใน [`.github/workflows/COPG-VD.yml`](../../.github/workflows/COPG-VD.yml) สำหรับ
-  คำสั่งที่แน่นอน CI build ทั้งสาม ABI ให้คุณ
+  คำสั่งที่แน่นอน CI build ทั้งสี่ ABI ให้คุณ
 - Build zip ที่แฟลชได้: คัดลอก `libspoof.so` ที่ build แล้วไปยัง `module/zygisk/<abi>.so` จากนั้น
   `cd module && zip -r9 ../COPG-VD-dev.zip .` แล้วแฟลชมัน
 - WebUI คือ `module/webroot/` (เปิดจากตัวจัดการ root) ตรรกะการปลอมคือ
@@ -79,7 +79,7 @@ COPG-VD เป็น **ตัวปลอมอุปกรณ์ Zygisk (Zygisk
 ## การแปลเป็นภาษาต่าง ๆ (i18n)
 
 - สตริง UI อยู่ใน `module/webroot/lang/` ภาษาอังกฤษเป็นค่าสำรองหลัก
-  (`en.js` + `en.json`), อีก 20 ภาษาคือ `<code>.json`
+  (`en.js` + `en.json`), อีก 21 ภาษาคือ `<code>.json`
 - ในการเพิ่มหรือเปลี่ยนสตริง: แก้ `en.js` **และ** `en.json` จากนั้นอัปเดตทุก
   `<code>.json` การแตะป้ายที่มองเห็นได้หมายถึงการอัปเดตไฟล์ภาษา **ทั้งหมด** และ
   `README.<code>.md` **ทั้งหมด**

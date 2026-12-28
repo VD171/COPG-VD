@@ -44,19 +44,22 @@ båda:
 `/data/adb/COPG-VD/COPG-VD.json` är ett vanligt JSON-objekt. Modulen läser den från de injicerade
 processerna via en dedikerad SELinux-regel som den själv levererar, den innehåller inga
 autentiseringsuppgifter. Ett medföljande exempel finns i `module/COPG-VD.json.example`, uppdaterat
-dagligen från den nyaste Google-factory-avbildningen.
+vid varje utgåva från den nyaste Google-factory-avbildningen.
 
 Regler som en agent måste följa:
 
 - **Strängar använder endast dubbla citattecken**, som i JSON.
 - **Varje fält är valfritt.** Ett fält som inte anges hoppas över och ROM:ens eget värde behålls.
 - Nycklarna på toppnivå som styr modulen är `scope_mode`, `scope_whitelist`, `scope_blacklist`,
-  `motor_drm`, `drm_targets`, `global_fields`, `process_overrides`, `COPG-VD`-objektet (Build-fälten),
+  `motor_jni`, `motor_prop_hook`, `prop_method`, `motor_drm`, `drm_targets`, `global_fields`,
+  `process_overrides`, `resetprop`, `COPG-VD`-objektet (Build-fälten),
   en `COPG-VD-Delete`-lista och ett `COPG-VD-Settings`-objekt (`resetprop`, `autoupdate`,
   `spoof_version`). [Konfigurationsreferensen](CONFIGURATION.md) dokumenterar var och en.
-- `"spoof_version": "force"` avvisas när det kommer från filen på disk och nedgraderas vid läsning,
-  så att återställning av en gammal säkerhetskopia inte tyst kan återaktivera det. Ange versionspolicyn
-  via inställningarna, inte genom att handskriva `force`.
+- `"spoof_version": "force"` fungerar bara tillsammans med bekräftelsen som getts i WebUI på just
+  den telefonen, så att återställning av en gammal säkerhetskopia inte tyst kan slå på det. Att
+  handskriva `force` har ingen effekt: be användaren att välja det på fliken Enhet.
+- `sh /data/adb/modules/COPG-VD/version.sh preview [never|rom|force]` talar om vad en versionspolicy
+  skulle göra med den nuvarande konfigurationen, utan att ändra något.
 - Efter att du har redigerat filen, kör **`analyze`** (nedan): en fil som inte parsar gör att modulen
   spoofar **ingenting**, och endast logcat säger det.
 
@@ -75,16 +78,16 @@ framgång och icke-noll vid fel.
 
 | Verb | Vad det gör | Typisk utdata |
 |---|---|---|
-| `check` | Jämför den installerade profilen mot den nyaste upstream-builden, skriver ingenting. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: no-config` |
-| `apply` | Hämtar den nyaste profilen och slår samman den i konfigurationen (endast build-fält, dina andra nycklar bevaras). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: failed` |
-| `analyze` | Granskar konfigurationen som den är (parsning, version mot ROM, fingerprint-koherens, okända nycklar, datum, props). Skriver ut en rapport, slutkoden återspeglar fynd av typen red/warn. | en textrapport |
-| `fetch-index` | Laddar ner och verifierar det signerade enhetsindexet och skriver ut det (`index.json`). | index-JSON \| `status: sig-failed` \| `status: download-failed` |
-| `fetch <path>` | Laddar ner en enhets `build.prop` (sökväg från indexet, t.ex. `pixel-9a/latest.prop`) och skriver dess build-fält till konfigurationen. | `status: fetched` \| `status: bad-path` \| `status: map-failed` \| `status: write-failed` |
+| `check` | Jämför den installerade profilen mot den nyaste upstream-builden, skriver ingenting. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: unknown-build` \| `status: skipped-custom-device` \| `status: no-config` \| `status: failed` |
+| `apply` | Hämtar den nyaste profilen och slår samman den i konfigurationen (endast build-fält, dina andra nycklar bevaras). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: unknown-build` \| `status: failed` |
+| `analyze` | Granskar konfigurationen som den är (parsning, version mot ROM, fingerprint-koherens, okända nycklar, datum, props). Skriver ut en rapport och avslutar med en slutkod skild från noll endast vid ett rött fynd. | en textrapport, sedan `status: analyze-ok` \| `status: analyze-warn` \| `status: analyze-red` |
+| `fetch-index` | Laddar ner och verifierar det signerade enhetsindexet och skriver ut det (`index.json`). | index-JSON \| `status: sig-failed` \| `status: download-failed` \| `status: bad-index` \| `status: no-downloader` |
+| `fetch <path>` | Laddar ner en enhets `build.prop` (sökväg från indexet, t.ex. `pixel-9a/latest.prop`) och skriver dess build-fält till konfigurationen. | `status: fetched` \| `status: no-arg` \| `status: bad-path` \| `status: no-downloader` \| `status: download-failed` \| `status: sig-failed` \| `status: bad-prop` \| `status: map-failed` \| `status: no-config` \| `status: write-failed` |
 | `sync-settings` | Migrerar tillstånd/konfiguration från den gamla platta layouten till `/data/adb/COPG-VD/`. | - |
 | `migrate` | Engångsmigrering av konfiguration mellan modulversioner. | `status: migrated` \| `status: nothing-to-migrate` |
 | `boot` | Den automatiska uppdateringen en gång per boot, avsedd för `service.sh`, inte interaktiv användning. | skriver `update.status` |
 
-Varje nedladdning valideras före användning (den enda nedladdaren på enheten är busybox `wget`, som
+Varje nedladdning valideras före användning (`curl` används när enheten har det, annars busybox `wget`, som
 inte kan validera TLS), och profiluppdateraren går aldrig bakåt: en upstream-build som är äldre än den
 installerade avvisas. Feed-indexet och varje `.prop` bär en fristående ed25519-signatur som verifieras
 innan innehållet läses.

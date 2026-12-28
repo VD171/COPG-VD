@@ -36,6 +36,8 @@ menanggapi keamanan dengan serius.
 
 - **Situs:** https://vd171.ru
 - **Situs:** https://vd.priv8.ru
+- **Situs:** https://vd171.github.io/VD-Modules/
+- **Source:** https://github.com/VD171/COPG-VD
 - **Issues:** https://github.com/VD171/COPG-VD/issues
 - **GitHub:** [@VD171](https://github.com/VD171)
 - **XDA-Developers:** [@VD171](https://xdaforums.com/m/vd171.4699873/)
@@ -55,10 +57,12 @@ akan merespons secepat mungkin dan memberi Anda kredit jika Anda mau.
   sendiri, ia tidak menyimpan kredensial atau frasa sandi.
 - Hook spoofing ditempelkan ke aplikasi yang aktif dan null-checked sehingga profil yang
   salah bentuk menurun dengan anggun alih-alih membuat aplikasi crash.
-- Tidak ada **telemetri dan tidak ada jaringan** kecuali pengambilan profil opsional, yang
-  mengunduh profil Pixel publik melalui HTTPS dari
+- Tidak ada **telemetri**. Jaringan hanya dipakai oleh fitur pembaruan, yang masing-masing
+  dapat dimatikan: penyegaran profil saat boot (sebuah file dari repositori ini), pengambilan
+  profil Pixel opsional dari
   [github.com/VictorGabriel7Dev/build.prop](https://github.com/VictorGabriel7Dev/build.prop)
-  menggunakan downloader bawaan modul sendiri, bukan `curl`/`wget` dari `PATH`.
+  dan pembaru modul itu sendiri (feed di `vd171.github.io/VD-Modules`). Semua yang diunduh
+  datang melalui HTTPS dan tanda tangannya diperiksa sebelum digunakan.
 - Setiap biner dan library prebuilt dapat ditelusuri ke upstream publik yang dipin dan
   dibangun di CI dari sumber yang dapat Anda periksa.
 

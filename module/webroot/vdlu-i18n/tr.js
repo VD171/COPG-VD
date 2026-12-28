@@ -7,11 +7,11 @@ window.VDLU_I18N_TR = {
   st_PLANNED: 'Planlandı', st_FETCHING: 'İndiriliyor', st_FETCHED: 'İndirildi', st_APPLYING: 'Uygulanıyor',
   st_APPLIED_LIVE: 'Uygulandı (canlı)', st_PENDING_REBOOT: 'Yeniden başlatma bekleniyor', st_DONE: 'Tamamlandı', st_ERROR: 'Hata',
   processing: 'İşleniyor', updating: 'Güncelleniyor', close: 'Kapat', ok: 'Tamam', cancel: 'İptal',
-  bannerReboot: 'Yenisini etkinleştirmek için yeniden başlatın', so: '.so',
+  bannerReboot: 'Yeni <code>.so</code> dosyasını etkinleştirmek için yeniden başlatın',
   appliedV: 'uygulandı', updated: 'Güncellendi', allVerified: 'tümü doğrulandı',
-  appliedLive: 'uygulandı (canlı)', appliedShort: 'Uygulandı', needRebootSo: '<code>.so</code> etkinleştirmek için yeniden başlatma gerekir',
+  appliedLive: 'uygulandı (canlı)', appliedShort: 'Uygulandı', needRebootSo: '<code>.so</code> dosyasını etkinleştirmek için yeniden başlatma gerekir',
   error: 'Hata', engineFail: 'motor hatası', retry: 'Yeniden dene',
-  cancelled: 'İptal edildi', applied: 'uygulandı', resumable: 'sürdürülebilir', resume: 'Sürdür',
+  cancelled: 'İptal edildi', applied: 'uygulandı', resumable: 'devam ettirilebilir', resume: 'Sürdür',
   starting: 'Başlatılıyor…', startFail: 'Başlatılamadı',
   cancelling: 'İptal ediliyor…', cancellingSub: 'bir sonraki güvenli noktada duracak',
   resuming: 'Sürdürülüyor…', resumeFail: 'Sürdürülemedi',
@@ -25,9 +25,9 @@ window.VDLU_I18N_TR = {
   savedToast: 'kaydedildi', saveFail: 'kaydedilemedi', sourceSaved: 'kaynak kaydedildi',
   bootstrapping: 'Güncelleyici hazırlanıyor…', bootstrapSub: 'getiricinin tek seferlik indirmesi', bootstrapFail: 'Güncelleyici hazırlanamadı',
   searching: 'Aranıyor…', upToDate: 'Güncel', nothingNew: 'yeni bir şey yok',
-  ahead: 'Akıştan daha yeni', aheadSub: 'sürümünüz yayımlanan güncellemeden daha yeni', silentUpdate: 'Sessiz güncelleme', silentUpdateSub: 'Güncellemeleri yeniden başlatma çubuğunu göstermeden arka planda uygular.',
-  deferred: 'İndirme ertelendi', deferredSub: 'izin verilen ağ bekleniyor, sonraki denetimde sürdürülecek',
-  updateAvail: 'Güncelleme mevcut', install: 'yükle', fileOne: 'dosya', fileMany: 'dosya',
+  ahead: 'Beslemeden daha yeni', aheadSub: 'sürümünüz yayımlanan güncellemeden daha yeni', silentUpdate: 'Sessiz güncelleme', silentUpdateSub: 'Güncellemeleri yeniden başlatma çubuğunu göstermeden arka planda uygular.',
+  deferred: 'İndirme ertelendi', deferredSub: 'izin verilen ağ bekleniyor, sonraki denetimde sürdürülecek', deferredBusy: 'modül meşgul, sonraki denetimde sürdürülecek',
+  updateAvail: 'Güncelleme mevcut', install: 'yükle', fileOne: 'dosya', fileFew: 'dosya', fileMany: 'dosya',
   requiresReboot: 'yeniden başlatma gerektirir', checkFail: 'Denetim başarısız', offline: 'Çevrimdışı', busy: 'Bir denetim zaten çalışıyor', ksuUnavailable: 'KSU API kullanılamıyor',
-  pendingUpdate: 'Bekleyen güncelleme', notNow: 'Şimdi değil', srcPlaceholder: 'https://…/&lt;modül&gt;'
+  pendingUpdate: 'Bekleyen güncelleme', notNow: 'Şimdi değil', srcPlaceholder: 'https://…/<modül>'
 };

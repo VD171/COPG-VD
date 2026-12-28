@@ -35,6 +35,8 @@ COPG-VD 以 root 身份运行，并通过 Zygisk 注入到应用进程中。我�
 
 - **网站：** https://vd171.ru
 - **网站：** https://vd.priv8.ru
+- **网站：** https://vd171.github.io/VD-Modules/
+- **Source：** https://github.com/VD171/COPG-VD
 - **Issues：** https://github.com/VD171/COPG-VD/issues
 - **GitHub：** [@VD171](https://github.com/VD171)
 - **XDA-Developers：** [@VD171](https://xdaforums.com/m/vd171.4699873/)
@@ -52,10 +54,11 @@ COPG-VD 以 root 身份运行，并通过 Zygisk 注入到应用进程中。我�
   从被注入的进程中读取它；它不保存任何凭据或口令。
 - 伪装 hook 附着在运行中的应用上，并做了空值检查，因此一个格式错误的配置文件会优雅降级，而
   不是使应用崩溃。
-- 除了可选的配置文件获取外，**没有遥测、没有网络**；该获取使用模块自带的下载器，而不是
-  `PATH` 中的 `curl`/`wget`，通过 HTTPS 从
+- **没有遥测**。只有更新功能会使用网络，而且每一项都可以关闭：开机时的配置文件刷新
+  （来自本仓库的一个文件）、从
   [github.com/VictorGabriel7Dev/build.prop](https://github.com/VictorGabriel7Dev/build.prop)
-  下载一个公开的 Pixel 配置文件。
+  可选地获取 Pixel 配置文件，以及模块自身的更新程序（位于 `vd171.github.io/VD-Modules` 的订阅源）。
+  下载的一切都通过 HTTPS 传输，并在使用前校验其签名。
 - 每一个预构建的二进制文件和库都可追溯到一个被固定（pinned）的公开上游，并在 CI 中从你可以
   检查的源码构建。
 

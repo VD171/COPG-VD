@@ -83,9 +83,10 @@ embedded JSON parser (`jsmn`), a file that does not parse means the module spoof
 ## Keeping the profile fresh
 
 `fingerprint-update.sh` refreshes the build fields from the newest Google factory image,
-from the WebUI or once per boot. It uses the module's own bundled downloader (not a `PATH`
-`curl`/`wget`), validates every value before use, never moves backwards, and refuses a
-profile that spoofs a different device. `android.os.Build` is written at zygote start, so
+from the WebUI or once per boot. It uses `curl` when the device has one, otherwise the root
+manager's busybox `wget`, checks a signature on everything it fetches, validates every value
+before use, never moves backwards, and applies nothing when the device or the build of the
+profile is not in the list. `android.os.Build` is written at zygote start, so
 new values reach apps on the next reboot. See [USER-GUIDE.md](USER-GUIDE.md) for the user
 side and [CONFIGURATION.md](CONFIGURATION.md) for the fields.
 
@@ -94,7 +95,16 @@ side and [CONFIGURATION.md](CONFIGURATION.md) for the fields.
 Raising `SDK_INT` / `ANDROID_VERSION` above what the ROM's framework really is makes apps
 call APIs that do not exist, which crashes Google's apps and reboots the phone into a
 softloop. The version group is therefore off by default and gated behind
-`spoof_version`, and since v6.19 the SDK is additionally capped at the real framework value under **every** policy (Force included), so even a forced higher-SDK profile cannot softloop (Force still forces the string version fields). The module reads the real version from `/system/build.prop`, never from
+`spoof_version`, and the SDK number is never raised above the real one, whatever the policy.
+
+The policy is decided once per boot, before zygote, by `module/version.sh`, which writes it to
+`/data/adb/COPG-VD/version.state`. The library and the scripts both read that decision. The rule that
+turns a policy and a profile into values lives in the same file, with a twin for the library in
+`zygisk/version_rule.hpp`, and `tests/version-rule-test.sh` checks that the two always agree. A start
+with a changed version is on trial: if Android's core process has to start again, or the boot never
+completes, the policy goes back to `never` until the user chooses again.
+
+The module reads the real version from `/system/build.prop`, never from
 `getprop`, because `getprop` is exactly what it falsifies. See the trap in
 [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
 

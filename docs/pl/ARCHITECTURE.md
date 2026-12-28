@@ -83,9 +83,10 @@ wbudowanym parserem JSON (`jsmn`), plik, który się nie parsuje, oznacza, że m
 ## Utrzymywanie profilu w świeżości
 
 `fingerprint-update.sh` odświeża pola build z najnowszego fabrycznego obrazu Google,
-z WebUI lub raz na rozruch. Używa własnego dołączonego downloadera modułu (nie `curl`/`wget`
-z `PATH`), waliduje każdą wartość przed użyciem, nigdy się nie cofa i odrzuca
-profil, który fałszuje inne urządzenie. `android.os.Build` jest zapisywane przy starcie zygote, więc
+z WebUI lub raz na rozruch. Używa `curl`, gdy urządzenie go ma, a w przeciwnym razie busybox `wget`
+menedżera roota, sprawdza podpis wszystkiego, co pobiera, waliduje każdą wartość
+przed użyciem, nigdy się nie cofa i nie stosuje niczego, gdy urządzenia lub buildu
+profilu nie ma na liście. `android.os.Build` jest zapisywane przy starcie zygote, więc
 nowe wartości docierają do aplikacji przy następnym ponownym uruchomieniu. Zobacz [USER-GUIDE.md](USER-GUIDE.md) po stronę
 użytkownika i [CONFIGURATION.md](CONFIGURATION.md) po pola.
 
@@ -94,7 +95,16 @@ użytkownika i [CONFIGURATION.md](CONFIGURATION.md) po pola.
 Podniesienie `SDK_INT` / `ANDROID_VERSION` powyżej tego, czym naprawdę jest framework ROM-u, sprawia, że aplikacje
 wywołują API, które nie istnieje, co zawiesza aplikacje Google i wprowadza telefon w
 softloop. Grupa wersji jest zatem domyślnie wyłączona i strzeżona przez
-`spoof_version`, a od v6.19 SDK jest dodatkowo ograniczone do rzeczywistej wartości frameworku pod **każdą** polityką (włącznie z Force), więc nawet wymuszony profil z wyższym SDK nie może spowodować softloopa (Force nadal wymusza tekstowe pola wersji). Moduł odczytuje prawdziwą wersję z `/system/build.prop`, nigdy z
+`spoof_version`, a numer SDK nigdy nie jest podnoszony powyżej prawdziwego, niezależnie od polityki.
+
+Polityka jest ustalana raz na rozruch, przed zygote, przez `module/version.sh`, który zapisuje ją do
+`/data/adb/COPG-VD/version.state`. Zarówno biblioteka, jak i skrypty odczytują tę decyzję. Reguła, która
+zamienia politykę i profil w wartości, znajduje się w tym samym pliku, z bliźniaczą wersją dla biblioteki w
+`zygisk/version_rule.hpp`, a `tests/version-rule-test.sh` sprawdza, czy obie zawsze się zgadzają. Uruchomienie
+ze zmienioną wersją jest na próbie: jeśli główny proces Androida musi wystartować ponownie albo rozruch nigdy
+się nie kończy, polityka wraca do `never`, dopóki użytkownik nie wybierze ponownie.
+
+Moduł odczytuje prawdziwą wersję z `/system/build.prop`, nigdy z
 `getprop`, ponieważ `getprop` jest dokładnie tym, co fałszuje. Zobacz pułapkę w
 [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
 

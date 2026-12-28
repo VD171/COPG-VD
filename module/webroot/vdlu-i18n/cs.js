@@ -3,11 +3,11 @@
  *   VDLU.init({ ..., i18n: window.VDLU_I18N_CS });
  */
 window.VDLU_I18N_CS = {
-  ph_diff: 'Analýza', ph_fetch: 'Stahování', ph_apply: 'Použití', ph_delete: 'Odstraňování', ph_commit: 'Ověřování',
-  st_PLANNED: 'Naplánováno', st_FETCHING: 'Stahování', st_FETCHED: 'Staženo', st_APPLYING: 'Použití',
+  ph_diff: 'Analýza', ph_fetch: 'Stahování', ph_apply: 'Aplikování', ph_delete: 'Odstraňování', ph_commit: 'Ověřování',
+  st_PLANNED: 'Naplánováno', st_FETCHING: 'Stahování', st_FETCHED: 'Staženo', st_APPLYING: 'Aplikování',
   st_APPLIED_LIVE: 'Použito (za běhu)', st_PENDING_REBOOT: 'Čeká na restart', st_DONE: 'Hotovo', st_ERROR: 'Chyba',
   processing: 'Zpracování', updating: 'Aktualizace', close: 'Zavřít', ok: 'OK', cancel: 'Zrušit',
-  bannerReboot: 'Restartujte pro aktivaci nové', so: '.so',
+  bannerReboot: 'Restartujte pro aktivaci nové <code>.so</code>',
   appliedV: 'použito', updated: 'Aktualizováno', allVerified: 'vše ověřeno',
   appliedLive: 'použito (za běhu)', appliedShort: 'Použito', needRebootSo: 'vyžaduje restart pro aktivaci <code>.so</code>',
   error: 'Chyba', engineFail: 'selhání enginu', retry: 'Zkusit znovu',
@@ -26,8 +26,8 @@ window.VDLU_I18N_CS = {
   bootstrapping: 'Příprava aktualizátoru…', bootstrapSub: 'jednorázové stažení stahovače', bootstrapFail: 'Aktualizátor se nepodařilo připravit',
   searching: 'Hledání…', upToDate: 'Aktuální', nothingNew: 'nic nového',
   ahead: 'Novější než kanál', aheadSub: 'vaše verze je novější než zveřejněná aktualizace', silentUpdate: 'Tichá aktualizace', silentUpdateSub: 'Použije aktualizace na pozadí bez zobrazení lišty restartu.',
-  deferred: 'Stahování odloženo', deferredSub: 'čeká na povolenou síť, obnoví se při příští kontrole',
-  updateAvail: 'Dostupná aktualizace', install: 'instalovat', fileOne: 'soubor', fileMany: 'souborů',
+  deferred: 'Stahování odloženo', deferredSub: 'čeká na povolenou síť, obnoví se při příští kontrole', deferredBusy: 'modul je zaneprázdněn, obnoví se při příští kontrole',
+  updateAvail: 'Dostupná aktualizace', install: 'instalovat', fileOne: 'soubor', fileFew: 'soubory', fileMany: 'souborů',
   requiresReboot: 'vyžaduje restart', checkFail: 'Kontrola selhala', offline: 'Offline', busy: 'Kontrola již probíhá', ksuUnavailable: 'API KSU nedostupné',
-  pendingUpdate: 'Čekající aktualizace', notNow: 'Teď ne', srcPlaceholder: 'https://…/&lt;modul&gt;'
+  pendingUpdate: 'Čekající aktualizace', notNow: 'Teď ne', srcPlaceholder: 'https://…/<modul>'
 };

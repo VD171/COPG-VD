@@ -33,69 +33,91 @@
 
 ```
 COPG-VD/
-├── zygisk/                     # native source (built into libspoof.so, per ABI)
-│   ├── spoof_module.cpp        # the Zygisk module: scope, engines, config
-│   ├── prop_virtualizer.cpp    # clean-room per-process property remap (prop hook)
+├── zygisk/                     # नेटिव सोर्स (libspoof.so में बिल्ट, प्रति ABI)
+│   ├── spoof_module.cpp        # Zygisk मॉड्यूल: स्कोप, इंजन, कॉन्फ़िग
+│   ├── version_rule.hpp        # Android संस्करण का नियम, वही जो module/version.sh में है
+│   ├── prop_virtualizer.cpp    # क्लीन-रूम प्रति-प्रोसेस प्रॉपर्टी रीमैप (prop hook)
 │   ├── prop_virtualizer.hpp
-│   ├── atexit.cpp              # vendored (AOSP)
-│   ├── jsmn.h                  # vendored JSON parser (MIT)
+│   ├── atexit.cpp              # वेंडर किया गया (AOSP)
+│   ├── jsmn.h                  # वेंडर किया गया JSON पार्सर (MIT)
+│   ├── zygisk.hpp              # Zygisk API हेडर
 │   └── CMakeLists.txt
 │
-├── module/                     # the flashable module
-│   ├── module.prop             # id, name, version, versionCode, updateJson
-│   ├── customize.sh            # install-time setup
-│   ├── service.sh              # boot: applies the device-wide resetprop groups
-│   ├── post-fs-data.sh         # pre-zygote: VDLiveUpdate (VDLU) boot trigger + staged .so swap
-│   ├── uninstall.sh            # removes the module and its transient state
-│   ├── fingerprint-update.sh   # profile fetcher + Analyze
-│   ├── sepolicy.rule           # lets the injected process read the config
-│   ├── update.json             # in-app updater manifest
-│   ├── COPG-VD.json.example     # a documented example config
-│   ├── zygisk/<abi>.so         # built library (added by CI at package time)
-│   ├── META-INF/               # installer stub
-│   ├── system/                 # files mounted into the system
-│   ├── vdlu/                   # VDLU self-updater (flashless incremental)
-│   │   ├── update.sh  vdlu-verify     # engine + ed25519-mini signature check
-│   │   ├── config.default  baseline.json   # profile + signed install seed
-│   │   ├── keyring/vd-2026.pub         # release pubkey (raw 32 bytes)
-│   │   └── verify/<abi>/ed25519-mini   # embedded verifier (device ABI kept on install)
-│   └── webroot/                # the WebUI
+├── module/                     # फ़्लैश करने योग्य मॉड्यूल
+│   ├── module.prop             # id, नाम, वर्शन, versionCode, updateJson
+│   ├── customize.sh            # इंस्टॉल-समय सेटअप
+│   ├── service.sh              # बूट: डिवाइस-व्यापी resetprop समूह लागू करता है
+│   ├── post-fs-data.sh         # pre-zygote: Android version का निर्णय, VDLU boot ट्रिगर + staged .so स्वैप
+│   ├── uninstall.sh            # मॉड्यूल और उसकी अस्थायी स्थिति को हटाता है
+│   ├── fingerprint-update.sh   # प्रोफ़ाइल फ़ेचर + Analyze
+│   ├── version.sh              # Android संस्करण नीति: नियम और हर बूट का निर्णय
+│   ├── sepolicy.rule           # इंजेक्ट की गई प्रोसेस को कॉन्फ़िग पढ़ने देता है
+│   ├── update.json             # इन-ऐप अपडेटर मैनिफ़ेस्ट
+│   ├── COPG-VD.json.example     # एक प्रलेखित उदाहरण कॉन्फ़िग
+│   ├── COPG-VD.json.example.sig # उदाहरण config का हस्ताक्षर
+│   ├── .vd/sha256-gate.sh      # इंस्टॉल के समय zip की अखंडता जाँच
+│   ├── zygisk/<abi>.so         # बिल्ट लाइब्रेरी (पैकेज समय पर CI द्वारा जोड़ी गई)
+│   ├── etc/copgvd_scope.dex    # बिल्ट ऐप-सूची हेल्पर (पैकेज समय पर CI द्वारा जोड़ा गया)
+│   ├── META-INF/               # इंस्टॉलर stub
+│   ├── system/                 # सिस्टम में माउंट की गई फ़ाइलें
+│   ├── vdlu/                   # VDLU सेल्फ-अपडेटर (फ़्लैश-रहित इंक्रीमेंटल)
+│   │   ├── update.sh  vdlu-verify     # इंजन + ed25519-mini सिग्नेचर जाँच
+│   │   ├── config.default  baseline.json   # प्रोफ़ाइल + साइन किया गया इंस्टॉल सीड
+│   │   ├── keyring/                    # रिलीज़ और प्रोफ़ाइल फ़ीड की सार्वजनिक कुंजियाँ (raw 32 बाइट)
+│   │   └── verify/<abi>/ed25519-mini   # एम्बेडेड वेरिफ़ायर (इंस्टॉल पर डिवाइस ABI रखा जाता है)
+│   └── webroot/                # WebUI
 │       ├── index.html  scripts.js  i18n.js  styles.css  fonts.css  config.json
-│       ├── marked.min.js  icon.png
-│       └── lang/               # en.js + en.json + 20 <code>.json translations
+│       ├── ns.js  boot.js  shell.js  theme.css  cs-dropdown.js  cs-dropdown.css  vdlu.js  vdlu.css
+│       ├── marked.min.js  icon.png  THIRD-PARTY.md
+│       ├── fonts/              # स्वयं होस्ट किए गए फ़ॉन्ट
+│       ├── lang/               # en.js + en.json + 21 <code>.json अनुवाद
+│       └── vdlu-i18n/
+│
+├── dex/                        # ऐप और प्रोसेस सूची का सहायक (module/etc में बनता है)
 │
 ├── .github/
 │   ├── workflows/
-│   │   ├── COPG-VD.yml          # build + release (workflow_dispatch)
-│   │   ├── update-json.yml      # daily profile refresh
-│   │   └── wiki-sync.yml        # mirror docs/ into the GitHub wiki
+│   │   ├── COPG-VD.yml          # बिल्ड + रिलीज़ (workflow_dispatch)
+│   │   ├── ci.yml               # हर push और pull request पर जाँच
+│   │   ├── update-json.yml      # नवीनतम प्रोफ़ाइल का मैन्युअल पूर्वावलोकन
+│   │   ├── refresh-release-notes.yml  # प्रकाशित रिलीज़ के नोट्स फिर से लिखता है
+│   │   └── wiki-sync.yml        # docs/ को GitHub wiki में मिरर करें
 │   └── scripts/
-│       ├── version.sh           # single source of the version (module.prop)
-│       ├── gen_wiki.sh          # render the wiki from docs/
-│       └── update_copg_json.py  # the daily refresh helper
+│       ├── version.sh           # वर्शन का एकमात्र स्रोत (module.prop)
+│       ├── gen_wiki.sh          # docs/ से wiki रेंडर करें
+│       └── update_copg_json.py  # साथ दी गई प्रोफ़ाइल को अपडेट करने का सहायक
 │
-├── tools/                      # documentation and i18n maintenance scripts
-│   ├── fix-switchers.py        # set the language switcher on every doc
-│   ├── fix-links.py            # normalize cross-doc links per location
-│   ├── readme-docs.py          # refresh the README documentation section
-│   └── sync-docs-example.py    # keep the docs example on the shipped profile
+├── tests/                      # version नियम का टेस्ट और property hook के probe
 │
-├── docs/                       # documentation (this folder)
-│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md
-│   └── <code>/                 # the same docs in each of the 20 languages
+├── tools/                      # डॉक्यूमेंटेशन और i18n रखरखाव स्क्रिप्ट
+│   ├── fix-switchers.py        # हर दस्तावेज़ पर भाषा स्विचर सेट करें
+│   ├── fix-links.py            # प्रति स्थान क्रॉस-डॉक लिंक सामान्यीकृत करें
+│   ├── readme-docs.py          # README डॉक्यूमेंटेशन सेक्शन रिफ़्रेश करें
+│   ├── sync-docs-example.py    # डॉक्स उदाहरण को शिप किए गए प्रोफ़ाइल पर बनाए रखें
+│   ├── doc-footer.py           # हर दस्तावेज़ पर फ़ुटर सेट करता है
+│   └── screenshots/            # WebUI के स्क्रीनशॉट लेता है
 │
-├── README.md + README.<code>.md   # 21 languages
+├── docs/                       # डॉक्यूमेंटेशन (यह फ़ोल्डर)
+│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md  AI-AGENTS.md
+│   ├── <code>/                 # 21 में से हर भाषा में वही दस्तावेज़
+│   ├── screenshots/<code>/     # हर भाषा में WebUI
+│   └── _tree-comments/         # इस ट्री की टिप्पणियों के अनुवाद
+│
+├── README.md + README.<code>.md   # 22 भाषाएँ
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md
 ├── LICENSE                     # AGPL-3.0-or-later
-└── screenshots/                # images used by the README
+├── NOTICE.md  LICENSE-APACHE
+└── images/                     # README द्वारा उपयोग की गई इमेज
 ```
 
 ## रनटाइम config (रिपॉज़िटरी में नहीं)
 
 डिवाइस पर `/data/adb/COPG-VD/` मॉड्यूल की अपनी डायरेक्टरी है: `COPG-VD.json` प्रोफ़ाइल और सेटिंग्स रखता है
-(देखें [CONFIGURATION.md](CONFIGURATION.md)), साथ ही `update.log`, `update.state` और `update.status` भी।
-यह config कभी commit नहीं की जाती, `module/COPG-VD.json.example` टेम्पलेट है।
+(देखें [CONFIGURATION.md](CONFIGURATION.md)), साथ ही `update.log`, `update.state` और `update.status`,
+हर boot का Android version निर्णय (`version.state`, और लागू होने पर `version.trial`,
+`version.tripped` और `.force`), पिछली config (`COPG-VD.json.bak`) और मॉड्यूल अपडेटर का फ़ोल्डर
+(`vdlu/`) भी। यह config कभी commit नहीं की जाती, `module/COPG-VD.json.example` टेम्पलेट है।
 
 <!-- doc-footer -->
 

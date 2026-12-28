@@ -31,16 +31,17 @@
 
 ทั้งโมดูลถูกขับเคลื่อนด้วยไฟล์เดียว: `/data/adb/COPG-VD/COPG-VD.json` WebUI เขียนมันให้
 คุณ แต่คุณสามารถแก้ไขด้วยมือได้ ตัวอย่างที่มาพร้อมอยู่ที่ `module/COPG-VD.json.example`
-นี่คือแหล่งข้อมูลอ้างอิงเพียงหนึ่งเดียว สำเนาภายใต้ไดเรกทอรีของโมดูลเป็นเพียงค่าเริ่มต้นแบบอ่านอย่างเดียวเท่านั้น
+นี่คือแหล่งข้อมูลอ้างอิงเพียงหนึ่งเดียว สำเนาภายใต้ไดเรกทอรีของโมดูลเป็นเพียงบันทึกของสิ่งที่การบูตครั้งล่าสุดนำไปใช้เท่านั้น
 การกำหนดค่าที่ตกค้างจากเวอร์ชันเก่าที่ `/data/adb/COPG-VD.json` จะถูกย้ายเข้ามาในไดเรกทอรีนี้โดยอัตโนมัติ
-บันทึกและสถานะของโมดูลเอง (`update.log`, `update.state`) ก็อยู่ที่นี่ด้วย
+บันทึกและสถานะของโมดูลเอง (`update.log`, `update.state`, `version.state`) และโฟลเดอร์ของ
+ตัวอัปเดตโมดูล (`vdlu/`) ก็อยู่ที่นี่ด้วย
 
 กฎ:
 
 - **สตริงใช้เครื่องหมายอัญประกาศคู่เท่านั้น** เหมือนใน JSON
 - **ทุกฟิลด์เป็นทางเลือก** ฟิลด์ที่ไม่ได้ระบุจะถูกข้ามและใช้ค่าของ ROM
   เอง
-- เรียกใช้ **Analyze** หลังจากแก้ไขด้วยมือ: ไฟล์ที่ parse ไม่ได้ทำให้โมดูลปลอม
+- เรียกใช้ **วิเคราะห์** หลังจากแก้ไขด้วยมือ: ไฟล์ที่ parse ไม่ได้ทำให้โมดูลปลอม
   **อะไรไม่ได้เลย** และมีแต่ logcat เท่านั้นที่บอก
 
 ## คีย์ระดับบนสุด
@@ -50,15 +51,18 @@
 | `scope_mode` | string | `playstore` (ค่าเริ่มต้น), `global`, `whitelist` หรือ `blacklist` ดู [USER-GUIDE.md](USER-GUIDE.md) |
 | `scope_whitelist` | array | แพ็กเกจที่ได้รับการปลอมเมื่อ `scope_mode` เป็น `whitelist` |
 | `scope_blacklist` | array | แพ็กเกจที่ถูกยกเว้นเมื่อ `scope_mode` เป็น `blacklist` |
+| `scope_playstore_targets` | array | โปรเซสที่ได้รับการปลอมเมื่อ `scope_mode` เป็น `playstore` ว่างหรือไม่มีหมายถึงบริการ Google Play, โปรเซส unstable ของมัน และ Play Store |
 | `COPG-VD` | object | โปรไฟล์: ฟิลด์ Build ที่จะนำเสนอ (ดูด้านล่าง) |
 | `COPG-VD-Delete` | array | ชื่อฟิลด์ที่จะลบแทนที่จะตั้งค่า (ฟิลด์ Build กลายเป็น null, พร็อพเพอร์ตีจะถูกลบด้วย `resetprop --delete`) |
 | `COPG-VD-Settings` | object | การตั้งค่าโมดูลที่เดินทางไปกับโปรไฟล์ (ดูด้านล่าง) |
 | `motor_jni` | bool | เครื่องยนต์ฟิลด์ Build (เขียน `android.os.Build.*` ใหม่) ค่าเริ่มต้น `true` |
-| `motor_prop_hook` | bool | เครื่องยนต์พร็อพเพอร์ตีรายโปรเซส (รีแมปพร็อพเพอร์ตีแบบ clean-room) ค่าเริ่มต้น `true` |
+| `motor_prop_hook` | bool | เครื่องยนต์พร็อพเพอร์ตีรายโปรเซส (รีแมปพร็อพเพอร์ตีแบบ clean-room) ทำงานเฉพาะเมื่อ `prop_method` เป็น `mmap` |
+| `prop_method` | string | `off` (ค่าเริ่มต้น) หรือ `mmap` เมื่อเป็น `off` เครื่องยนต์พร็อพเพอร์ตีจะไม่ทำอะไรเลย |
+| `resetprop` | object | กลุ่มพร็อพเพอร์ตีที่ทำทั้งอุปกรณ์: `{ "enabled": true, "grupos": { "identity": true } }` กลุ่มได้แก่ `identity`, `version`, `boot_state`, `selinux_bootmode`, `adb_usb`, `anti_emulator` และ `cleanup` กลุ่มที่ไม่ได้ระบุจะเปิดอยู่ |
 | `motor_drm` | bool | เครื่องยนต์ DRM / Widevine ค่าเริ่มต้น `false` |
 | `drm_targets` | array | แอปที่ได้รับการปลอม DRM โดยไม่คำนึงถึง `scope_mode` ว่าง = ทำตามขอบเขต |
 | `global_fields` | array | ฟิลด์ Build ที่ใช้ทั้งอุปกรณ์แม้ในโหมดที่มีขอบเขต สำหรับฟิลด์ที่ปลอดภัยต่อความสอดคล้องเท่านั้น |
-| `process_overrides` | object | การแทนที่ฟิลด์รายโปรเซส: `{ "process.name": { "FIELD": "value" } }` |
+| `process_overrides` | object | การแทนที่ฟิลด์รายโปรเซส: `{ "process.name": { "FIELD": "value" } }` รายการหนึ่งครอบคลุมโปรเซสย่อยของแอปนั้นด้วย |
 | `verbose_logs` | bool | รายละเอียด logcat เพิ่มเติมสำหรับการดีบัก ค่าเริ่มต้น `false` |
 
 ## ออบเจกต์โปรไฟล์ `COPG-VD`
@@ -68,19 +72,19 @@
 | กลุ่ม | ฟิลด์ |
 |---|---|
 | Identity | `BRAND`, `DEVICE`, `MANUFACTURER`, `MODEL`, `PRODUCT`, `FINGERPRINT`, `BOARD`, `HARDWARE` |
-| Build id | `DISPLAY`, `ID`, `INCREMENTAL`, `TIMESTAMP`, `TIME`, `HOST`, `USER`, `TYPE`, `TAGS`, `BOOTLOADER` |
-| Attestation | `SECURITY_PATCH`, `FIRST_API_LEVEL`, `DEVICE_INITIAL_SDK_INT`, `UUID`, `SDK_FINGERPRINT` |
-| Version (พิเศษ) | `ANDROID_VERSION`, `RELEASE`, `SDK_INT`, `SDK`, `SDK_FULL`, `CODENAME`, `PREVIEW_SDK` |
+| Build id | `DISPLAY`, `ID`, `INCREMENTAL`, `TIMESTAMP`, `HOST`, `USER`, `BOOTLOADER`, `ODM_SKU`, `SKU` |
+| Attestation | `SECURITY_PATCH`, `FIRST_API_LEVEL`, `UUID`, `SDK_FINGERPRINT` |
+| Version (พิเศษ) | `ANDROID_VERSION`, `SDK_INT`, `SDK_FULL`, `CODENAME`, `PREVIEW_SDK` |
 
-ตัวแปร `*_FOR_ATTESTATION` (`BRAND_FOR_ATTESTATION`, `DEVICE_FOR_ATTESTATION`,
-`MANUFACTURER_FOR_ATTESTATION`, `MODEL_FOR_ATTESTATION`, `PRODUCT_FOR_ATTESTATION`) ให้เส้นทาง
-attestation รายงานค่าที่ต่างจากค่าธรรมดา เพื่อให้ keystore คงความ
-สอดคล้อง
+ฟิลด์ Build `*_FOR_ATTESTATION` (`BRAND_FOR_ATTESTATION`, `DEVICE_FOR_ATTESTATION`,
+`MANUFACTURER_FOR_ATTESTATION`, `MODEL_FOR_ATTESTATION`, `PRODUCT_FOR_ATTESTATION`) ไม่ใช่คีย์
+ของตัวเอง: พวกมันสะท้อนฟิลด์ธรรมดาเสมอ ทั้งสองจึงไม่มีทางขัดแย้งกัน `TYPE` และ `TAGS`
+ถูกนำเสนอเป็น `user` และ `release-keys` เสมอ
 
 > **กลุ่ม version เป็นพิเศษ** `ANDROID_VERSION`, `SDK_INT`, `SDK_FULL` และ `CODENAME`
-> อธิบาย ROM ของคุณ ไม่ใช่อุปกรณ์ที่ปลอม การเพิ่ม SDK ให้สูงกว่า ROM ทำให้โทรศัพท์ softloop ดังนั้นตั้งแต่ v6.19 SDK จะถูกจำกัดไว้ที่ค่าของ ROM ภายใต้ทุกนโยบาย (รวมถึง Force) พวกมันไม่ได้
-> อยู่ในโปรไฟล์ที่มาพร้อมและจะใช้ก็ต่อเมื่อ `COPG-VD-Settings.spoof_version` อนุญาต -
-> ดู [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap)
+> อธิบาย ROM ของคุณ ไม่ใช่อุปกรณ์ที่ปลอม พวกมันไม่ได้อยู่ในโปรไฟล์ที่มาพร้อมและจะใช้ก็ต่อเมื่อ
+> `COPG-VD-Settings.spoof_version` อนุญาต หมายเลข SDK ไม่มีทางสูงกว่าของ ROM เพราะจะทำให้โทรศัพท์
+> softloop ดู [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap)
 
 ### สถานะของฟิลด์
 
@@ -103,7 +107,8 @@ attestation รายงานค่าที่ต่างจากค่า�
 |---|---|---|
 | `resetprop` | bool | เครื่องยนต์ resetprop ที่ทำทั้งอุปกรณ์ทำงานหรือไม่ |
 | `autoupdate` | bool | `fingerprint-update.sh` ทำงานหนึ่งครั้งต่อการบูตหรือไม่ ค่าเริ่มต้นเปิด |
-| `spoof_version` | `never` / `rom` / `force` | กลุ่มเวอร์ชัน Android ใช้อย่างไร `never` เป็นค่าเริ่มต้น ตั้งแต่ v6.19 SDK ถูกจำกัดไว้ที่ค่าของ ROM ภายใต้ทุกนโยบาย ดังนั้น `force` จึงบังคับใช้ฟิลด์สตริงแต่ไม่สามารถเพิ่ม SDK ได้, `force` ถูกปฏิเสธเมื่อกู้คืนข้อมูลสำรอง |
+| `lang` | รหัสภาษา | ภาษาที่เลือกล่าสุดใน WebUI |
+| `spoof_version` | `never` / `rom` / `force` | กลุ่มเวอร์ชัน Android ใช้อย่างไร `never` เป็นค่าเริ่มต้น `rom` ใช้เวอร์ชันที่เท่ากันหรือเก่ากว่า โดยใช้ทั้งสี่ฟิลด์พร้อมกันหรือไม่ใช้เลย `force` ใช้เวอร์ชันและชื่อรหัสตามที่เขียนไว้ และยังต้องมีการยืนยันที่ทำใน WebUI ของโทรศัพท์เครื่องนั้นด้วย SDK ไม่มีทางสูงกว่าของ ROM |
 
 ## `global_fields`
 
@@ -114,6 +119,24 @@ attestation รายงานค่าที่ต่างจากค่า�
 ```json
 "global_fields": ["SECURITY_PATCH"]
 ```
+
+## ตัวอัปเดตโมดูล
+
+ตัวอัปเดตของตัวโมดูลเองเก็บการตั้งค่าของมันไว้ใน `/data/adb/COPG-VD/vdlu/config` บรรทัดละหนึ่ง
+`key=value` แท็บ **อัปเดต** เขียนไฟล์นี้ให้คุณ
+
+| คีย์ | ค่าเริ่มต้น | ความหมาย |
+|---|---|---|
+| `source` | `https://vd171.github.io/VD-Modules/COPG-VD` | ที่ที่ใช้อ่านฟีดอัปเดตที่ลงนามแล้ว |
+| `channel` | `stable` | สายของรีลีสที่จะติดตาม |
+| `auto_on_reboot` | `1` | มองหาเวอร์ชันใหม่ทุกครั้งที่บูต การอัปเดตที่กำลังดำเนินอยู่แล้วจะถูกทำให้เสร็จไม่ว่ากรณีใด |
+| `auto_on_webui_open` | `1` | มองหาเวอร์ชันใหม่เมื่อ WebUI เปิดขึ้น |
+| `net_policy` | `any` | เครือข่ายที่การตรวจสอบอัตโนมัติใช้ได้ |
+| `boot_retry_minutes` | `1440` | การบูตจะพยายามต่อไปนานเท่าใดขณะที่ยังไม่มีเครือข่าย |
+| `profile`, `pubkey_dir`, `key_id` | `hardened`, `keyring`, `vd-2026` | วิธีตรวจสอบฟีด ปล่อยไว้ตามเดิม: หากไม่มีคีย์ที่ถูกต้อง การอัปเดตทุกครั้งจะถูกปฏิเสธ |
+
+`source`, `channel`, `key_id` หรือ `boot_retry_minutes` ที่หายไปจะถูกใส่กลับตอนบูต สวิตช์ `auto_*`
+ทั้งสองเป็นทางเลือกของคุณและจะไม่ถูกคืนค่า
 
 ## ตัวอย่าง
 

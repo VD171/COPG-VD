@@ -61,18 +61,19 @@ sistemin geri kalanına **sızdırılmaz**.
 | `whitelist` | Yalnızca `scope_whitelist` içinde listelenen uygulamalar. |
 | `blacklist` | `scope_blacklist` içindekiler hariç her uygulama. |
 
-`playstore` ile başlayın. En hafif seçenektir ve sahtelemeyi alakasız uygulamalara
-açmadan Play Integrity'yi geçen seçenektir.
+`playstore` ile başlayın. En hafif seçenektir ve sahtelemeyi alakasız
+uygulamalardan uzak tutar.
 
 ## Motorlar
 
-Her motor bağımsızdır ve kapatılabilir. DRM hariç hepsi varsayılan olarak açıktır.
+Her motor bağımsızdır ve kapatılabilir. Build alanları ve resetprop varsayılan olarak açıktır,
+property hook ve DRM kapalıdır.
 
 - **Build alanları (`motor_jni`)**: hedeflenen süreçlerde `android.os.Build.*` değerlerini
   yeniden yazar. Çoğu uygulamanın okuduğu budur.
 - **Property hook (`motor_prop_hook`)**: sahte sistem özelliklerini hedeflenen süreçlere,
   özellik alanının süreç başına temiz-oda (clean-room) yeniden eşlemesi yoluyla sunar
-  (fonksiyon hook'u yok).
+  (fonksiyon hook'u yok). Varsayılan olarak kapalıdır: Spoofing sekmesinden açın (`"prop_method": "mmap"`).
 - **resetprop**: sistem özelliklerini cihaz genelinde, gruplar halinde yeniden yazar
   (identity, version, boot state, SELinux, adb/usb, anti-emulator ve bir temizleme geçişi).
   Kapsamlı bir modda identity ve version grupları cihaz geneli geçişin dışında kalır
@@ -86,19 +87,22 @@ Her motor bağımsızdır ve kapatılabilir. DRM hariç hepsi varsayılan olarak
 Bir parmak izi eskir: Google fabrika imajlarını döndürür ve eski bir imaj yavaşça değerini
 kaybeder. `fingerprint-update.sh` sizinkini en yeni Google fabrika imajından güncel tutar.
 
-- WebUI'den (Tools sekmesi): **Check Update** ve **Update Now**.
-- Kendi başına, **önyükleme başına bir kez**: **Auto-update JSON on boot** (varsayılan
+- WebUI'den (Araçlar sekmesi): **Güncellemeyi Denetle** ve **Şimdi Güncelle**.
+- Kendi başına, **önyükleme başına bir kez**: **Açılışta JSON'u otomatik güncelle** (varsayılan
   olarak açık). Arka planda çalışır, önyüklemede wifi genellikle henüz açık olmadığından
   yaklaşık on dakika boyunca yeniden denemeye devam eder ve önyüklemeyi asla geciktirmez.
-- Yalnızca build alanlarını yeniden yazar (fingerprint, ID, incremental, timestamp,
-  security patch, SDK, UUID, host, user). Özelleştirdiğiniz her şey korunur ve önceki
+- Yalnızca build alanlarını yeniden yazar (fingerprint, ID, display, incremental, timestamp,
+  security patch, preview SDK, SDK fingerprint, UUID, host, user). Özelleştirdiğiniz her şey korunur ve önceki
   içerik `.bak` olarak kaydedilir.
-- Asla geriye gitmez (daha eski bir yukarı akış build'i reddedilir) ve profiliniz farklı
-  bir cihazı sahteliyorsa hiçbir şey uygulamaz: başka bir profildeki bir Pixel parmak izi
+- Asla geriye gitmez (daha eski bir yukarı akış build'i reddedilir). Başka bir Pixel'in profili,
+  tam build'i üzerinden bulunan kendi kanalı içinde güncellenir. Cihaz veya build listede
+  yoksa hiçbir şey uygulamaz: başka bir profildeki bir Pixel parmak izi
   eski bir parmak izinden daha kötüdür.
 - Güncellemeden hemen sonra `resetprop` yeniden uygulanır, ancak `android.os.Build` zygote
   başladığında yazılır, bu yüzden yeni değerlerin uygulamalara ulaşması için **yeniden
   başlatın**. Günlük: `/data/adb/COPG-VD/update.log`.
+
+<a id="the-android-version-trap"></a>
 
 ## Android sürümü tuzağı
 
@@ -109,19 +113,28 @@ olur: Google'ın uygulamaları çöker, telefon yeniden başlar ve baştan başl
 kendisi tamamlanır, bu yüzden bu, önyükleme günlüklerinde hiçbir şey bırakmayan bir
 **softloop**'tur.
 
-Bu alanlar gelen yapılandırmada yoktur ve güncelleyici onları asla yazmaz. **Spoof
-Android version** (`COPG-VD-Settings.spoof_version`) bunların hiç uygulanıp
+Bu alanlar gelen yapılandırmada yoktur ve güncelleyici onları asla yazmaz.
+**Android sürümünü sahtele** (`COPG-VD-Settings.spoof_version`) bunların hiç uygulanıp
 uygulanmayacağına karar verir:
 
 - `never` (varsayılan): ROM'un kendi sürümü kullanılır.
-- `rom`: yalnızca ROM'u aşmayanı uygula, bu pratikte SDK'yı düşürmek anlamına gelir.
-- `force`: yapılandırmanın istediği sürüm alanlarını zorla. SDK burada bile hâlâ ROM'un
-  değerinde sınırlanır (v6.19'dan beri), çünkü SDK'yı gerçek framework'ün üzerine çıkarmak yalnızca
-  softloop'a yol açar ve işe yaramaz, bu yüzden `force` artık softloop yapmaz, dize alanlarını (release, codename) zorlar.
+- `rom`: profildeki sürümü, ROM'unkiyle aynı ya da daha eskiyse uygular. Dört alan ya birlikte
+  uygulanır ya da hiç uygulanmaz. Bunlardan biri yeterlidir, geri kalanı doldurulur ve birbiriyle
+  uyuşmayan değerler (SDK 33 ile Android 15) reddedilir.
+- `force`: sürümü ve kod adını, ROM'dan yeni olsa bile, tam olarak profildeki gibi uygular.
+  Uygulamalar uyuşmayan değerleri fark edebilir ve Google'ın uygulamaları çökebilir. Siz
+  değiştirene kadar açık kalır.
+
+Seçim ne olursa olsun SDK numarası asla ROM'unkinin üzerine çıkmaz. Cihaz sekmesi her seçimin ne
+yapacağını siz yeniden başlatmadan önce gösterir ve **Analiz Et** bir sürümün neden uygulanmadığını açıklar.
+
+**Kendiliğinden geri alınır.** Değiştirilmiş bir sürümle yapılan açılış, ilk dakikalarında denemededir.
+Telefon softloop'a girerse veya açılışı tamamlayamazsa modül `never` değerine döner ve WebUI bunu
+bildirir. Yeniden denemek için **Tekrar Dene** düğmesine dokunun.
 
 Gerçek sürüm `/system/build.prop` dosyasından okunur, asla `getprop` üzerinden değil (ki
-bu modülün sahtelediği şeyin ta kendisidir). `force` ayrıca bir yedek geri yüklenirken de
-reddedilir, böylece eski bir yedek onu sizin arkanızdan yeniden silahlandıramaz.
+bu modülün sahtelediği şeyin ta kendisidir). `force` ayrıca o telefonun WebUI'sinde verilen
+onayı da gerektirir, böylece eski bir yedeği geri yüklemek onu sizin arkanızdan açamaz.
 
 ## DRM / Widevine
 
@@ -135,9 +148,9 @@ bir uygulamada **yalnızca** DRM hook'u için yüklü kalır, boş veya olmayan 
 kapsamı takip et anlamına gelir. Bu, kapsamlı bir mod gerektirir (`global` değil) ve bir
 sonraki **yeniden başlatmada** etkili olur.
 
-## Analyze: yapılandırmanızı kontrol edin
+## Analiz Et: yapılandırmanızı kontrol edin
 
-WebUI'deki **Analyze** (veya `fingerprint-update.sh analyze`), yapılandırmayı olduğu
+WebUI'deki **Analiz Et** (veya `fingerprint-update.sh analyze`), yapılandırmayı olduğu
 haliyle denetler ve bir uygulama yapmadan önce neyin yanlış olduğunu size söyler:
 
 - sürümü ROM'a karşı (softloop yapar mı?),
@@ -151,30 +164,31 @@ Yapılandırmayı elle her düzenlediğinizde çalıştırın.
 
 ## WebUI
 
-İsteğe bağlı, ancak her şeyi yönetmenin kolay yolu. Beş sekme:
+İsteğe bağlı, ancak her şeyi yönetmenin kolay yolu. Altı sekme:
 
-- **About**: modül ve sürüm bilgisi.
-- **Device**: her build alanı, durum başına ayarlanmış ve kategoriye göre gruplanmış.
+- **Hakkında**: modül ve sürüm bilgisi.
+- **Cihaz**: her build alanı, durum başına ayarlanmış ve kategoriye göre gruplanmış.
 - **Spoofing**: kapsam modu ve motor anahtarları.
-- **System**: resetprop grupları.
-- **Tools**: Analyze, Check Update, Update Now, Backup / Restore, önyükleme otomatik
-  güncellemesi ve Diagnostics raporu (bir hata raporu için yararlı olan her şeyi okumak ve
+- **Sistem**: resetprop grupları.
+- **Araçlar**: Analiz Et, Güncellemeyi Denetle, Şimdi Güncelle, Pixel profili getir, Yedekle/Geri Yükle,
+  önyükleme otomatik güncellemesi, canlı günlük ve Tanılama raporu (bir hata raporu için yararlı olan her şeyi okumak ve
   dışa aktarmak için tek bir düğme).
+- **Güncellemeler**: modülün kendi güncellemeleri, buradan denetlenir ve uygulanır.
 
 İhtiyacı olan her şey modülün içinde gelir. Yalnızca güncelleme işlevleri, siz onları kullandığınızda internete erişir.
 
 ## Sorun giderme
 
 - **Bir uygulama hâlâ gerçek cihazı görüyor.** Kapsamı kontrol edin: `playstore` içinde
-  yalnızca Play yığını kapsanır. Yapılandırmanın ayrıştırıldığını doğrulayın (Analyze
+  yalnızca Play yığını kapsanır. Yapılandırmanın ayrıştırıldığını doğrulayın (Analiz Et
   çalıştırın). Motorları, `drm_targets`'ı veya profili değiştirdikten sonra **yeniden
   başlatın**: Zygisk, kapsamı zygote başladığında okur.
-- **Play Integrity hâlâ başarısız oluyor.** Parmak izinin güncel olduğundan (Check Update)
+- **Google Play hâlâ eski profili görüyor.** Parmak izinin güncel olduğundan (Güncellemeyi Denetle)
   ve `SECURITY_PATCH`'in cihaz genelinde tutarlı kalması için `global_fields` içinde
-  olduğundan emin olun. Yeniden doğrulama yapması için Google Play services'i sonlandırın.
-- **Sürüm sahtelemesini etkinleştirdikten sonra telefon softloop yapıyor (v6.19 öncesi sürümlerde).** Bu, yukarıdaki
-  Android sürümü tuzağıdır: `spoof_version`'ı tekrar `never` yapın veya SDK'yı her politika altında (Force dahil)
-  gerçek framework değerinde sınırlayan v6.19+'a güncelleyin, böylece bu yaşanamaz.
+  olduğundan emin olun. Profili yeniden okuması için Google Play services'i yeniden başlatın.
+- **Sürüm sahtelemesini etkinleştirdikten sonra telefon softloop yapıyor.** Bu, yukarıdaki Android sürümü
+  tuzağıdır. Modül bunu fark eder ve kendiliğinden `never` değerine döner. Modülün daha eski bir
+  sürümünde `spoof_version`'ı elle tekrar `never` yapın.
 - **WebUI Magisk'te açılmıyor.** [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) veya [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) veya [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases)'u kullanın.
 
 <!-- doc-footer -->

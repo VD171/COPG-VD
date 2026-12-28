@@ -7,7 +7,7 @@ window.VDLU_I18N_AR = {
   st_PLANNED: 'مُخطط', st_FETCHING: 'جارٍ التنزيل', st_FETCHED: 'تم التنزيل', st_APPLYING: 'جارٍ التطبيق',
   st_APPLIED_LIVE: 'تم التطبيق (مباشر)', st_PENDING_REBOOT: 'بانتظار إعادة التشغيل', st_DONE: 'تم', st_ERROR: 'خطأ',
   processing: 'جارٍ المعالجة', updating: 'جارٍ التحديث', close: 'إغلاق', ok: 'موافق', cancel: 'إلغاء',
-  bannerReboot: 'أعد التشغيل لتفعيل الجديدة', so: '.so',
+  bannerReboot: 'أعد التشغيل لتفعيل <code>.so</code> الجديدة',
   appliedV: 'تم التطبيق', updated: 'تم التحديث', allVerified: 'تم التحقق من الكل',
   appliedLive: 'تم التطبيق (مباشر)', appliedShort: 'مُطبَّق', needRebootSo: 'يتطلب إعادة التشغيل لتفعيل <code>.so</code>',
   error: 'خطأ', engineFail: 'فشل المحرك', retry: 'إعادة المحاولة',
@@ -26,8 +26,8 @@ window.VDLU_I18N_AR = {
   bootstrapping: 'جارٍ تجهيز أداة التحديث…', bootstrapSub: 'تنزيل لمرة واحدة لأداة الجلب', bootstrapFail: 'تعذّر تجهيز أداة التحديث',
   searching: 'جارٍ البحث…', upToDate: 'محدَّث', nothingNew: 'لا جديد',
   ahead: 'أحدث من الخلاصة', aheadSub: 'نسختك أحدث من التحديث المنشور', silentUpdate: 'تحديث صامت', silentUpdateSub: 'يطبّق التحديثات في الخلفية دون إظهار شريط إعادة التشغيل.',
-  deferred: 'تأجّل التنزيل', deferredSub: 'بانتظار الشبكة المسموح بها، يُستأنف عند الفحص التالي',
-  updateAvail: 'يتوفر تحديث', install: 'تثبيت', fileOne: 'ملف', fileMany: 'ملفات',
+  deferred: 'تأجّل التنزيل', deferredSub: 'بانتظار الشبكة المسموح بها، يُستأنف عند الفحص التالي', deferredBusy: 'الوحدة مشغولة، يُستأنف عند الفحص التالي',
+  updateAvail: 'يتوفر تحديث', install: 'تثبيت', fileOne: 'ملف', fileFew: 'ملفات', fileMany: 'ملفًا',
   requiresReboot: 'يتطلب إعادة التشغيل', checkFail: 'فشل الفحص', offline: 'غير متصل', busy: 'يوجد فحص قيد التشغيل بالفعل', ksuUnavailable: 'واجهة KSU غير متاحة',
-  pendingUpdate: 'تحديث معلّق', notNow: 'ليس الآن', srcPlaceholder: 'https://…/&lt;وحدة&gt;'
+  pendingUpdate: 'تحديث معلّق', notNow: 'ليس الآن', srcPlaceholder: 'https://…/<وحدة>'
 };

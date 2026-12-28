@@ -33,70 +33,92 @@ Où tout se trouve dans le dépôt.
 
 ```
 COPG-VD/
-├── zygisk/                     # native source (built into libspoof.so, per ABI)
-│   ├── spoof_module.cpp        # the Zygisk module: scope, engines, config
-│   ├── prop_virtualizer.cpp    # clean-room per-process property remap (prop hook)
+├── zygisk/                     # source native (intégrée dans libspoof.so, par ABI)
+│   ├── spoof_module.cpp        # le module Zygisk : périmètre, moteurs, config
+│   ├── version_rule.hpp        # la règle de la version d'Android, la même que module/version.sh
+│   ├── prop_virtualizer.cpp    # remappage des propriétés par processus clean-room (prop hook)
 │   ├── prop_virtualizer.hpp
-│   ├── atexit.cpp              # vendored (AOSP)
-│   ├── jsmn.h                  # vendored JSON parser (MIT)
+│   ├── atexit.cpp              # intégré (AOSP)
+│   ├── jsmn.h                  # analyseur JSON intégré (MIT)
+│   ├── zygisk.hpp              # l'en-tête de l'API Zygisk
 │   └── CMakeLists.txt
 │
-├── module/                     # the flashable module
-│   ├── module.prop             # id, name, version, versionCode, updateJson
-│   ├── customize.sh            # install-time setup
-│   ├── service.sh              # boot: applies the device-wide resetprop groups
-│   ├── post-fs-data.sh         # pre-zygote: VDLiveUpdate (VDLU) boot trigger + staged .so swap
-│   ├── uninstall.sh            # removes the module and its transient state
-│   ├── fingerprint-update.sh   # profile fetcher + Analyze
-│   ├── sepolicy.rule           # lets the injected process read the config
-│   ├── update.json             # in-app updater manifest
-│   ├── COPG-VD.json.example     # a documented example config
-│   ├── zygisk/<abi>.so         # built library (added by CI at package time)
-│   ├── META-INF/               # installer stub
-│   ├── system/                 # files mounted into the system
-│   ├── vdlu/                   # VDLU self-updater (flashless incremental)
-│   │   ├── update.sh  vdlu-verify     # engine + ed25519-mini signature check
-│   │   ├── config.default  baseline.json   # profile + signed install seed
-│   │   ├── keyring/vd-2026.pub         # release pubkey (raw 32 bytes)
-│   │   └── verify/<abi>/ed25519-mini   # embedded verifier (device ABI kept on install)
-│   └── webroot/                # the WebUI
+├── module/                     # le module flashable
+│   ├── module.prop             # id, nom, version, versionCode, updateJson
+│   ├── customize.sh            # configuration à l'installation
+│   ├── service.sh              # boot : applique les groupes resetprop à l'échelle de l'appareil
+│   ├── post-fs-data.sh         # pre-zygote : décision de la version d'Android, déclencheur de boot VDLU + échange du .so préparé
+│   ├── uninstall.sh            # supprime le module et son état transitoire
+│   ├── fingerprint-update.sh   # récupérateur de profil + Analyze
+│   ├── version.sh              # politique de la version d'Android : la règle et la décision de chaque démarrage
+│   ├── sepolicy.rule           # permet au processus injecté de lire la config
+│   ├── update.json             # manifeste du programme de mise à jour in-app
+│   ├── COPG-VD.json.example     # une config d'exemple documentée
+│   ├── COPG-VD.json.example.sig # signature de la config d'exemple
+│   ├── .vd/sha256-gate.sh      # contrôle d'intégrité du zip à l'installation
+│   ├── zygisk/<abi>.so         # bibliothèque compilée (ajoutée par la CI à l'empaquetage)
+│   ├── etc/copgvd_scope.dex    # helper de liste d'applications compilé (ajouté par la CI à l'empaquetage)
+│   ├── META-INF/               # stub d'installation
+│   ├── system/                 # fichiers montés dans le système
+│   ├── vdlu/                   # auto-updater VDLU (incrémental sans flash)
+│   │   ├── update.sh  vdlu-verify     # moteur + vérification de signature ed25519-mini
+│   │   ├── config.default  baseline.json   # profil + seed d'installation signée
+│   │   ├── keyring/                    # clés publiques des releases et du flux de profils (32 octets bruts)
+│   │   └── verify/<abi>/ed25519-mini   # vérificateur intégré (l'ABI de l'appareil est conservée à l'installation)
+│   └── webroot/                # la WebUI
 │       ├── index.html  scripts.js  i18n.js  styles.css  fonts.css  config.json
-│       ├── marked.min.js  icon.png
-│       └── lang/               # en.js + en.json + 20 <code>.json translations
+│       ├── ns.js  boot.js  shell.js  theme.css  cs-dropdown.js  cs-dropdown.css  vdlu.js  vdlu.css
+│       ├── marked.min.js  icon.png  THIRD-PARTY.md
+│       ├── fonts/              # polices auto-hébergées
+│       ├── lang/               # en.js + en.json + 21 traductions <code>.json
+│       └── vdlu-i18n/
+│
+├── dex/                        # assistant de liste des applis et processus (compilé dans module/etc)
 │
 ├── .github/
 │   ├── workflows/
 │   │   ├── COPG-VD.yml          # build + release (workflow_dispatch)
-│   │   ├── update-json.yml      # daily profile refresh
-│   │   └── wiki-sync.yml        # mirror docs/ into the GitHub wiki
+│   │   ├── ci.yml               # vérifications à chaque push et pull request
+│   │   ├── update-json.yml      # aperçu manuel du profil le plus récent
+│   │   ├── refresh-release-notes.yml  # réécrit les notes d'une release publiée
+│   │   └── wiki-sync.yml        # réplique docs/ vers le wiki GitHub
 │   └── scripts/
-│       ├── version.sh           # single source of the version (module.prop)
-│       ├── gen_wiki.sh          # render the wiki from docs/
-│       └── update_copg_json.py  # the daily refresh helper
+│       ├── version.sh           # source unique de la version (module.prop)
+│       ├── gen_wiki.sh          # génère le wiki à partir de docs/
+│       └── update_copg_json.py  # assistant de mise à jour du profil fourni
 │
-├── tools/                      # documentation and i18n maintenance scripts
-│   ├── fix-switchers.py        # set the language switcher on every doc
-│   ├── fix-links.py            # normalize cross-doc links per location
-│   ├── readme-docs.py          # refresh the README documentation section
-│   └── sync-docs-example.py    # keep the docs example on the shipped profile
+├── tests/                      # le test de la règle de version et les sondes du property hook
 │
-├── docs/                       # documentation (this folder)
-│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md
-│   └── <code>/                 # the same docs in each of the 20 languages
+├── tools/                      # scripts de maintenance de la documentation et de l'i18n
+│   ├── fix-switchers.py        # place le sélecteur de langue sur chaque doc
+│   ├── fix-links.py            # normalise les liens inter-docs par emplacement
+│   ├── readme-docs.py          # actualise la section documentation du README
+│   ├── sync-docs-example.py    # garde l'exemple des docs sur le profil livré
+│   ├── doc-footer.py           # pose le pied de page sur chaque doc
+│   └── screenshots/            # prend les captures d'écran de la WebUI
 │
-├── README.md + README.<code>.md   # 21 languages
+├── docs/                       # documentation (ce dossier)
+│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md  AI-AGENTS.md
+│   ├── <code>/                 # les mêmes docs dans chacune des 21 langues
+│   ├── screenshots/<code>/     # la WebUI dans chaque langue
+│   └── _tree-comments/         # traductions des commentaires de cet arbre
+│
+├── README.md + README.<code>.md   # 22 langues
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md
 ├── LICENSE                     # AGPL-3.0-or-later
-└── screenshots/                # images used by the README
+├── NOTICE.md  LICENSE-APACHE
+└── images/                     # images utilisées par le README
 ```
 
 ## La config d'exécution (pas dans le dépôt)
 
 `/data/adb/COPG-VD/` sur l'appareil est le répertoire propre au module : `COPG-VD.json` contient
 le profil et les réglages (voir [CONFIGURATION.md](CONFIGURATION.md)), aux côtés de `update.log`,
-`update.state` et `update.status`. La config n'est jamais commitée, `module/COPG-VD.json.example`
-est le modèle.
+`update.state` et `update.status`, de la décision sur la version d'Android de chaque démarrage
+(`version.state`, ainsi que `version.trial`, `version.tripped` et `.force` quand ils s'appliquent),
+de la config précédente (`COPG-VD.json.bak`) et du dossier du programme de mise à jour du module
+(`vdlu/`). La config n'est jamais commitée, `module/COPG-VD.json.example` est le modèle.
 
 <!-- doc-footer -->
 

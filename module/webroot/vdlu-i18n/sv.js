@@ -7,7 +7,7 @@ window.VDLU_I18N_SV = {
   st_PLANNED: 'Planerad', st_FETCHING: 'Laddar ner', st_FETCHED: 'Nedladdad', st_APPLYING: 'Tillämpar',
   st_APPLIED_LIVE: 'Tillämpad (live)', st_PENDING_REBOOT: 'Väntar på omstart', st_DONE: 'Klar', st_ERROR: 'Fel',
   processing: 'Bearbetar', updating: 'Uppdaterar', close: 'Stäng', ok: 'OK', cancel: 'Avbryt',
-  bannerReboot: 'Starta om för att aktivera den nya', so: '.so',
+  bannerReboot: 'Starta om för att aktivera den nya <code>.so</code>',
   appliedV: 'tillämpad', updated: 'Uppdaterad', allVerified: 'allt verifierat',
   appliedLive: 'tillämpad (live)', appliedShort: 'Tillämpad', needRebootSo: 'kräver omstart för att aktivera <code>.so</code>',
   error: 'Fel', engineFail: 'motorfel', retry: 'Försök igen',
@@ -26,8 +26,8 @@ window.VDLU_I18N_SV = {
   bootstrapping: 'Förbereder uppdateraren…', bootstrapSub: 'engångsnedladdning av hämtaren', bootstrapFail: 'Kunde inte förbereda uppdateraren',
   searching: 'Söker…', upToDate: 'Uppdaterad', nothingNew: 'inget nytt',
   ahead: 'Nyare än flödet', aheadSub: 'din version är nyare än den publicerade uppdateringen', silentUpdate: 'Tyst uppdatering', silentUpdateSub: 'Tillämpar uppdateringar i bakgrunden utan att visa omstartsfältet.',
-  deferred: 'Nedladdning uppskjuten', deferredSub: 'väntar på tillåtet nätverk, återupptas vid nästa kontroll',
-  updateAvail: 'Uppdatering tillgänglig', install: 'installera', fileOne: 'fil', fileMany: 'filer',
+  deferred: 'Nedladdning uppskjuten', deferredSub: 'väntar på tillåtet nätverk, återupptas vid nästa kontroll', deferredBusy: 'modulen är upptagen, återupptas vid nästa kontroll',
+  updateAvail: 'Uppdatering tillgänglig', install: 'installera', fileOne: 'fil', fileFew: 'filer', fileMany: 'filer',
   requiresReboot: 'kräver omstart', checkFail: 'Kontrollen misslyckades', offline: 'Offline', busy: 'En kontroll pågår redan', ksuUnavailable: 'KSU-API ej tillgängligt',
-  pendingUpdate: 'Väntande uppdatering', notNow: 'Inte nu', srcPlaceholder: 'https://…/&lt;modul&gt;'
+  pendingUpdate: 'Väntande uppdatering', notNow: 'Inte nu', srcPlaceholder: 'https://…/<modul>'
 };

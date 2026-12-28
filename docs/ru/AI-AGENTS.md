@@ -43,7 +43,7 @@ WebUI), использует обе:
 
 `/data/adb/COPG-VD/COPG-VD.json` - это обычный объект JSON. Модуль читает его из внедрённых процессов через
 собственное правило SELinux, которое сам поставляет, он не хранит никаких учётных данных. Поставляемый пример
-лежит в `module/COPG-VD.json.example` и ежедневно обновляется из новейшего заводского образа Google.
+лежит в `module/COPG-VD.json.example` и с каждым выпуском обновляется из новейшего заводского образа Google.
 
 Правила, которым должен следовать агент:
 
@@ -51,12 +51,15 @@ WebUI), использует обе:
 - **Каждое поле необязательно.** Поле, которое не предоставлено, пропускается, и сохраняется собственное
   значение ROM.
 - Ключи верхнего уровня, управляющие модулем, это `scope_mode`, `scope_whitelist`, `scope_blacklist`,
-  `motor_drm`, `drm_targets`, `global_fields`, `process_overrides`, объект `COPG-VD` (поля Build), список
+  `motor_jni`, `motor_prop_hook`, `prop_method`, `motor_drm`, `drm_targets`, `global_fields`,
+  `process_overrides`, `resetprop`, объект `COPG-VD` (поля Build), список
   `COPG-VD-Delete` и объект `COPG-VD-Settings` (`resetprop`, `autoupdate`, `spoof_version`). [Справочник по
   конфигурации](CONFIGURATION.md) описывает каждый из них.
-- `"spoof_version": "force"` отклоняется, когда поступает из файла на диске, и понижается при чтении, так что
-  восстановление старой резервной копии не может тихо снова его взвести. Задавайте политику версии через
-  настройки, а не вписывая `force` вручную.
+- `"spoof_version": "force"` работает только вместе с подтверждением, данным в WebUI этого телефона, так что
+  восстановление старой резервной копии не может тихо его включить. Запись `force` вручную ничего не даёт:
+  попросите пользователя выбрать его на вкладке Устройство.
+- `sh /data/adb/modules/COPG-VD/version.sh preview [never|rom|force]` сообщает, что сделала бы политика
+  версии с текущей конфигурацией, ничего не меняя.
 - После редактирования файла запустите **`analyze`** (ниже): файл, который не парсится, заставляет модуль не
   подделывать **ничего**, и об этом говорит только logcat.
 
@@ -76,18 +79,18 @@ sh /data/adb/modules/COPG-VD/fingerprint-update.sh <verb> [arg]
 
 | Глагол | Что делает | Типичный вывод |
 |---|---|---|
-| `check` | Сравнивает установленный профиль с новейшей upstream-сборкой, ничего не записывает. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: no-config` |
-| `apply` | Загружает новейший профиль и сливает его в конфигурацию (только поля Build, ваши остальные ключи сохраняются). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: failed` |
-| `analyze` | Проверяет конфигурацию в её текущем виде (parse, версия против ROM, согласованность fingerprint, неизвестные ключи, даты, props). Печатает отчёт, код выхода отражает находки red/warn. | текстовый отчёт |
-| `fetch-index` | Загружает и проверяет подписанный индекс устройств и печатает его (`index.json`). | JSON индекса \| `status: sig-failed` \| `status: download-failed` |
-| `fetch <path>` | Загружает `build.prop` одного устройства (путь из индекса, напр. `pixel-9a/latest.prop`) и записывает его поля Build в конфигурацию. | `status: fetched` \| `status: bad-path` \| `status: map-failed` \| `status: write-failed` |
+| `check` | Сравнивает установленный профиль с новейшей upstream-сборкой, ничего не записывает. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: unknown-build` \| `status: skipped-custom-device` \| `status: no-config` \| `status: failed` |
+| `apply` | Загружает новейший профиль и сливает его в конфигурацию (только поля Build, ваши остальные ключи сохраняются). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: unknown-build` \| `status: failed` |
+| `analyze` | Проверяет конфигурацию в её текущем виде (parse, версия против ROM, согласованность fingerprint, неизвестные ключи, даты, props). Печатает отчёт и завершается с ненулевым кодом только при находке red. | текстовый отчёт, затем `status: analyze-ok` \| `status: analyze-warn` \| `status: analyze-red` |
+| `fetch-index` | Загружает и проверяет подписанный индекс устройств и печатает его (`index.json`). | JSON индекса \| `status: sig-failed` \| `status: download-failed` \| `status: bad-index` \| `status: no-downloader` |
+| `fetch <path>` | Загружает `build.prop` одного устройства (путь из индекса, напр. `pixel-9a/latest.prop`) и записывает его поля Build в конфигурацию. | `status: fetched` \| `status: no-arg` \| `status: bad-path` \| `status: no-downloader` \| `status: download-failed` \| `status: sig-failed` \| `status: bad-prop` \| `status: map-failed` \| `status: no-config` \| `status: write-failed` |
 | `sync-settings` | Переносит состояние/конфигурацию из старой плоской раскладки в `/data/adb/COPG-VD/`. | - |
 | `migrate` | Разовая миграция конфигурации между версиями модуля. | `status: migrated` \| `status: nothing-to-migrate` |
 | `boot` | Автообновление раз за загрузку, предназначено для `service.sh`, не для интерактивного использования. | записывает `update.status` |
 
-Каждая загрузка проверяется перед использованием (единственный загрузчик на устройстве, busybox `wget`,
-который не умеет проверять TLS), а обновлятель профиля никогда не идёт назад: upstream-сборка старше
-установленной отклоняется. Индекс канала и каждый `.prop` несут отделённую подпись ed25519, которая
+Каждая загрузка проверяется перед использованием (используется `curl`, если он есть на устройстве, иначе busybox `wget`,
+который не умеет проверять TLS), а обновлятель профиля никогда не идёт назад: upstream-сборка
+более старая, чем установленная, отклоняется. Индекс канала и каждый `.prop` несут отделённую подпись ed25519, которая
 проверяется до того, как содержимое будет прочитано.
 
 ## Типичные потоки агента

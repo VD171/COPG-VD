@@ -47,7 +47,7 @@ Buka WebUI dari root manager Anda untuk mengendalikan modul. Pengguna Magisk mem
 [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) atau [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) atau [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases). Semuanya juga
 dapat diedit langsung di `/data/adb/COPG-VD/COPG-VD.json`.
 
-## Siapa yang melihat spoof (scope)
+## Siapa yang melihat spoof (cakupan)
 
 `scope_mode` menentukan proses mana yang menerima identitas palsu. Dalam mode scoped,
 identitas dikirimkan per proses oleh Zygisk dan **tidak** bocor ke bagian sistem lainnya
@@ -60,17 +60,19 @@ melalui properti global.
 | `whitelist` | Hanya aplikasi yang terdaftar di `scope_whitelist`. |
 | `blacklist` | Setiap aplikasi kecuali yang ada di `scope_blacklist`. |
 
-Mulailah dengan `playstore`. Ini adalah opsi paling ringan dan yang lolos Play Integrity
-tanpa mengekspos spoof ke aplikasi yang tidak terkait.
+Mulailah dengan `playstore`. Ini adalah opsi paling ringan dan menjauhkan spoof
+dari aplikasi yang tidak terkait.
 
-## Mesin-mesin (engines)
+## Mesin-mesin
 
-Setiap mesin bersifat independen dan dapat dimatikan. Semua aktif secara default kecuali DRM.
+Setiap mesin bersifat independen dan dapat dimatikan. Field Build dan resetprop aktif secara default,
+property hook dan DRM nonaktif.
 
 - **Field Build (`motor_jni`)**: menulis ulang `android.os.Build.*` di proses yang
   ditargetkan. Inilah yang dibaca sebagian besar aplikasi.
-- **Property hook (`motor_prop_hook`)**: menyajikan properti sistem palsu ke proses yang
+- **Hook properti (`motor_prop_hook`)**: menyajikan properti sistem palsu ke proses yang
   ditargetkan, melalui remap clean-room per proses dari area properti (tanpa hook fungsi).
+  Nonaktif secara default: aktifkan di tab Spoofing (`"prop_method": "mmap"`).
 - **resetprop**: menulis ulang properti sistem di seluruh perangkat, per grup (identity,
   version, boot state, SELinux, adb/usb, anti-emulator, dan satu pass pembersihan). Dalam
   mode scoped, grup identity dan version tetap di luar pass seluruh perangkat (Zygisk
@@ -85,19 +87,22 @@ Sebuah fingerprint menua: Google merotasi factory image, dan yang lama perlahan 
 nilainya. `fingerprint-update.sh` menjaga milik Anda tetap terkini, dari factory image
 Google terbaru.
 
-- Dari WebUI (tab Tools): **Check Update** dan **Update Now**.
-- Secara mandiri, **sekali per boot**: **Auto-update JSON on boot** (aktif secara default).
+- Dari WebUI (tab Alat): **Periksa Pembaruan** dan **Perbarui Sekarang**.
+- Secara mandiri, **sekali per boot**: **Perbarui JSON otomatis saat boot** (aktif secara default).
   Berjalan di latar belakang, terus mencoba lagi selama sekitar sepuluh menit karena wifi
   biasanya belum aktif saat boot, dan tidak pernah menunda boot.
-- Ia hanya menulis ulang field build (fingerprint, ID, incremental, timestamp, security
-  patch, SDK, UUID, host, user). Semua yang Anda sesuaikan tetap dipertahankan, dan konten
+- Ia hanya menulis ulang field build (fingerprint, ID, display, incremental, timestamp, security
+  patch, preview SDK, SDK fingerprint, UUID, host, user). Semua yang Anda sesuaikan tetap dipertahankan, dan konten
   sebelumnya disimpan sebagai `.bak`.
-- Ia tidak pernah mundur (build upstream yang lebih lama ditolak), dan jika profil Anda
-  men-spoof perangkat yang berbeda ia tidak menerapkan apa pun: fingerprint Pixel pada
+- Ia tidak pernah mundur (build upstream yang lebih lama ditolak). Profil Pixel lain
+  diperbarui di dalam kanalnya sendiri, yang ditemukan lewat build persisnya. Jika perangkat atau
+  build-nya tidak ada dalam daftar, ia tidak menerapkan apa pun: fingerprint Pixel pada
   profil lain lebih buruk daripada yang lama.
 - `resetprop` diterapkan ulang tepat setelah pembaruan, tetapi `android.os.Build` ditulis
   saat zygote mulai, jadi **reboot** agar nilai baru mencapai aplikasi. Log:
   `/data/adb/COPG-VD/update.log`.
+
+<a id="the-android-version-trap"></a>
 
 ## Jebakan versi Android
 
@@ -108,19 +113,28 @@ tidak ada: aplikasi Google crash, ponsel reboot, dan dimulai lagi dari awal. Boo
 selesai, jadi ini adalah **softloop** yang tidak meninggalkan apa pun di log boot.
 
 Field-field ini tidak ada dalam config yang dikirimkan dan updater tidak pernah menulisnya.
-**Spoof Android version** (`COPG-VD-Settings.spoof_version`) menentukan apakah mereka
+**Spoof versi Android** (`COPG-VD-Settings.spoof_version`) menentukan apakah mereka
 diterapkan sama sekali:
 
 - `never` (default): versi ROM itu sendiri yang digunakan.
-- `rom`: hanya menerapkan apa yang tidak melebihi ROM, yang dalam praktiknya berarti
-  menurunkan SDK.
-- `force`: memaksa field versi yang diminta config. SDK tetap dibatasi pada nilai ROM bahkan
-  di sini (sejak v6.19), karena menaikkan SDK di atas framework sebenarnya hanya menyebabkan softloop
-  dan tidak ada gunanya, jadi `force` tidak lagi menyebabkan softloop, ia memaksa field string (release, codename).
+- `rom`: menerapkan versi di profil jika sama atau lebih lama dari versi ROM. Keempat field diterapkan
+  bersama-sama atau tidak sama sekali. Satu saja sudah cukup, sisanya dilengkapi, dan nilai yang tidak
+  cocok satu sama lain (Android 15 dengan SDK 33) ditolak.
+- `force`: menerapkan versi dan codename persis seperti di profil, bahkan yang lebih baru dari ROM.
+  Aplikasi dapat menyadari nilai yang tidak selaras, dan aplikasi Google bisa crash. Pilihan ini tetap
+  aktif sampai Anda mengubahnya.
+
+Angka SDK tidak pernah melebihi milik ROM, apa pun pilihannya. Tab Perangkat menunjukkan apa yang akan
+dilakukan setiap pilihan sebelum Anda reboot, dan **Analisis** menjelaskan mengapa suatu versi tidak
+diterapkan.
+
+**Perubahan dibatalkan dengan sendirinya.** Boot dengan versi yang diubah berada dalam masa percobaan
+selama menit-menit pertamanya. Jika ponsel mengalami softloop atau tidak selesai menyala, modul kembali
+ke `never` dan WebUI memberitahukannya. Ketuk **Coba Lagi** untuk mengulanginya.
 
 Versi sebenarnya dibaca dari `/system/build.prop`, tidak pernah dari `getprop` (yang justru
-hal yang dipalsukan modul ini). `force` juga ditolak saat memulihkan backup, sehingga backup
-lama tidak dapat mengaktifkannya kembali di belakang Anda.
+hal yang dipalsukan modul ini). `force` juga memerlukan konfirmasi yang diberikan di WebUI
+ponsel tersebut, sehingga memulihkan backup lama tidak dapat mengaktifkannya di belakang Anda.
 
 ## DRM / Widevine
 
@@ -134,13 +148,13 @@ ketika aplikasi itu berada di luar scope utama, daftar yang kosong atau tidak ad
 mengikuti scope. Ini memerlukan mode scoped (bukan `global`), dan berlaku pada **reboot**
 berikutnya.
 
-## Analyze: periksa config Anda
+## Analisis: periksa config Anda
 
-**Analyze** di WebUI (atau `fingerprint-update.sh analyze`) mengaudit config sebagaimana
+**Analisis** di WebUI (atau `fingerprint-update.sh analyze`) mengaudit config sebagaimana
 adanya dan memberi tahu Anda apa yang salah sebelum aplikasi melakukannya:
 
 - versi terhadap ROM (apakah akan softloop?),
-- apakah file masih dapat diparse (file yang rusak membuat modul men-spoof **apa pun**, dan
+- apakah file masih dapat diparse (file yang rusak membuat modul tidak men-spoof **apa pun**, dan
   hanya logcat yang akan mengatakannya),
 - apakah fingerprint selaras dengan field-field di sekitarnya,
 - key yang tidak dibaca modul, tanggal yang mencurigakan, dan apakah properti aktif sudah
@@ -150,15 +164,16 @@ Jalankan setiap kali Anda mengedit config secara manual.
 
 ## WebUI
 
-Opsional, tetapi cara mudah untuk mengendalikan segalanya. Lima tab:
+Opsional, tetapi cara mudah untuk mengendalikan segalanya. Enam tab:
 
-- **About**: info modul dan versi.
-- **Device**: setiap field build, diatur per state dan dikelompokkan berdasarkan kategori.
-- **Spoofing**: mode scope dan saklar mesin.
-- **System**: grup resetprop.
-- **Tools**: Analyze, Check Update, Update Now, Backup / Restore, auto-update saat boot, dan
-  laporan Diagnostics (satu tombol untuk membaca dan mengekspor semua yang berguna untuk
+- **Tentang**: info modul dan versi.
+- **Perangkat**: setiap field build, diatur per state dan dikelompokkan berdasarkan kategori.
+- **Spoofing**: mode cakupan dan saklar mesin.
+- **Sistem**: grup resetprop.
+- **Alat**: Analisis, Periksa Pembaruan, Perbarui Sekarang, Ambil profil Pixel, Cadangkan / Pulihkan,
+  auto-update saat boot, log langsung, dan laporan Diagnostik (satu tombol untuk membaca dan mengekspor semua yang berguna untuk
   laporan bug).
+- **Pembaruan**: pembaruan modul itu sendiri, diperiksa dan diterapkan di sini.
 
 Semua yang dibutuhkannya disertakan di dalam modul. Hanya fitur pembaruannya yang mengakses internet saat Anda menggunakannya.
 
@@ -166,13 +181,14 @@ Semua yang dibutuhkannya disertakan di dalam modul. Hanya fitur pembaruannya yan
 
 - **Sebuah aplikasi masih melihat perangkat yang sebenarnya.** Periksa scope: pada
   `playstore` hanya stack Play yang tercakup. Pastikan config dapat diparse (jalankan
-  Analyze). Setelah mengubah mesin, `drm_targets` atau profil, **reboot**: Zygisk membaca
+  Analisis). Setelah mengubah mesin, `drm_targets` atau profil, **reboot**: Zygisk membaca
   scope saat zygote mulai.
-- **Play Integrity masih gagal.** Pastikan fingerprint segar (Check Update) dan bahwa
-  `SECURITY_PATCH` ada di `global_fields` sehingga tetap koheren di seluruh perangkat. Kill
-  Google Play services agar ia melakukan atestasi ulang.
-- **Ponsel softloop setelah mengaktifkan version spoofing (pada versi sebelum v6.19).** Itu adalah jebakan versi Android
-  di atas: setel `spoof_version` kembali ke `never`, atau perbarui ke v6.19+, yang membatasi SDK pada nilai framework sebenarnya di bawah setiap kebijakan (termasuk Force) sehingga ini tidak dapat terjadi.
+- **Google Play masih melihat profil lama.** Pastikan fingerprint segar (Periksa Pembaruan) dan bahwa
+  `SECURITY_PATCH` ada di `global_fields` sehingga tetap koheren di seluruh perangkat. Mulai ulang
+  Google Play services agar ia membaca profil itu lagi.
+- **Ponsel softloop setelah mengaktifkan version spoofing.** Itu adalah jebakan versi Android di atas.
+  Modul menyadarinya dan kembali ke `never` dengan sendirinya. Pada versi modul yang lebih lama, setel
+  `spoof_version` kembali ke `never` secara manual.
 - **WebUI tidak mau terbuka di Magisk.** Gunakan [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) atau [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) atau [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases).
 
 <!-- doc-footer -->

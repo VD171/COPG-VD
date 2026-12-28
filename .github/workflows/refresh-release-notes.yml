@@ -24,10 +24,9 @@
 #
 #  Regenerate the lean body for an ALREADY published release and apply it as
 #  github-actions[bot], WITHOUT rebuilding. A local `gh release edit` uses a
-#  human PAT and re-attributes the release, breaking auditability
-#  (github_release_sempre_bot_author); from CI the bot stays the author. The
-#  body is the version's CHANGELOG section plus the @Priv8_VD banner (owner
-#  28/11); any older checksums asset is removed.
+#  human PAT and re-attributes the release, breaking auditability. From CI the
+#  bot stays the author. The body is the version's CHANGELOG section plus the
+#  @Priv8_VD banner, and any older checksums asset is removed.
 name: Refresh release notes
 
 on:
@@ -44,7 +43,7 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Regenerate notes for ${{ inputs.version }}
         env:

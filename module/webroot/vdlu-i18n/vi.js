@@ -7,7 +7,7 @@ window.VDLU_I18N_VI = {
   st_PLANNED: 'Đã lên kế hoạch', st_FETCHING: 'Đang tải xuống', st_FETCHED: 'Đã tải xuống', st_APPLYING: 'Đang áp dụng',
   st_APPLIED_LIVE: 'Đã áp dụng (trực tiếp)', st_PENDING_REBOOT: 'Chờ khởi động lại', st_DONE: 'Xong', st_ERROR: 'Lỗi',
   processing: 'Đang xử lý', updating: 'Đang cập nhật', close: 'Đóng', ok: 'OK', cancel: 'Hủy',
-  bannerReboot: 'Khởi động lại để kích hoạt bản mới', so: '.so',
+  bannerReboot: 'Khởi động lại để kích hoạt <code>.so</code> mới',
   appliedV: 'đã áp dụng', updated: 'Đã cập nhật', allVerified: 'tất cả đã xác minh',
   appliedLive: 'đã áp dụng (trực tiếp)', appliedShort: 'Đã áp dụng', needRebootSo: 'cần khởi động lại để kích hoạt <code>.so</code>',
   error: 'Lỗi', engineFail: 'lỗi engine', retry: 'Thử lại',
@@ -26,8 +26,8 @@ window.VDLU_I18N_VI = {
   bootstrapping: 'Đang chuẩn bị trình cập nhật…', bootstrapSub: 'tải xuống một lần trình tìm nạp', bootstrapFail: 'Không thể chuẩn bị trình cập nhật',
   searching: 'Đang tìm…', upToDate: 'Đã mới nhất', nothingNew: 'không có gì mới',
   ahead: 'Mới hơn nguồn cấp', aheadSub: 'phiên bản của bạn mới hơn bản cập nhật đã phát hành', silentUpdate: 'Cập nhật im lặng', silentUpdateSub: 'Áp dụng bản cập nhật ở chế độ nền mà không hiển thị thanh khởi động lại.',
-  deferred: 'Đã hoãn tải xuống', deferredSub: 'đang chờ mạng được phép, tiếp tục ở lần kiểm tra sau',
-  updateAvail: 'Có bản cập nhật', install: 'cài đặt', fileOne: 'tệp', fileMany: 'tệp',
+  deferred: 'Đã hoãn tải xuống', deferredSub: 'đang chờ mạng được phép, tiếp tục ở lần kiểm tra sau', deferredBusy: 'mô-đun đang bận, tiếp tục ở lần kiểm tra sau',
+  updateAvail: 'Có bản cập nhật', install: 'cài đặt', fileOne: 'tệp', fileFew: 'tệp', fileMany: 'tệp',
   requiresReboot: 'cần khởi động lại', checkFail: 'Kiểm tra thất bại', offline: 'Ngoại tuyến', busy: 'Đã có một lượt kiểm tra đang chạy', ksuUnavailable: 'API KSU không khả dụng',
-  pendingUpdate: 'Cập nhật đang chờ', notNow: 'Để sau', srcPlaceholder: 'https://…/&lt;mô-đun&gt;'
+  pendingUpdate: 'Cập nhật đang chờ', notNow: 'Để sau', srcPlaceholder: 'https://…/<mô-đun>'
 };

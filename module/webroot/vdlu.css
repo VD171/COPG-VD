@@ -45,7 +45,7 @@
 .vdlu-banner-tx { min-width: 0; overflow-wrap: anywhere; }
 .vdlu-banner code { color: var(--fg, #e2e8f0); background: rgba(0, 0, 0, 0.25); padding: 1px 5px; border-radius: 5px; }
 .vdlu-banner-x {
-  margin-left: auto; flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%;
+  margin-inline-start: auto; flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%;
   border: none; background: transparent; color: inherit;
   font-size: 1.1rem; line-height: 1; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
@@ -76,7 +76,7 @@
 .vdlu-toast-hd { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
 .vdlu-toast-ttl { font-size: 0.84rem; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
 .vdlu-toast-x {
-  margin-left: auto; flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%;
+  margin-inline-start: auto; flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%;
   border: none; background: transparent; color: var(--fg2, #94a3b8);
   font-size: 1.2rem; line-height: 1; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }

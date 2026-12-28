@@ -59,18 +59,19 @@ system through global properties.
 | `whitelist` | Only the apps listed in `scope_whitelist`. |
 | `blacklist` | Every app except the ones in `scope_blacklist`. |
 
-Start with `playstore`. It is the lightest option and the one that passes Play Integrity
-without exposing the spoof to unrelated apps.
+Start with `playstore`. It is the lightest option and keeps the spoof away from unrelated
+apps.
 
 ## The engines
 
-Each engine is independent and can be turned off. All are on by default except DRM.
+Each engine is independent and can be turned off. Build fields and resetprop are on by default, the
+property hook and DRM are off.
 
 - **Build fields (`motor_jni`)**: rewrites `android.os.Build.*` in the targeted
   processes. This is what most apps read.
 - **Property hook (`motor_prop_hook`)**: presents the spoofed system properties to the
   targeted processes, through a clean-room per-process remap of the property area (no
-  function hook).
+  function hook). Off by default: turn it on in the Spoofing tab (`"prop_method": "mmap"`).
 - **resetprop**: rewrites the system properties device-wide, by group (identity,
   version, boot state, SELinux, adb/usb, anti-emulator, and a cleanup pass). In a scoped
   mode the identity and version groups stay out of the device-wide pass (Zygisk delivers
@@ -88,11 +89,12 @@ A fingerprint ages: Google rotates the factory images, and an old one slowly los
 - By itself, **once per boot**: **Auto-update JSON on boot** (on by default). It runs in
   the background, keeps retrying for about ten minutes because wifi is usually not up yet
   at boot, and never delays the boot.
-- It rewrites only the build fields (fingerprint, ID, incremental, timestamp, security
-  patch, SDK, UUID, host, user). Everything you customized is kept, and the previous
-  content is saved as `.bak`.
-- It never goes backwards (an older upstream build is refused), and if your profile spoofs
-  a different device it applies nothing: a Pixel fingerprint on another profile is worse
+- It rewrites only the build fields (fingerprint, ID, display, incremental, timestamp,
+  security patch, preview SDK, SDK fingerprint, UUID, host, user). Everything you customized
+  is kept, and the previous content is saved as `.bak`.
+- It never goes backwards (an older upstream build is refused). A profile of another Pixel
+  is updated within its own channel, found by its exact build. If the device or the build
+  is not in the list it applies nothing: a Pixel fingerprint on another profile is worse
   than an old one.
 - `resetprop` is re-applied right after an update, but `android.os.Build` is written when
   zygote starts, so **reboot** for new values to reach apps. Log:
@@ -110,14 +112,22 @@ These fields are not in the shipped config and the updater never writes them. **
 Android version** (`COPG-VD-Settings.spoof_version`) decides whether they apply at all:
 
 - `never` (default): the ROM's own version is used.
-- `rom`: apply only what does not exceed the ROM, which in practice means lowering the SDK.
-- `force`: force the version fields the config asks for. The SDK is still capped at the ROM's
-  value even here (since v6.19), because raising the SDK above the real framework only softloops
-  and has no use, so `force` no longer softloops, it forces the string fields (release, codename).
+- `rom`: apply the version in the profile when it is the same or older than the ROM's. The four fields
+  are applied together or not at all. One of them is enough, the rest is filled in, and values that do
+  not belong together (Android 15 with SDK 33) are refused.
+- `force`: apply the version and codename exactly as the profile has them, even newer than the ROM.
+  Apps can notice values that disagree, and Google's apps may crash. It stays on until you change it.
+
+The SDK number never goes above the ROM's, whatever the choice. The Device tab shows what each choice
+would do before you reboot, and **Analyze** explains why a version is not applied.
+
+**It undoes itself.** A start with a changed version is on trial for its first minutes. If the phone
+softloops or does not finish starting, the module goes back to `never` and the WebUI says so.
+Tap **Try Again** to retry.
 
 The real version is read from `/system/build.prop`, never from `getprop` (which is the
-very thing this module falsifies). `force` is also refused when restoring a backup, so an
-old backup cannot re-arm it behind your back.
+very thing this module falsifies). `force` also needs the confirmation given in the
+WebUI of that phone, so restoring an old backup cannot turn it on behind your back.
 
 ## DRM / Widevine
 
@@ -146,15 +156,16 @@ Run it whenever you edit the config by hand.
 
 ## The WebUI
 
-Optional, but the easy way to drive everything. Five tabs:
+Optional, but the easy way to drive everything. Six tabs:
 
 - **About**: module and version info.
 - **Device**: every build field, set per state and grouped by category.
 - **Spoofing**: scope mode and the engine switches.
 - **System**: the resetprop groups.
-- **Tools**: Analyze, Check Update, Update Now, Backup / Restore, the boot auto-update,
-  and the Diagnostics report (one button to read and export everything useful for a bug
-  report).
+- **Tools**: Analyze, Check Update, Update Now, Fetch Pixel profile, Backup / Restore, the
+  boot auto-update, the live log, and the Diagnostics report (one button to read and export
+  everything useful for a bug report).
+- **Updates**: updates to the module itself, checked and applied here.
 
 Everything it needs ships inside the module. Only its update features reach the internet when you use them.
 
@@ -163,12 +174,12 @@ Everything it needs ships inside the module. Only its update features reach the 
 - **An app still sees the real device.** Check the scope: in `playstore` only the Play
   stack is covered. Confirm the config parses (run Analyze). After changing engines,
   `drm_targets` or the profile, **reboot**: Zygisk reads the scope when zygote starts.
-- **Play Integrity still fails.** Make sure the fingerprint is fresh (Check Update) and
-  that the `SECURITY_PATCH` is in `global_fields` so it stays coherent device-wide. Kill
-  Google Play services so it re-attests.
-- **The phone softloops after enabling version spoofing (on versions before v6.19).** That is the
-  Android version trap above: set `spoof_version` back to `never`, or update to v6.19+, which caps
-  the SDK at the real framework value under every policy (Force included) so this cannot happen.
+- **Google Play still sees the old profile.** Make sure the fingerprint is fresh (Check
+  Update) and that the `SECURITY_PATCH` is in `global_fields` so it stays coherent
+  device-wide. Restart Google Play services so it reads the profile again.
+- **The phone softloops after enabling version spoofing.** That is the Android version trap above. The
+  module notices and goes back to `never` by itself. On an older version of the module, set
+  `spoof_version` back to `never` by hand.
 - **The WebUI will not open on Magisk.** Use [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) or [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) or [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases).
 
 <!-- doc-footer -->

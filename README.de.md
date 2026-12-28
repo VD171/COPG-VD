@@ -62,17 +62,17 @@
 
 ## Warum
 
-Immer mehr Apps verweigern den Start oder schalten still auf eine abgespeckte Variante um, wenn das Gerät, das sie sehen, kein sauberes, zertifiziertes Telefon ist: Play Integrity, DRM-Stufen und app-spezifische Geräteprüfungen lesen allesamt den Build-Fingerprint und die System-Properties. COPG-VD schreibt diese Identität um, sodass Apps ein kohärentes Pixel (oder jedes von dir konfigurierte Gerät) sehen statt deines echten. Mit einem funktionierenden Fingerprint brauchst du meist weder PlayIntegrityFix noch GooglePhotosUnlimited: Es ist eine leichtere, robustere Alternative und beschränkt das Spoofing standardmäßig auf den Google-Play-Stack, sodass der Rest deines Systems unangetastet bleibt.
+Immer mehr Apps verweigern den Start oder schalten still auf eine abgespeckte Variante um, wenn das Gerät, das sie sehen, kein sauberes, zertifiziertes Telefon ist: Zertifizierungsprüfungen, DRM-Stufen und app-spezifische Geräteprüfungen lesen allesamt den Build-Fingerprint und die System-Properties. COPG-VD schreibt diese Identität um, sodass Apps ein kohärentes Pixel (oder jedes von dir konfigurierte Gerät) sehen statt deines echten. Mit einem funktionierenden Fingerprint brauchst du meist weder PlayIntegrityFix noch GooglePhotosUnlimited: Es ist eine leichtere, robustere Alternative und beschränkt das Spoofing standardmäßig auf den Google-Play-Stack, sodass der Rest deines Systems unangetastet bleibt.
 
 ## Funktionen
 
-- **Scope-Steuerung:** Liefere die gespoofte Identität nur an den Google-Play-Stack (der Standard), an das gesamte Gerät, an eine Whitelist oder an alles außer einer Blacklist. In einem begrenzten Modus liefert Zygisk die Identität pro Prozess, sodass sie niemals über die globalen Properties durchsickert.
-- **Unabhängige Engines:** Build-Felder (eine JNI-Umschreibung von `android.os.Build.*`), ein Clean-Room-Property-Hook pro Prozess (kein Funktions-Hook), gruppiertes `resetprop` und eine optionale DRM- / Widevine-Stufe (L1 oder L3) mit eigener Zielliste. Jede lässt sich abschalten.
+- **Steuerung des Geltungsbereichs:** Liefere die gespoofte Identität nur an den Google-Play-Stack (der Standard), an das gesamte Gerät, an eine Whitelist oder an alles außer einer Blacklist. In einem begrenzten Modus liefert Zygisk die Identität pro Prozess, sodass sie niemals über die globalen Properties durchsickert.
+- **Unabhängige Motoren:** Build-Felder (eine JNI-Umschreibung von `android.os.Build.*`), ein Clean-Room-Property-Hook pro Prozess (kein Funktions-Hook), gruppiertes `resetprop` und eine optionale DRM- / Widevine-Stufe (L1 oder L3) mit eigener Zielliste. Jeder lässt sich abschalten.
 - **Steuerung pro Feld:** Jedes Build-Feld kann gesetzt, geleert, gelöscht oder übersprungen werden, mit einer `global_fields`-Liste für Werte, die geräteweit konsistent bleiben müssen.
 - **Stets frischer Fingerprint:** Ein Pixel-Profil ist im Lieferumfang enthalten und aktualisiert sich einmal pro Boot aus dem neuesten Google-Factory-Image selbst, du kannst über die WebUI auch ein anderes Pixel-Profil holen. Es stuft nie herunter und lehnt ein Profil für ein anderes Gerät ab.
 - **Sichere Android-Versions-Policy:** Das SDK wird unter keiner Policy über dein echtes Framework angehoben (es anzuheben, softloopt das Telefon nur).
-- **Analyze:** Prüft die Konfiguration gegen deine ROM und die Props und meldet alles Inkohärente, bevor es die Apps erreicht.
-- **WebUI:** Fünf Tabs, um alles zu steuern, sie laufen lokal, und nur die Update-Funktionen gehen ins Internet, wenn du sie nutzt, die Konfigurationsdatei trägt alle Einstellungen, sodass sie ein Modul-Update überleben.
+- **Analysieren:** Prüft die Konfiguration gegen deine ROM und die Props und meldet alles Inkohärente, bevor es die Apps erreicht.
+- **WebUI:** Sechs Tabs, um alles zu steuern, sie laufen lokal, und nur die Update-Funktionen gehen ins Internet, wenn du sie nutzt, die Konfigurationsdatei trägt alle Einstellungen, sodass sie ein Modul-Update überleben.
 - **Inkrementelles Selbst-Update (VDLU)** und eine native Bibliothek mit **vier ABIs** (arm64-v8a, armeabi-v7a, x86, x86_64).
 
 ## KI-Agenten
@@ -95,26 +95,26 @@ Immer release, niemals debug. Die native Bibliothek und der Scope-Helfer werden 
 Installiere das Modul, reboote, und das mitgelieferte Profil (ein Pixel) wird für die betroffenen Apps gespooft. Mit einem funktionierenden Fingerprint brauchst du PlayIntegrityFix oder GooglePhotosUnlimited nicht.  
 Alles wird in `/data/adb/COPG-VD/COPG-VD.json` oder über die WebUI konfiguriert. Alle Felder sind OPTIONAL: ein Feld, das nicht angegeben wird, wird übersprungen.  
 
-### Scope: wer das Spoofing sieht
+### Geltungsbereich: wer das Spoofing sieht
 `scope_mode` entscheidet, welche Prozesse die gespoofte Identität erhalten. In einem begrenzten Modus wird die Identität von Zygisk pro Prozess geliefert und nicht über die globalen Properties an den Rest des Systems weitergegeben.  
 * **Google Play** (`playstore`, der Standard): nur der Play-Stack (Google Play Services, sein unstable-Prozess und der Play Store).  
 * **Global**: das gesamte Gerät, jeder Prozess sieht es.  
 * **Whitelist**: nur die Apps in `scope_whitelist`.  
 * **Blacklist**: jede App außer denen in `scope_blacklist`.  
 
-### Engines: wie das Spoofing geliefert wird
-Jede ist unabhängig und kann abgeschaltet werden:  
-* **Build fields (JNI)**: schreibt `android.os.Build.*` in den betroffenen Prozessen um.  
-* **Property hook**: präsentiert den betroffenen Prozessen die gespooften System-Properties (ein Clean-Room-Remap des Property-Bereichs pro Prozess, kein Funktions-Hook).  
+### Motoren: wie das Spoofing geliefert wird
+Jeder ist unabhängig und kann abgeschaltet werden:  
+* **Build-Felder (JNI)**: schreibt `android.os.Build.*` in den betroffenen Prozessen um.  
+* **Property-Hook**: präsentiert den betroffenen Prozessen die gespooften System-Properties (ein Clean-Room-Remap des Property-Bereichs pro Prozess, kein Funktions-Hook).  
 * **resetprop**: schreibt die System-Properties um, gruppenweise verwaltet: Identität, Version, Boot-Status, SELinux, adb/usb, Anti-Emulator und ein Aufräum-Durchlauf. In einem begrenzten Modus bleiben die Gruppen Identität und Version aus dem geräteweiten resetprop heraus (Zygisk liefert sie pro Prozess), die Gruppen boot/lock/SELinux bleiben global.  
 * **DRM / Widevine** (standardmäßig aus): meldet den Apps, die ihn lesen, eine gewählte Widevine-Sicherheitsstufe, L1 oder L3. Standardmäßig folgt es dem Scope oben, setze `drm_targets` (eine Liste von Apps), um das DRM-Spoofing nur auf diese Apps anzuwenden, unabhängig von `scope_mode`: das Modul bleibt in einer gelisteten App nur für den DRM-Hook geladen, auch wenn diese App außerhalb des Haupt-Scopes liegt. Leer oder nicht vorhanden bedeutet, dem Scope zu folgen. (Erfordert einen Modus mit Geltungsbereich, nicht Global.)  
 
-### Fields: setzen, leeren, löschen oder überspringen
+### Felder: setzen, leeren, löschen oder überspringen
 Innerhalb des `COPG-VD`-Objekts hat jedes Build-Feld vier Zustände:  
-* **Set**: `"KEY": "value"` schreibt den Wert.  
-* **Empty**: `"KEY": ""` schreibt einen leeren Wert.  
-* **Delete**: führe den Schlüssel in einem `"COPG-VD-Delete": [ ... ]` auf oberster Ebene auf, um ihn zu entfernen (ein Build-Feld wird null, eine Property wird mit `resetprop --delete` entfernt).  
-* **Skip**: lass den Schlüssel ganz weg, der eigene Wert der ROM bleibt erhalten.  
+* **Setzen**: `"KEY": "value"` schreibt den Wert.  
+* **Leer**: `"KEY": ""` schreibt einen leeren Wert.  
+* **Löschen**: führe den Schlüssel in einem `"COPG-VD-Delete": [ ... ]` auf oberster Ebene auf, um ihn zu entfernen (ein Build-Feld wird null, eine Property wird mit `resetprop --delete` entfernt).  
+* **Überspringen**: lass den Schlüssel ganz weg, der eigene Wert der ROM bleibt erhalten.  
 
 Eine `"global_fields": [ ... ]`-Liste wendet die genannten Build-Felder auch in einem begrenzten Modus geräteweit an, um einen Wert überall konsistent zu halten: nur für kohärenzsichere Felder (zum Beispiel den Security Patch), niemals für die Identität und niemals für die Android-Versions-Gruppe.  
 
@@ -155,39 +155,42 @@ Eine `"global_fields": [ ... ]`-Liste wendet die genannten Build-Felder auch in 
 }
 ```
 Achte darauf, Strings ausschließlich in doppelten Anführungszeichen zu verwenden.  
-Der Block oben und `module/COPG-VD.json.example` werden täglich durch den Workflow [Update COPG-VD.json](.github/workflows/update-json.yml) aktualisiert, direkt aus dem neuesten Google-Factory-Image.  
+Der Block oben und `module/COPG-VD.json.example` werden mit jedem Release aktualisiert, direkt aus dem neuesten Google-Factory-Image.  
 
 ### Den Fingerprint aktuell halten
-`fingerprint-update.sh` lädt diese Datei und aktualisiert deine Konfiguration, über die WebUI (**Check Update** / **Update Now**) oder von selbst **einmal pro Boot** (**Auto-update JSON on boot**, standardmäßig aktiviert).  
+`fingerprint-update.sh` lädt diese Datei und aktualisiert deine Konfiguration, über die WebUI (**Nach Update suchen** / **Jetzt aktualisieren**) oder von selbst **einmal pro Boot** (**JSON beim Start automatisch aktualisieren**, standardmäßig aktiviert).  
 * `/data/adb/COPG-VD/COPG-VD.json` wird an Ort und Stelle aktualisiert, und der vorherige Inhalt wird daneben als `COPG-VD.json.bak` aufbewahrt.  
-* Nur die Build-Felder werden neu geschrieben (fingerprint, ID, incremental, timestamp, security patch, SDK, UUID, host, user). Alles andere, das du angepasst hast, bleibt erhalten: zusätzliche Schlüssel, `scope_mode`, `BOOTLOADER`/`BOARD`/`HARDWARE`, andere Objekte, Schlüsselreihenfolge und Formatierung.  
+* Nur die Build-Felder werden neu geschrieben (fingerprint, ID, display, incremental, timestamp, security patch, preview SDK, SDK fingerprint, UUID, host, user). Alles andere, das du angepasst hast, bleibt erhalten: zusätzliche Schlüssel, `scope_mode`, `BOOTLOADER`/`BOARD`/`HARDWARE`, andere Objekte, Schlüsselreihenfolge und Formatierung.  
 * Es geht niemals rückwärts: ein Upstream-Build, der älter ist als der installierte, wird abgelehnt. Das ist
-  normal (das Repo kann hinter einer Konfiguration liegen, die du von Hand aktualisiert hast) und es ist auch der Schutz, der
-  auf Android am wichtigsten ist, wo der einzige verfügbare Downloader busybox `wget` ist, das keine
-  TLS-Zertifikate prüfen kann: aus demselben Grund wird jeder Wert vor der Verwendung validiert.  
-* Wenn dein Profil **ein anderes Gerät** spooft (abweichende `BRAND`/`DEVICE`/`MANUFACTURER`/`MODEL`/`PRODUCT`), wird nichts angewendet: ein Pixel-Fingerprint auf einem anderen Profil ist schlimmer als ein alter Fingerprint.  
+  normal (das Repo kann hinter einer Konfiguration liegen, die du von Hand aktualisiert hast). Downloads nutzen `curl`, wenn das
+  Gerät eines hat, sonst das busybox `wget` des Root-Managers, das keine TLS-Zertifikate
+  prüfen kann: deshalb trägt alles Abgerufene eine Signatur, die zuerst geprüft wird, und
+  jeder Wert wird vor der Verwendung validiert.  
+* Wenn dein Profil **ein anderes Pixel** ist, wird es innerhalb seines eigenen Kanals aktualisiert, der über seinen exakten Build gefunden wird. Wenn das Gerät oder der Build nicht in der Liste steht (abweichende `BRAND`/`DEVICE`/`MANUFACTURER`/`MODEL`/`PRODUCT`), wird nichts angewendet: ein Pixel-Fingerprint auf einem anderen Profil ist schlimmer als ein alter Fingerprint.  
 * Beim Boot läuft es im Hintergrund und versucht es etwa 10 Minuten lang immer wieder, weil WLAN meist noch nicht verfügbar ist, wenn der Boot abgeschlossen ist. Es verzögert den Boot niemals.  
 * `resetprop` wird direkt nach einem Update erneut angewendet, aber `android.os.Build` wird vom Zygisk-Modul geschrieben, wenn Zygote startet: **reboote**, damit die neuen Werte die Apps erreichen.  
 * Log unter `/data/adb/COPG-VD/update.log`.  
 
-### Android-Version: und warum sie nicht gespooft wird
-`ANDROID_VERSION`, `SDK_INT`, `SDK_FULL` und `CODENAME` beschreiben **deine ROM**, nicht das gespoofte Gerät. Apps vorzugaukeln, das SDK sei neuer als das Framework tatsächlich ist, bringt sie dazu, APIs aufzurufen, die nicht existieren: Googles Apps stürzen ab, das Telefon rebootet und fängt von vorn an. Der Boot selbst wird abgeschlossen, daher ist es ein **Softloop** und in den Boot-Logs taucht nichts auf.  
+### Android-Version
+`ANDROID_VERSION`, `SDK_INT`, `SDK_FULL` und `CODENAME` beschreiben **deine ROM**, nicht das gespoofte Gerät, daher werden sie standardmäßig nicht geändert. Wenn Apps eine andere Version sehen sollen, entscheidest du das mit **Android-Version spoofen** im Tab Gerät, der dir vor dem Reboot zeigt, was jede Auswahl bewirken würde.  
 * Sie stehen nicht in der ausgelieferten Konfiguration und der Updater schreibt sie nie.  
-* **Spoof Android version** in der WebUI entscheidet, ob sie überhaupt angewendet werden:  
-  * **Never** (Standard): die eigene Version der ROM wird verwendet.  
-  * **Up to this ROM**: nur das, was sie nicht überschreitet, was in der Praxis bedeutet, das SDK abzusenken.  
-  * **Force**: erzwingt die übrigen Versionsfelder genau so, wie die Konfiguration es verlangt, aber das SDK wird auch hier auf den Wert deiner ROM begrenzt (das SDK über das echte Framework anzuheben, löst nur einen Softloop aus und hat keinen legitimen Nutzen), sodass **Force seit v6.19 keinen Softloop mehr verursacht**.  
+* Die Auswahl:  
+  * **Nie** (Standard): die eigene Version der ROM wird verwendet.  
+  * **Bis zu dieser ROM**: die Version aus dem Profil, wenn sie gleich oder älter ist. Version, SDK und Codename werden zusammen angewendet oder gar nicht: eines davon genügt und der Rest wird ergänzt, und Werte, die nicht zusammenpassen, werden abgelehnt.  
+  * **Erzwingen**: Version und Codename genau so, wie sie im Profil stehen, auch wenn sie neuer als deine ROM sind. Apps können widersprüchliche Werte bemerken, und Googles Apps können abstürzen. Es bleibt aktiv, bis du es änderst.  
+* **Die SDK-Nummer liegt nie über der echten**, egal welche Auswahl: Apps würden APIs aufrufen, die nicht existieren, Googles Apps stürzen ab, und das Telefon startet immer wieder neu (ein **Softloop**).  
+* **Es macht sich selbst rückgängig.** Wenn das Telefon mit geänderter Version in einen Softloop gerät oder nicht fertig startet, kehrt das Modul zu **Nie** zurück und die WebUI weist darauf hin. Tippe auf **Erneut versuchen**, um es noch einmal zu versuchen.  
 * Die echte Version wird aus `/system/build.prop` gelesen, niemals aus `getprop`: genau das ist es, was dieses Modul fälscht.  
 
-### Analyze
-**Analyze** in der WebUI (oder `fingerprint-update.sh analyze`) prüft die Konfiguration im aktuellen Zustand: Version gegen die ROM, ob die Datei überhaupt noch geparst werden kann (eine kaputte bewirkt, dass das Modul **nichts** spooft, und nur logcat sagt es), ob der Fingerprint zu den umgebenden Feldern passt, Schlüssel, die das Modul nicht liest, Datumsangaben und ob die Props bereits das enthalten, was die Konfiguration verlangt.  
+### Analysieren
+**Analysieren** in der WebUI (oder `fingerprint-update.sh analyze`) prüft die Konfiguration im aktuellen Zustand: Version gegen die ROM, ob die Datei überhaupt noch geparst werden kann (eine kaputte bewirkt, dass das Modul **nichts** spooft, und nur logcat sagt es), ob der Fingerprint zu den umgebenden Feldern passt, Schlüssel, die das Modul nicht liest, Datumsangaben und ob die Props bereits das enthalten, was die Konfiguration verlangt.  
 
 ### WebUI
-Die WebUI ist optional (alles kann direkt in der JSON-Konfiguration bearbeitet werden) aber sie ist der einfache Weg, das Modul zu steuern. Sie hat fünf Tabs: **About**, **Device** (jedes Feld, pro Zustand gesetzt, nach Kategorie gruppiert), **Spoofing** (Scope und Engines), **System** (die resetprop-Gruppen) und **Tools** (Analyze, Check Update, Update Now, Backup/Restore und das Auto-Update beim Boot). Alles, was sie braucht, ist im Modul enthalten, nur ihre Update-Funktionen gehen ins Internet, wenn du sie nutzt.  
+Die WebUI ist optional (alles kann direkt in der JSON-Konfiguration bearbeitet werden) aber sie ist der einfache Weg, das Modul zu steuern. Sie hat sechs Tabs: **Info**, **Gerät** (jedes Feld, pro Zustand gesetzt, nach Kategorie gruppiert), **Spoofing** (Geltungsbereich und Motoren), **System** (die resetprop-Gruppen), **Werkzeuge** (Analysieren, Nach Update suchen, Jetzt aktualisieren, Pixel-Profil abrufen, Backup/Wiederherstellen, das Auto-Update beim Boot, das Live-Log und Diagnose) und **Updates** (Updates des Moduls selbst). Alles, was sie braucht, ist im Modul enthalten, nur ihre Update-Funktionen gehen ins Internet, wenn du sie nutzt.  
 Wenn du Magisk-Nutzer bist, verwende KsuWebUI von KOW (https://github.com/KOWX712/KsuWebUIStandalone/releases). Du kannst auch WebUI-X Portable von MMRL verwenden (https://github.com/MMRLApp/WebUI-X-Portable/releases) oder STingerLab-SN (https://github.com/dnascorpionofficial/STingerLab-SN/releases).  
 
 ### Einstellungen in der Konfiguration
-`COPG-VD.json` trägt seine Einstellungen direkt neben dem Profil, damit deine Entscheidungen mit einem Backup reisen und von Hand bearbeitet werden können: `scope_mode`, die Engine-Schalter, die resetprop-Gruppen, `global_fields` und ein `COPG-VD-Settings`-Objekt (`resetprop`, `autoupdate`, `spoof_version`). Alles liegt in dieser einen Datei: die Boot-Skripte und die WebUI lesen die Einstellungen direkt daraus, sodass deine Entscheidungen ein Modul-Update überleben. `"spoof_version": "force"` wird aus der Datei abgelehnt und heruntergestuft: das Wiederherstellen eines alten Backups darf es nicht hinter deinem Rücken erneut scharfschalten.  
+`COPG-VD.json` trägt seine Einstellungen direkt neben dem Profil, damit deine Entscheidungen mit einem Backup reisen und von Hand bearbeitet werden können: `scope_mode`, die Motor-Schalter, die resetprop-Gruppen, `global_fields` und ein `COPG-VD-Settings`-Objekt (`resetprop`, `autoupdate`, `spoof_version`). Alles liegt in dieser einen Datei: die Boot-Skripte und die WebUI lesen die Einstellungen direkt daraus, sodass deine Entscheidungen ein Modul-Update überleben. `"spoof_version": "force"` braucht zusätzlich die Bestätigung in der WebUI dieses Telefons, daher kann das Wiederherstellen eines alten Backups es nicht hinter deinem Rücken einschalten.  
 
 ## Inkrementelle Updates (VDLU)
 
@@ -237,15 +240,15 @@ COPG-VD liefert die **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate) (VDL
 
 ## Lizenz
 
-**AGPL-3.0-or-later**: siehe [LICENSE](LICENSE). COPG-VD ist ein Fork von VD171 des ursprünglichen COPG von AlirezaParsi (Apache-2.0), neu lizenziert unter der GNU AGPL-3.0-or-later. NETZWERK-COPYLEFT: Wer eine veränderte Version betreibt, auch als Dienst, muss deren Quelltext anbieten.
+**AGPL-3.0-or-later**: siehe [LICENSE](LICENSE). COPG-VD ist ein Fork von VD171 des ursprünglichen COPG von AlirezaParsi (Apache-2.0), neu lizenziert unter der GNU AGPL-3.0-or-later. NETZWERK-COPYLEFT: Wer eine veränderte Version betreibt, auch als Dienst, muss deren Quelltext anbieten. Komponenten von Drittanbietern sind aufgeführt in [NOTICE](NOTICE.md).
 
 ## Marken
 
-COPG-VD ist ein unabhängiges, inoffizielles Projekt. Es ist nicht mit Google LLC verbunden, wird von ihr nicht unterstützt oder gesponsert. „Google", „Google Play", „Play Integrity", „Pixel", „Android" und zugehörige Namen und Logos sind Marken von Google LLC. COPG-VD läuft vollständig auf deinem Gerät.
+COPG-VD ist ein unabhängiges, inoffizielles Projekt. Es ist nicht mit Google LLC verbunden, wird von ihr nicht unterstützt oder gesponsert. „Google", „Google Play", „Pixel", „Android" und zugehörige Namen und Logos sind Marken von Google LLC. COPG-VD läuft vollständig auf deinem Gerät.
 
-## Tags
+## Schlagwörter
 
-`Zygisk` `KernelSU` `APatch` `Magisk` `device-spoofing` `fingerprint` `PlayIntegrity` `Pixel` `build.prop` `resetprop` `root` `Android` `COPG-VD`
+`Zygisk` `KernelSU` `APatch` `Magisk` `device-spoofing` `fingerprint` `PlayIntegrityFix` `Pixel` `build.prop` `resetprop` `root` `Android` `COPG-VD`
 
 ---
 

@@ -33,68 +33,90 @@
 
 ```
 COPG-VD/
-├── zygisk/                     # 네이티브 소스 (ABI별로 libspoof.so로 빌드됨)
-│   ├── spoof_module.cpp        # Zygisk 모듈: 스코프, 엔진, config
-│   ├── prop_virtualizer.cpp    # clean-room 프로세스별 속성 리맵 (prop hook)
+├── zygisk/                     # 네이티브 소스 (libspoof.so에 빌드됨, ABI별)
+│   ├── spoof_module.cpp        # Zygisk 모듈: 범위, 엔진, 설정
+│   ├── version_rule.hpp        # Android 버전 규칙, module/version.sh와 동일
+│   ├── prop_virtualizer.cpp    # 클린룸 방식의 프로세스별 속성 재매핑 (prop hook)
 │   ├── prop_virtualizer.hpp
-│   ├── atexit.cpp              # vendored (AOSP)
-│   ├── jsmn.h                  # vendored JSON 파서 (MIT)
+│   ├── atexit.cpp              # 벤더링됨 (AOSP)
+│   ├── jsmn.h                  # 벤더링된 JSON 파서 (MIT)
+│   ├── zygisk.hpp              # Zygisk API 헤더
 │   └── CMakeLists.txt
 │
 ├── module/                     # 플래시 가능한 모듈
-│   ├── module.prop             # id, name, version, versionCode, updateJson
-│   ├── customize.sh            # 설치 시 설정
-│   ├── service.sh              # boot: 디바이스 전체 resetprop 그룹을 적용
-│   ├── post-fs-data.sh         # pre-zygote: VDLiveUpdate (VDLU) boot trigger + staged .so swap
-│   ├── uninstall.sh            # 모듈과 그 일시적 상태를 제거
-│   ├── fingerprint-update.sh   # 프로파일 가져오기 + Analyze
-│   ├── sepolicy.rule           # 주입된 프로세스가 config를 읽도록 허용
-│   ├── update.json             # 앱 내 updater 매니페스트
-│   ├── COPG-VD.json.example     # 문서화된 예시 config
-│   ├── zygisk/<abi>.so         # 빌드된 라이브러리 (패키징 시 CI가 추가)
-│   ├── META-INF/               # 인스톨러 스텁
-│   ├── system/                 # system에 마운트되는 파일
-│   ├── vdlu/                   # VDLU self-updater (flashless incremental)
-│   │   ├── update.sh  vdlu-verify     # engine + ed25519-mini signature check
-│   │   ├── config.default  baseline.json   # profile + signed install seed
-│   │   ├── keyring/vd-2026.pub         # release pubkey (raw 32 bytes)
-│   │   └── verify/<abi>/ed25519-mini   # embedded verifier (device ABI kept on install)
+│   ├── module.prop             # id, 이름, 버전, versionCode, updateJson
+│   ├── customize.sh            # 설치 시점 설정
+│   ├── service.sh              # 부팅: 기기 전역 resetprop 그룹을 적용
+│   ├── post-fs-data.sh         # pre-zygote: Android 버전 결정, VDLU 부팅 트리거 + 스테이징된 .so 교체
+│   ├── uninstall.sh            # 모듈과 그 임시 상태를 제거
+│   ├── fingerprint-update.sh   # 프로필 페처 + Analyze
+│   ├── version.sh              # Android 버전 정책: 규칙과 부팅마다의 결정
+│   ├── sepolicy.rule           # 주입된 프로세스가 설정을 읽을 수 있게 함
+│   ├── update.json             # 인앱 업데이터 매니페스트
+│   ├── COPG-VD.json.example     # 문서화된 예시 설정
+│   ├── COPG-VD.json.example.sig # 예시 설정의 서명
+│   ├── .vd/sha256-gate.sh      # 설치 시점의 zip 무결성 검사
+│   ├── zygisk/<abi>.so         # 빌드된 라이브러리 (패키지 시점에 CI가 추가)
+│   ├── etc/copgvd_scope.dex    # 빌드된 앱 목록 헬퍼 (패키지 시점에 CI가 추가)
+│   ├── META-INF/               # 설치 프로그램 stub
+│   ├── system/                 # 시스템에 마운트되는 파일
+│   ├── vdlu/                   # VDLU 자체 업데이터 (플래시 없는 증분)
+│   │   ├── update.sh  vdlu-verify     # 엔진 + ed25519-mini 서명 검사
+│   │   ├── config.default  baseline.json   # 프로필 + 서명된 설치 시드
+│   │   ├── keyring/                    # 릴리스와 프로필 피드의 공개키 (원시 32바이트)
+│   │   └── verify/<abi>/ed25519-mini   # 내장 검증기 (설치 시 기기 ABI 유지)
 │   └── webroot/                # WebUI
 │       ├── index.html  scripts.js  i18n.js  styles.css  fonts.css  config.json
-│       ├── marked.min.js  icon.png
-│       └── lang/               # en.js + en.json + 20개의 <code>.json 번역
+│       ├── ns.js  boot.js  shell.js  theme.css  cs-dropdown.js  cs-dropdown.css  vdlu.js  vdlu.css
+│       ├── marked.min.js  icon.png  THIRD-PARTY.md
+│       ├── fonts/              # 자체 호스팅 글꼴
+│       ├── lang/               # en.js + en.json + 21개 <code>.json 번역
+│       └── vdlu-i18n/
+│
+├── dex/                        # 앱 및 프로세스 목록 도우미 (module/etc에 빌드됨)
 │
 ├── .github/
 │   ├── workflows/
-│   │   ├── COPG-VD.yml          # build + release (workflow_dispatch)
-│   │   ├── update-json.yml      # 일일 프로파일 새로 고침
-│   │   └── wiki-sync.yml        # docs/를 GitHub wiki로 미러링
+│   │   ├── COPG-VD.yml          # 빌드 + 릴리스 (workflow_dispatch)
+│   │   ├── ci.yml               # 모든 push와 pull request에서 실행되는 검사
+│   │   ├── update-json.yml      # 최신 프로필의 수동 미리보기
+│   │   ├── refresh-release-notes.yml  # 게시된 릴리스의 노트를 다시 작성
+│   │   └── wiki-sync.yml        # docs/ 를 GitHub wiki로 미러링
 │   └── scripts/
-│       ├── version.sh           # 버전의 단일 소스 (module.prop)
-│       ├── gen_wiki.sh          # docs/에서 wiki를 렌더링
-│       └── update_copg_json.py  # 일일 새로 고침 헬퍼
+│       ├── version.sh           # 버전의 단일 출처 (module.prop)
+│       ├── gen_wiki.sh          # docs/ 에서 wiki 생성
+│       └── update_copg_json.py  # 동봉된 프로필 업데이트 도우미
 │
-├── tools/                      # documentation and i18n maintenance scripts
-│   ├── fix-switchers.py        # set the language switcher on every doc
-│   ├── fix-links.py            # normalize cross-doc links per location
-│   ├── readme-docs.py          # refresh the README documentation section
-│   └── sync-docs-example.py    # keep the docs example on the shipped profile
+├── tests/                      # 버전 규칙 테스트와 속성 후크 프로브
+│
+├── tools/                      # 문서 및 i18n 유지보수 스크립트
+│   ├── fix-switchers.py        # 모든 문서에 언어 전환기를 설정
+│   ├── fix-links.py            # 위치별로 문서 간 링크를 정규화
+│   ├── readme-docs.py          # README 문서 섹션을 갱신
+│   ├── sync-docs-example.py    # 문서 예시를 배포된 프로필에 맞게 유지
+│   ├── doc-footer.py           # 모든 문서에 푸터를 설정
+│   └── screenshots/            # WebUI 스크린샷을 촬영
 │
 ├── docs/                       # 문서 (이 폴더)
-│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md
-│   └── <code>/                 # 20개 언어 각각의 동일한 문서
+│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md  AI-AGENTS.md
+│   ├── <code>/                 # 21개 언어 각각의 동일한 문서
+│   ├── screenshots/<code>/     # 각 언어의 WebUI
+│   └── _tree-comments/         # 이 트리의 주석 번역
 │
-├── README.md + README.<code>.md   # 21개 언어
+├── README.md + README.<code>.md   # 22개 언어
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md
 ├── LICENSE                     # AGPL-3.0-or-later
-└── screenshots/                # README가 사용하는 이미지
+├── NOTICE.md  LICENSE-APACHE
+└── images/                     # README가 사용하는 이미지
 ```
 
 ## 런타임 config (리포지토리에 없음)
 
 디바이스의 `/data/adb/COPG-VD/`는 모듈 자신의 디렉터리입니다: `COPG-VD.json`이 프로파일과 설정을
-담고 있으며([CONFIGURATION.md](CONFIGURATION.md) 참조), `update.log`, `update.state`, `update.status`가
+담고 있으며([CONFIGURATION.md](CONFIGURATION.md) 참조), `update.log`, `update.state`, `update.status`,
+부팅마다의 Android 버전 결정(`version.state`, 해당되는 경우 `version.trial`, `version.tripped`, `.force`),
+이전 config(`COPG-VD.json.bak`), 모듈 업데이터의 폴더(`vdlu/`)가
 함께 있습니다. config는 절대 커밋되지 않습니다, `module/COPG-VD.json.example`이
 템플릿입니다.
 

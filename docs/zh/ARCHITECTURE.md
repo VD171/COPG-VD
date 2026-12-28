@@ -78,8 +78,8 @@ COPG-VD 是一个 Zygisk 模块：一个很小的原生库（`libspoof.so`），
 ## 保持配置文件新鲜
 
 `fingerprint-update.sh` 从最新的 Google 出厂镜像刷新 build 字段，可从 WebUI 或每次开机一次。
-它使用模块自带的下载器（而不是 `PATH` 中的 `curl`/`wget`），在使用前校验每一个值，绝不倒退，
-并拒绝一个伪装成另一台设备的配置文件。`android.os.Build` 是在 zygote 启动时写入的，因此新值
+设备上有 `curl` 时它使用 `curl`，否则使用 root 管理器的 busybox `wget`，对下载的一切校验签名，
+在使用前校验每一个值，绝不倒退，并且当配置文件的设备或 build 不在列表中时什么都不应用。`android.os.Build` 是在 zygote 启动时写入的，因此新值
 会在下一次重启时到达应用。关于用户侧参见 [USER-GUIDE.md](USER-GUIDE.md)，关于字段参见
 [CONFIGURATION.md](CONFIGURATION.md)。
 
@@ -87,7 +87,15 @@ COPG-VD 是一个 Zygisk 模块：一个很小的原生库（`libspoof.so`），
 
 把 `SDK_INT` / `ANDROID_VERSION` 提高到超过 ROM 框架实际的版本，会使应用去调用并不存在的
 API，这会使 Google 的应用崩溃并把手机重启进一个软循环。因此 version 组默认关闭，并受
-`spoof_version` 的把关。而且自 v6.19 起，SDK 在**所有**策略下（包括 Force）还会被额外限制在真实框架的值，因此即使是被强制调高 SDK 的配置文件也无法软循环（Force 仍会强制字符串版本字段）。模块从 `/system/build.prop` 读取真实版本，绝不会从 `getprop` 读取，因
+`spoof_version` 的把关，而且无论采用哪种策略，SDK 编号都绝不会被提高到超过真实值。
+
+策略在每次开机时于 zygote 之前由 `module/version.sh` 决定一次，并写入
+`/data/adb/COPG-VD/version.state`。库和脚本读取的都是这一决定。把策略和配置文件转换为具体值的规则就在同一个文件中，
+供库使用的孪生版本位于 `zygisk/version_rule.hpp`，而 `tests/version-rule-test.sh` 会检查两者始终一致。
+使用已更改版本的启动处于试运行状态：如果 Android 的核心进程不得不再次启动，或者开机始终没有完成，
+策略就会恢复为 `never`，直到用户重新选择。
+
+模块从 `/system/build.prop` 读取真实版本，绝不会从 `getprop` 读取，因
 为 `getprop` 正是它所伪造的东西。参见 [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap)
 中的陷阱。
 

@@ -65,7 +65,7 @@ tardía.
   probar.
 - Compila la biblioteca nativa por ABI con el NDK (r29) y CMake: consulta el paso `Build
   zygisk libraries` en [`.github/workflows/COPG-VD.yml`](../../.github/workflows/COPG-VD.yml) para
-  el comando exacto. CI compila las tres ABIs por ti.
+  el comando exacto. CI compila las cuatro ABIs por ti.
 - Compila un zip flasheable: copia el `libspoof.so` compilado en `module/zygisk/<abi>.so`,
   luego `cd module && zip -r9 ../COPG-VD-dev.zip .` y flashéalo.
 - La WebUI es `module/webroot/` (ábrela desde el gestor de root). La lógica de spoofing es
@@ -86,7 +86,7 @@ tardía.
 ## Internacionalización (i18n)
 
 - Las cadenas de la UI viven en `module/webroot/lang/`. El inglés es el fallback canónico
-  (`en.js` + `en.json`), los otros 20 idiomas son `<code>.json`.
+  (`en.js` + `en.json`), los otros 21 idiomas son `<code>.json`.
 - Para añadir o cambiar una cadena: edita `en.js` **y** `en.json`, luego actualiza cada
   `<code>.json`. Tocar una etiqueta visible significa actualizar **todos** los archivos de
   idioma y **todos** los `README.<code>.md`.

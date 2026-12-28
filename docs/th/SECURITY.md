@@ -36,6 +36,8 @@ COPG-VD ทำงานในฐานะ root และถูกฉีดเข
 
 - **เว็บไซต์:** https://vd171.ru
 - **เว็บไซต์:** https://vd.priv8.ru
+- **เว็บไซต์:** https://vd171.github.io/VD-Modules/
+- **Source:** https://github.com/VD171/COPG-VD
 - **Issues:** https://github.com/VD171/COPG-VD/issues
 - **GitHub:** [@VD171](https://github.com/VD171)
 - **XDA-Developers:** [@VD171](https://xdaforums.com/m/vd171.4699873/)
@@ -55,10 +57,12 @@ COPG-VD ทำงานในฐานะ root และถูกฉีดเข
   ไม่มี credential หรือ passphrase ใด ๆ
 - hook การปลอมติดอยู่กับแอปที่กำลังทำงานและถูกตรวจสอบ null ดังนั้นโปรไฟล์ที่ผิดรูปแบบ
   จะเสื่อมลงอย่างนุ่มนวลแทนที่จะทำให้แอปล่ม
-- **ไม่มี telemetry และไม่มีเครือข่าย** ยกเว้นการดึงโปรไฟล์ที่เป็นทางเลือก ซึ่ง
-  ดาวน์โหลดโปรไฟล์ Pixel สาธารณะผ่าน HTTPS จาก
+- **ไม่มี telemetry** เครือข่ายถูกใช้โดยฟังก์ชันอัปเดตเท่านั้น ซึ่งแต่ละอย่าง
+  สามารถปิดได้: การรีเฟรชโปรไฟล์ตอนบูต (ไฟล์จาก repository นี้) การดึงโปรไฟล์ Pixel
+  ที่เป็นทางเลือกจาก
   [github.com/VictorGabriel7Dev/build.prop](https://github.com/VictorGabriel7Dev/build.prop)
-  โดยใช้ตัวดาวน์โหลดที่มาพร้อมของโมดูลเอง ไม่ใช่ `curl`/`wget` จาก `PATH`
+  และตัวอัปเดตของโมดูลเอง (ฟีดที่ `vd171.github.io/VD-Modules`) ทุกอย่างที่ดึงมา
+  จะมาผ่าน HTTPS และลายเซ็นจะถูกตรวจสอบก่อนนำไปใช้
 - ไบนารีและไลบรารีที่ build ไว้ล่วงหน้าทุกตัวสามารถสืบย้อนไปยังต้นทางสาธารณะที่ตรึงไว้ และถูก build
   ใน CI จากซอร์สที่คุณตรวจสอบได้
 

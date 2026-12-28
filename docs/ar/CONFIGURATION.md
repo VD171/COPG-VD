@@ -31,16 +31,17 @@
 
 تُدار الوحدة بأكملها بملف واحد: `/data/adb/COPG-VD/COPG-VD.json`. تكتبه الـ WebUI نيابةً
 عنك، لكن يمكنك تحريره يدوياً. يوجد مثال مرفق في `module/COPG-VD.json.example`.
-هذا هو المصدر الوحيد للحقيقة؛ النسخة الموجودة في دليل الوحدة ليست سوى قيمة افتراضية للقراءة فقط.
+هذا هو المصدر الوحيد للحقيقة. النسخة الموجودة في دليل الوحدة ليست سوى سجلّ لما طبّقه الإقلاع الأخير.
 أي إعداد متبقٍّ من إصدار أقدم في `/data/adb/COPG-VD.json` يُنقل إلى هذا الدليل تلقائياً.
-كما يوجد هنا سجل الوحدة وحالتها (`update.log`، `update.state`).
+كما يوجد هنا سجل الوحدة وحالتها (`update.log`، `update.state`، `version.state`) ومجلد
+محدِّث الوحدة (`vdlu/`).
 
 القواعد:
 
 - **السلاسل النصية تستخدم علامات اقتباس مزدوجة فقط**، كما في JSON.
 - **كل حقل اختياري.** الحقل الذي لا يُقدَّم يُتخطّى ويُحتفظ بقيمة الـ ROM الخاصة به.
-- شغّل **Analyze** بعد التحرير يدوياً: الملف الذي لا يُحلَّل يجعل الوحدة تنتحل
-  **لا شيء**، ووحده logcat يقول ذلك.
+- شغّل **تحليل** بعد التحرير يدوياً: الملف الذي لا يُحلَّل يجعل الوحدة لا تنتحل
+  **شيئاً**، ووحده logcat يقول ذلك.
 
 ## المفاتيح من المستوى الأعلى
 
@@ -49,15 +50,18 @@
 | `scope_mode` | string | `playstore` (الافتراضي)، `global`، `whitelist` أو `blacklist`. راجع [USER-GUIDE.md](USER-GUIDE.md). |
 | `scope_whitelist` | array | الحزم التي تحصل على الانتحال عندما يكون `scope_mode` هو `whitelist`. |
 | `scope_blacklist` | array | الحزم المستثناة عندما يكون `scope_mode` هو `blacklist`. |
+| `scope_playstore_targets` | array | العمليات التي تحصل على الانتحال عندما يكون `scope_mode` هو `playstore`. فارغ أو غائب يعني خدمات Google Play وعمليتها unstable ومتجر Play. |
 | `COPG-VD` | object | ملف التعريف: حقول Build التي ستُقدَّم (انظر أدناه). |
 | `COPG-VD-Delete` | array | أسماء الحقول التي ستُزال بدلاً من ضبطها (يصبح حقل Build قيمته null؛ وتُزال الخاصية بـ `resetprop --delete`). |
 | `COPG-VD-Settings` | object | إعدادات الوحدة التي تنتقل مع ملف التعريف (انظر أدناه). |
 | `motor_jni` | bool | محرك حقول Build (يعيد كتابة `android.os.Build.*`). الافتراضي `true`. |
-| `motor_prop_hook` | bool | محرك الخصائص لكل عملية (إعادة تخطيط نظيفة clean-room للخصائص). الافتراضي `true`. |
+| `motor_prop_hook` | bool | محرك الخصائص لكل عملية (إعادة تخطيط نظيفة clean-room للخصائص). لا يعمل إلا عندما يكون `prop_method` هو `mmap`. |
+| `prop_method` | string | `off` (الافتراضي) أو `mmap`. مع `off` لا يفعل محرك الخصائص شيئاً. |
+| `resetprop` | object | مجموعات الخصائص على مستوى الجهاز: `{ "enabled": true, "grupos": { "identity": true } }`. المجموعات هي `identity` و`version` و`boot_state` و`selinux_bootmode` و`adb_usb` و`anti_emulator` و`cleanup`. المجموعة غير المذكورة تكون مفعّلة. |
 | `motor_drm` | bool | محرك DRM / Widevine. الافتراضي `false`. |
 | `drm_targets` | array | التطبيقات التي تحصل على انتحال DRM بغضّ النظر عن `scope_mode`. فارغ = اتّباع النطاق. |
 | `global_fields` | array | حقول Build تُطبَّق على مستوى الجهاز بأكمله حتى في وضع ذي نطاق، للحقول الآمنة من ناحية الاتساق فقط. |
-| `process_overrides` | object | تجاوزات الحقول لكل عملية: `{ "process.name": { "FIELD": "value" } }`. |
+| `process_overrides` | object | تجاوزات الحقول لكل عملية: `{ "process.name": { "FIELD": "value" } }`. يشمل الإدخال أيضاً العمليات الفرعية لذلك التطبيق. |
 | `verbose_logs` | bool | تفاصيل إضافية في logcat لأغراض التصحيح. الافتراضي `false`. |
 
 ## كائن ملف التعريف `COPG-VD`
@@ -67,19 +71,19 @@
 | المجموعة | الحقول |
 |---|---|
 | الهوية | `BRAND`، `DEVICE`، `MANUFACTURER`، `MODEL`، `PRODUCT`، `FINGERPRINT`، `BOARD`، `HARDWARE` |
-| معرّف Build | `DISPLAY`، `ID`، `INCREMENTAL`، `TIMESTAMP`، `TIME`، `HOST`، `USER`، `TYPE`، `TAGS`، `BOOTLOADER` |
-| الإثبات (Attestation) | `SECURITY_PATCH`، `FIRST_API_LEVEL`، `DEVICE_INITIAL_SDK_INT`، `UUID`، `SDK_FINGERPRINT` |
-| الإصدار (خاص) | `ANDROID_VERSION`، `RELEASE`، `SDK_INT`، `SDK`، `SDK_FULL`، `CODENAME`، `PREVIEW_SDK` |
+| معرّف Build | `DISPLAY`، `ID`، `INCREMENTAL`، `TIMESTAMP`، `HOST`، `USER`، `BOOTLOADER`، `ODM_SKU`، `SKU` |
+| الإثبات (Attestation) | `SECURITY_PATCH`، `FIRST_API_LEVEL`، `UUID`، `SDK_FINGERPRINT` |
+| الإصدار (خاص) | `ANDROID_VERSION`، `SDK_INT`، `SDK_FULL`، `CODENAME`، `PREVIEW_SDK` |
 
-تتيح متغيّرات `*_FOR_ATTESTATION`‏ (`BRAND_FOR_ATTESTATION`، `DEVICE_FOR_ATTESTATION`،
-`MANUFACTURER_FOR_ATTESTATION`، `MODEL_FOR_ATTESTATION`، `PRODUCT_FOR_ATTESTATION`) لمسار
-الإثبات أن يبلّغ عن قيمة مختلفة عن القيمة العادية، بحيث يبقى الـ keystore
-متسقاً.
+حقول Build من نوع `*_FOR_ATTESTATION`‏ (`BRAND_FOR_ATTESTATION`، `DEVICE_FOR_ATTESTATION`،
+`MANUFACTURER_FOR_ATTESTATION`، `MODEL_FOR_ATTESTATION`، `PRODUCT_FOR_ATTESTATION`) ليست
+مفاتيح مستقلة: فهي تعكس دائماً الحقل العادي، بحيث لا يختلف الاثنان أبداً. ويُقدَّم `TYPE` و`TAGS`
+دائماً على أنهما `user` و`release-keys`.
 
 > **مجموعة الإصدار خاصة.** تصف `ANDROID_VERSION` و`SDK_INT` و`SDK_FULL` و`CODENAME`
-> نظام الـ ROM لديك، لا الجهاز المنتحَل. رفع الـ SDK فوق الـ ROM يُدخل الهاتف في softloop، لذا منذ v6.19 يُحَدّ الـ SDK عند قيمة الـ ROM تحت كل سياسة (بما في ذلك Force). وهي ليست
-> في ملف التعريف المرفق ولا تُطبَّق إلا عندما يسمح بها `COPG-VD-Settings.spoof_version` -
-> راجع [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
+> نظام الـ ROM لديك، لا الجهاز المنتحَل. وهي ليست في ملف التعريف المرفق ولا تُطبَّق إلا عندما يسمح بها
+> `COPG-VD-Settings.spoof_version`. رقم الـ SDK لا يتجاوز رقم الـ ROM أبداً، لأن ذلك يُدخل الهاتف في
+> softloop. راجع [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
 
 ### حالات الحقل
 
@@ -102,7 +106,8 @@
 |---|---|---|
 | `resetprop` | bool | ما إذا كان محرك resetprop على مستوى الجهاز يعمل. |
 | `autoupdate` | bool | ما إذا كان `fingerprint-update.sh` يعمل مرة واحدة لكل إقلاع. مفعّل افتراضياً. |
-| `spoof_version` | `never` / `rom` / `force` | كيفية تطبيق مجموعة إصدار Android. `never` هو الافتراضي. منذ v6.19 يُحَدّ الـ SDK عند قيمة الـ ROM تحت كل سياسة، لذا يفرض `force` الحقول النصية لكنه لا يستطيع رفع الـ SDK؛ ويُرفض `force` عند استعادة نسخة احتياطية. |
+| `lang` | رمز اللغة | آخر لغة اختيرت في الـ WebUI. |
+| `spoof_version` | `never` / `rom` / `force` | كيفية تطبيق مجموعة إصدار Android. `never` هو الافتراضي. يطبّق `rom` إصداراً مساوياً أو أقدم، الحقول الأربعة معاً أو لا شيء منها. يطبّق `force` الإصدار والاسم الرمزي كما هما مكتوبان، ويحتاج أيضاً إلى التأكيد الممنوح في WebUI على ذلك الهاتف. لا يتجاوز الـ SDK قيمة الـ ROM أبداً. |
 
 ## `global_fields`
 
@@ -113,6 +118,24 @@
 ```json
 "global_fields": ["SECURITY_PATCH"]
 ```
+
+## محدِّث الوحدة
+
+يحتفظ محدِّث الوحدة نفسها بإعداداته الخاصة في `/data/adb/COPG-VD/vdlu/config`، بواقع
+`key=value` واحد في كل سطر. يكتبه تبويب **التحديثات** نيابةً عنك.
+
+| المفتاح | الافتراضي | المعنى |
+|---|---|---|
+| `source` | `https://vd171.github.io/VD-Modules/COPG-VD` | المكان الذي يُقرأ منه feed التحديث الموقَّع. |
+| `channel` | `stable` | أي خط من الإصدارات يُتَّبع. |
+| `auto_on_reboot` | `1` | البحث عن إصدار جديد عند كل إقلاع. أي تحديث بدأ فعلاً يُستكمل في كل الأحوال. |
+| `auto_on_webui_open` | `1` | البحث عن إصدار جديد عند فتح الـ WebUI. |
+| `net_policy` | `any` | الشبكات التي يجوز للفحص التلقائي استخدامها. |
+| `boot_retry_minutes` | `1440` | المدة التي يواصل فيها الإقلاع المحاولة ما دامت الشبكة غير متاحة بعد. |
+| `profile`، `pubkey_dir`، `key_id` | `hardened`، `keyring`، `vd-2026` | كيفية التحقق من الـ feed. اتركها كما هي: بدون المفتاح الصحيح يُرفض كل تحديث. |
+
+إذا غاب `source` أو `channel` أو `key_id` أو `boot_retry_minutes` فإنه يُعاد عند الإقلاع. أما مفتاحا
+التبديل `auto_*` فهما اختيارك ولا يُستعادان أبداً.
 
 ## مثال
 

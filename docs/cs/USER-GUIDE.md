@@ -59,18 +59,20 @@ globální vlastnosti.
 | `whitelist` | Pouze aplikace uvedené v `scope_whitelist`. |
 | `blacklist` | Každá aplikace kromě těch v `scope_blacklist`. |
 
-Začněte s `playstore`. Je to nejlehčí volba a ta, která projde Play Integrity, aniž by
-spoof vystavovala nesouvisejícím aplikacím.
+Začněte s `playstore`. Je to nejlehčí volba a drží spoof stranou od nesouvisejících
+aplikací.
 
 ## Enginy
 
-Každý engine je nezávislý a lze jej vypnout. Všechny jsou ve výchozím stavu zapnuté kromě DRM.
+Každý engine je nezávislý a lze jej vypnout. Pole Build a resetprop jsou ve výchozím stavu
+zapnuté, hook vlastností a DRM jsou vypnuté.
 
 - **Pole Build (`motor_jni`)**: přepisuje `android.os.Build.*` v cílených procesech. To je
   to, co čte většina aplikací.
 - **Hook vlastností (`motor_prop_hook`)**: předkládá cíleným procesům podvržené systémové
   vlastnosti, pomocí clean-room přemapování oblasti vlastností per proces (žádný hook
-  funkce).
+  funkce). Ve výchozím stavu vypnuto: zapněte jej v záložce Spoofing
+  (`"prop_method": "mmap"`).
 - **resetprop**: přepisuje systémové vlastnosti napříč zařízením, po skupinách (identita,
   verze, stav bootu, SELinux, adb/usb, anti-emulátor a čisticí průchod). V rozsahovém
   režimu zůstávají skupiny identity a verze mimo průchod napříč zařízením (Zygisk je
@@ -84,18 +86,21 @@ Každý engine je nezávislý a lze jej vypnout. Všechny jsou ve výchozím sta
 Otisk stárne: Google rotuje tovární obrazy a starý pomalu ztrácí hodnotu.
 `fingerprint-update.sh` udržuje ten váš aktuální, z nejnovějšího továrního obrazu Google.
 
-- Z WebUI (záložka Tools): **Check Update** a **Update Now**.
-- Samo o sobě, **jednou za boot**: **Auto-update JSON on boot** (ve výchozím stavu
+- Z WebUI (záložka Nástroje): **Zkontrolovat aktualizaci** a **Aktualizovat nyní**.
+- Samo o sobě, **jednou za boot**: **Automaticky aktualizovat JSON při startu** (ve výchozím stavu
   zapnuto). Běží na pozadí, zkouší to znovu po dobu asi deseti minut, protože wifi při
   bootu obvykle ještě není nahoře, a nikdy boot nezdržuje.
-- Přepisuje pouze pole build (fingerprint, ID, incremental, timestamp, bezpečnostní záplata,
-  SDK, UUID, host, user). Vše, co jste si přizpůsobili, je zachováno a předchozí obsah je
-  uložen jako `.bak`.
-- Nikdy nejde zpět (starší upstream build je odmítnut), a pokud váš profil podvrhuje jiné
-  zařízení, neaplikuje nic: otisk Pixelu na jiném profilu je horší než starý.
+- Přepisuje pouze pole build (fingerprint, ID, display, incremental, timestamp, bezpečnostní
+  záplata, preview SDK, SDK fingerprint, UUID, host, user). Vše, co jste si přizpůsobili, je
+  zachováno a předchozí obsah je uložen jako `.bak`.
+- Nikdy nejde zpět (starší upstream build je odmítnut). Profil jiného Pixelu se aktualizuje
+  v rámci vlastního kanálu, který se najde podle přesného buildu. Pokud zařízení nebo build
+  v seznamu není, neaplikuje nic: otisk Pixelu na jiném profilu je horší než starý.
 - `resetprop` je znovu aplikován hned po aktualizaci, ale `android.os.Build` se zapisuje
   při startu zygote, takže **restartujte**, aby nové hodnoty dorazily k aplikacím. Log:
   `/data/adb/COPG-VD/update.log`.
+
+<a id="the-android-version-trap"></a>
 
 ## Past na verzi Androidu
 
@@ -109,14 +114,23 @@ Tato pole nejsou v dodávané konfiguraci a updater je nikdy nezapisuje. **Spoof
 version** (`COPG-VD-Settings.spoof_version`) rozhoduje, zda se vůbec aplikují:
 
 - `never` (výchozí): použije se vlastní verze ROM.
-- `rom`: aplikuj pouze to, co nepřekračuje ROM, což v praxi znamená snížení SDK.
-- `force`: vynuť pole verze, která žádá konfigurace. SDK je i zde omezeno na hodnotu
-  ROM (od v6.19), protože zvýšení SDK nad skutečný framework jen způsobí softloop a nemá
-  využití, takže `force` už nezpůsobuje softloop, vynutí řetězcová pole (release, codename).
+- `rom`: aplikuje verzi z profilu, pokud je stejná jako verze ROM nebo starší. Čtyři pole se
+  aplikují společně, nebo vůbec. Stačí jedno z nich, zbytek se doplní a hodnoty, které k sobě
+  nepatří (Android 15 s SDK 33), se odmítnou.
+- `force`: aplikuje verzi a kódové jméno přesně tak, jak jsou v profilu, i novější než ROM.
+  Aplikace si mohou všimnout hodnot, které si odporují, a aplikace Google mohou padat. Zůstane
+  zapnuté, dokud to nezměníte.
+
+Číslo SDK nikdy nepřekročí číslo ROM, ať zvolíte cokoli. Záložka Zařízení ukáže, co by každá volba
+udělala, ještě než restartujete, a **Analyzovat** vysvětlí, proč se verze neaplikuje.
+
+**Změna se sama vrátí.** Start se změněnou verzí je první minuty ve zkušebním režimu. Pokud se
+telefon dostane do softloopu nebo nedokončí start, modul se vrátí na `never` a WebUI to oznámí.
+Klepněte na **Zkusit znovu** a zkuste to ještě jednou.
 
 Skutečná verze se čte z `/system/build.prop`, nikdy z `getprop` (což je právě to, co
-tento modul falšuje). `force` je také odmítnut při obnově zálohy, takže stará záloha jej
-nemůže znovu natáhnout za vašimi zády.
+tento modul falšuje). `force` potřebuje také potvrzení udělené ve WebUI daného telefonu,
+takže obnovení staré zálohy ho nemůže zapnout za vašimi zády.
 
 ## DRM / Widevine
 
@@ -129,9 +143,9 @@ pak zůstává v uvedené aplikaci načten **pouze** kvůli DRM hooku, i když j
 mimo hlavní rozsah, prázdný nebo chybějící seznam znamená následovat rozsah. To vyžaduje
 rozsahový režim (ne `global`) a projeví se při příštím **restartu**.
 
-## Analyze: zkontrolujte svou konfiguraci
+## Analyzovat: zkontrolujte svou konfiguraci
 
-**Analyze** ve WebUI (nebo `fingerprint-update.sh analyze`) prověří konfiguraci v
+**Analyzovat** ve WebUI (nebo `fingerprint-update.sh analyze`) prověří konfiguraci v
 aktuálním stavu a řekne vám, co je špatně, dříve než to udělá aplikace:
 
 - verzi proti ROM (způsobila by softloop?),
@@ -145,29 +159,30 @@ Spusťte jej, kdykoli konfiguraci upravíte ručně.
 
 ## WebUI
 
-Volitelné, ale snadný způsob, jak vše ovládat. Pět záložek:
+Volitelné, ale snadný způsob, jak vše ovládat. Šest záložek:
 
-- **About**: informace o modulu a verzi.
-- **Device**: každé pole build, nastavené per stav a seskupené podle kategorie.
+- **O aplikaci**: informace o modulu a verzi.
+- **Zařízení**: každé pole build, nastavené per stav a seskupené podle kategorie.
 - **Spoofing**: režim rozsahu a přepínače enginů.
-- **System**: skupiny resetprop.
-- **Tools**: Analyze, Check Update, Update Now, Backup / Restore, automatická aktualizace
-  při bootu a report Diagnostics (jedno tlačítko pro přečtení a export všeho užitečného
-  pro hlášení chyby).
+- **Systém**: skupiny resetprop.
+- **Nástroje**: Analyzovat, Zkontrolovat aktualizaci, Aktualizovat nyní, Stáhnout profil Pixelu,
+  Backup / Restore, automatická aktualizace při bootu, živý log a report Diagnostika (jedno
+  tlačítko pro přečtení a export všeho užitečného pro hlášení chyby).
+- **Aktualizace**: aktualizace samotného modulu, kontrolují a instalují se zde.
 
 Vše, co potřebuje, přichází uvnitř modulu. Na internet sahají jen jeho aktualizační funkce, když je používáš.
 
 ## Řešení potíží
 
 - **Aplikace stále vidí skutečné zařízení.** Zkontrolujte rozsah: v `playstore` je pokryt
-  pouze stack Play. Potvrďte, že se konfigurace parsuje (spusťte Analyze). Po změně enginů,
+  pouze stack Play. Potvrďte, že se konfigurace parsuje (spusťte Analyzovat). Po změně enginů,
   `drm_targets` nebo profilu **restartujte**: Zygisk čte rozsah při startu zygote.
-- **Play Integrity stále selhává.** Ujistěte se, že otisk je čerstvý (Check Update) a že
-  `SECURITY_PATCH` je v `global_fields`, aby zůstal koherentní napříč zařízením. Ukončete
-  Google Play services, aby znovu provedly atestaci.
-- **Telefon se po zapnutí spoofu verze dostane do softloopu (na verzích před v6.19).** To je past na verzi
-  Androidu výše: nastavte `spoof_version` zpět na `never`, nebo aktualizujte na v6.19+, které omezuje
-  SDK na hodnotu skutečného frameworku pod každou politikou (včetně Force), takže k tomu nemůže dojít.
+- **Google Play stále vidí starý profil.** Ujistěte se, že otisk je čerstvý (Zkontrolovat aktualizaci) a že
+  `SECURITY_PATCH` je v `global_fields`, aby zůstal koherentní napříč zařízením. Restartujte
+  Google Play services, aby si profil načetly znovu.
+- **Telefon se po zapnutí spoofu verze dostane do softloopu.** To je past na verzi Androidu výše.
+  Modul si toho všimne a sám se vrátí na `never`. Na starší verzi modulu nastavte `spoof_version`
+  zpět na `never` ručně.
 - **WebUI se na Magisku neotevře.** Použijte [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) nebo [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) nebo [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases).
 
 <!-- doc-footer -->

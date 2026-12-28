@@ -59,7 +59,7 @@ COPG-VD هو **منتحِل جهاز بتقنية Zygisk**: مكتبة أصلي�
 - تحتاج إلى جهاز مُروَّت (rooted) أو محاكٍ مع Zygisk (KernelSU أو APatch أو Magisk) للاختبار.
 - ابنِ المكتبة الأصلية لكل ABI باستخدام NDK (r29) وCMake: راجع خطوة `Build zygisk
   libraries` في [`.github/workflows/COPG-VD.yml`](../../.github/workflows/COPG-VD.yml) لمعرفة
-  الأمر الدقيق. يبني الـ CI جميع الـ ABIs الثلاثة نيابةً عنك.
+  الأمر الدقيق. يبني الـ CI جميع الـ ABIs الأربعة نيابةً عنك.
 - ابنِ ملف zip قابلاً للتفليش: انسخ `libspoof.so` المبني إلى `module/zygisk/<abi>.so`، ثم
   `cd module && zip -r9 ../COPG-VD-dev.zip .` ثم فلِّشه.
 - الـ WebUI هو `module/webroot/` (افتحه من مدير الـ root). منطق الانتحال هو
@@ -79,7 +79,7 @@ COPG-VD هو **منتحِل جهاز بتقنية Zygisk**: مكتبة أصلي�
 ## التدويل (i18n)
 
 - توجد سلاسل الواجهة في `module/webroot/lang/`. الإنجليزية هي الاحتياطي المرجعي
-  (`en.js` + `en.json`)؛ واللغات الـ 20 الأخرى هي `<code>.json`.
+  (`en.js` + `en.json`)؛ واللغات الـ 21 الأخرى هي `<code>.json`.
 - لإضافة سلسلة أو تغييرها: حرّر `en.js` **و** `en.json`، ثم حدّث كل
   `<code>.json`. لمس تسمية مرئية يعني تحديث **جميع** ملفات اللغات و
   **جميع** ملفات `README.<code>.md`.

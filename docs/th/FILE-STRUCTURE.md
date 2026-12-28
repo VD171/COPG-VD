@@ -33,69 +33,91 @@
 
 ```
 COPG-VD/
-├── zygisk/                     # ซอร์ส native (build เป็น libspoof.so, ต่อ ABI)
-│   ├── spoof_module.cpp        # โมดูล Zygisk: ขอบเขต, เครื่องยนต์, คอนฟิก
-│   ├── prop_virtualizer.cpp    # รีแมปพร็อพเพอร์ตีรายโปรเซสแบบ clean-room (prop hook)
+├── zygisk/                     # ซอร์สเนทีฟ (สร้างไว้ใน libspoof.so ต่อ ABI)
+│   ├── spoof_module.cpp        # โมดูล Zygisk: ขอบเขต เอนจิน การตั้งค่า
+│   ├── version_rule.hpp        # กฎเวอร์ชัน Android เหมือนกับ module/version.sh
+│   ├── prop_virtualizer.cpp    # การรีแมปพร็อพเพอร์ตีแบบ clean-room ต่อโปรเซส (prop hook)
 │   ├── prop_virtualizer.hpp
-│   ├── atexit.cpp              # vendored (AOSP)
-│   ├── jsmn.h                  # parser JSON แบบ vendored (MIT)
+│   ├── atexit.cpp              # นำเข้าจากภายนอก (AOSP)
+│   ├── jsmn.h                  # ตัวแยกวิเคราะห์ JSON ที่นำเข้ามา (MIT)
+│   ├── zygisk.hpp              # ไฟล์ header ของ Zygisk API
 │   └── CMakeLists.txt
 │
 ├── module/                     # โมดูลที่แฟลชได้
-│   ├── module.prop             # id, name, version, versionCode, updateJson
+│   ├── module.prop             # id, ชื่อ, เวอร์ชัน, versionCode, updateJson
 │   ├── customize.sh            # การตั้งค่าตอนติดตั้ง
-│   ├── service.sh              # บูต: ใช้กลุ่ม resetprop ที่ทำทั้งอุปกรณ์
-│   ├── post-fs-data.sh         # pre-zygote: VDLiveUpdate (VDLU) boot trigger + staged .so swap
+│   ├── service.sh              # บูต: ใช้กลุ่ม resetprop ระดับทั้งอุปกรณ์
+│   ├── post-fs-data.sh         # ก่อน zygote: การตัดสินใจเรื่องเวอร์ชัน Android, ตัวกระตุ้นบูต VDLU + การสลับ .so ที่เตรียมไว้
 │   ├── uninstall.sh            # ลบโมดูลและสถานะชั่วคราวของมัน
 │   ├── fingerprint-update.sh   # ตัวดึงโปรไฟล์ + Analyze
-│   ├── sepolicy.rule           # ให้โปรเซสที่ถูกฉีดอ่านคอนฟิกได้
-│   ├── update.json             # ไฟล์ manifest ตัวอัปเดตในแอป
-│   ├── COPG-VD.json.example     # คอนฟิกตัวอย่างที่มีเอกสารประกอบ
-│   ├── zygisk/<abi>.so         # ไลบรารีที่ build แล้ว (เพิ่มโดย CI ตอนแพ็กเกจ)
-│   ├── META-INF/               # สตับตัวติดตั้ง
-│   ├── system/                 # ไฟล์ที่ mount เข้าไปในระบบ
-│   ├── vdlu/                   # VDLU self-updater (flashless incremental)
-│   │   ├── update.sh  vdlu-verify     # engine + ed25519-mini signature check
-│   │   ├── config.default  baseline.json   # profile + signed install seed
-│   │   ├── keyring/vd-2026.pub         # release pubkey (raw 32 bytes)
-│   │   └── verify/<abi>/ed25519-mini   # embedded verifier (device ABI kept on install)
+│   ├── version.sh              # นโยบายเวอร์ชัน Android: กฎและการตัดสินของการบูตแต่ละครั้ง
+│   ├── sepolicy.rule           # ให้โปรเซสที่ถูกฉีดอ่านการตั้งค่าได้
+│   ├── update.json             # ไฟล์มานิเฟสต์ของตัวอัปเดตในแอป
+│   ├── COPG-VD.json.example     # ตัวอย่างการตั้งค่าที่มีเอกสารกำกับ
+│   ├── COPG-VD.json.example.sig # ลายเซ็นของไฟล์ตั้งค่าตัวอย่าง
+│   ├── .vd/sha256-gate.sh      # การตรวจสอบความสมบูรณ์ของ zip ตอนติดตั้ง
+│   ├── zygisk/<abi>.so         # ไลบรารีที่สร้างแล้ว (CI เพิ่มตอนแพ็กเกจ)
+│   ├── etc/copgvd_scope.dex    # ตัวช่วยรายการแอปที่สร้างแล้ว (CI เพิ่มตอนแพ็กเกจ)
+│   ├── META-INF/               # stub ของตัวติดตั้ง
+│   ├── system/                 # ไฟล์ที่เมานต์เข้าสู่ระบบ
+│   ├── vdlu/                   # ตัวอัปเดตตัวเอง VDLU (แบบเพิ่มทีละส่วนไม่ต้องแฟลช)
+│   │   ├── update.sh  vdlu-verify     # เอนจิน + การตรวจลายเซ็น ed25519-mini
+│   │   ├── config.default  baseline.json   # โปรไฟล์ + ซีดติดตั้งที่เซ็นแล้ว
+│   │   ├── keyring/                    # พับลิกคีย์ของรีลีสและของฟีดโปรไฟล์ (ดิบ 32 ไบต์)
+│   │   └── verify/<abi>/ed25519-mini   # ตัวตรวจสอบที่ฝังอยู่ (เก็บ ABI ของอุปกรณ์ตอนติดตั้ง)
 │   └── webroot/                # WebUI
 │       ├── index.html  scripts.js  i18n.js  styles.css  fonts.css  config.json
-│       ├── marked.min.js  icon.png
-│       └── lang/               # en.js + en.json + การแปล 20 <code>.json
+│       ├── ns.js  boot.js  shell.js  theme.css  cs-dropdown.js  cs-dropdown.css  vdlu.js  vdlu.css
+│       ├── marked.min.js  icon.png  THIRD-PARTY.md
+│       ├── fonts/              # ฟอนต์ที่โฮสต์เอง
+│       ├── lang/               # en.js + en.json + 21 คำแปล <code>.json
+│       └── vdlu-i18n/
+│
+├── dex/                        # ตัวช่วยแสดงรายการแอปและโปรเซส (บิลด์ลงใน module/etc)
 │
 ├── .github/
 │   ├── workflows/
-│   │   ├── COPG-VD.yml          # build + release (workflow_dispatch)
-│   │   ├── update-json.yml      # รีเฟรชโปรไฟล์รายวัน
-│   │   └── wiki-sync.yml        # มิเรอร์ docs/ เข้าไปใน GitHub wiki
+│   │   ├── COPG-VD.yml          # บิลด์ + รีลีส (workflow_dispatch)
+│   │   ├── ci.yml               # ตรวจสอบทุกครั้งที่มี push และ pull request
+│   │   ├── update-json.yml      # ดูตัวอย่างโปรไฟล์ล่าสุดด้วยตนเอง
+│   │   ├── refresh-release-notes.yml  # เขียนโน้ตของรีลีสที่เผยแพร่แล้วใหม่
+│   │   └── wiki-sync.yml        # มิเรอร์ docs/ ไปยัง GitHub wiki
 │   └── scripts/
-│       ├── version.sh           # แหล่งเดียวของเวอร์ชัน (module.prop)
-│       ├── gen_wiki.sh          # เรนเดอร์ wiki จาก docs/
-│       └── update_copg_json.py  # ตัวช่วยรีเฟรชรายวัน
+│       ├── version.sh           # แหล่งข้อมูลเดียวของเวอร์ชัน (module.prop)
+│       ├── gen_wiki.sh          # สร้าง wiki จาก docs/
+│       └── update_copg_json.py  # ตัวช่วยอัปเดตโปรไฟล์ที่ให้มาด้วย
 │
-├── tools/                      # documentation and i18n maintenance scripts
-│   ├── fix-switchers.py        # set the language switcher on every doc
-│   ├── fix-links.py            # normalize cross-doc links per location
-│   ├── readme-docs.py          # refresh the README documentation section
-│   └── sync-docs-example.py    # keep the docs example on the shipped profile
+├── tests/                      # การทดสอบกฎเวอร์ชันและโพรบของ property hook
+│
+├── tools/                      # สคริปต์บำรุงรักษาเอกสารและ i18n
+│   ├── fix-switchers.py        # ตั้งค่าตัวสลับภาษาในทุกเอกสาร
+│   ├── fix-links.py            # ปรับลิงก์ข้ามเอกสารให้เป็นมาตรฐานตามตำแหน่ง
+│   ├── readme-docs.py          # รีเฟรชส่วนเอกสารใน README
+│   ├── sync-docs-example.py    # คงตัวอย่างในเอกสารให้ตรงกับโปรไฟล์ที่แจกมา
+│   ├── doc-footer.py           # ตั้งค่าส่วนท้ายในทุกเอกสาร
+│   └── screenshots/            # ถ่ายภาพหน้าจอของ WebUI
 │
 ├── docs/                       # เอกสาร (โฟลเดอร์นี้)
-│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md
-│   └── <code>/                 # เอกสารเดียวกันในแต่ละภาษาจาก 20 ภาษา
+│   ├── USER-GUIDE.md  CONFIGURATION.md  ARCHITECTURE.md  FILE-STRUCTURE.md  AI-AGENTS.md
+│   ├── <code>/                 # เอกสารเดียวกันในแต่ละภาษาจาก 21 ภาษา
+│   ├── screenshots/<code>/     # WebUI ในแต่ละภาษา
+│   └── _tree-comments/         # คำแปลของคอมเมนต์ในแผนผังนี้
 │
-├── README.md + README.<code>.md   # 21 ภาษา
+├── README.md + README.<code>.md   # 22 ภาษา
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md
 ├── LICENSE                     # AGPL-3.0-or-later
-└── screenshots/                # รูปภาพที่ใช้โดย README
+├── NOTICE.md  LICENSE-APACHE
+└── images/                     # รูปภาพที่ README ใช้
 ```
 
 ## คอนฟิก runtime (ไม่อยู่ใน repo)
 
 `/data/adb/COPG-VD/` บนอุปกรณ์คือไดเรกทอรีของโมดูลเอง: `COPG-VD.json` เก็บโปรไฟล์
 และการตั้งค่า (ดู [CONFIGURATION.md](CONFIGURATION.md)) พร้อมกับ `update.log`, `update.state` และ
-`update.status` การกำหนดค่าไม่เคยถูก commit, `module/COPG-VD.json.example` คือแม่แบบ
+`update.status`, การตัดสินใจเรื่องเวอร์ชัน Android ของแต่ละการบูต (`version.state` รวมถึง `version.trial`,
+`version.tripped` และ `.force` เมื่อมีผล), การกำหนดค่าก่อนหน้า (`COPG-VD.json.bak`) และ
+โฟลเดอร์ของตัวอัปเดตโมดูล (`vdlu/`) การกำหนดค่าไม่เคยถูก commit, `module/COPG-VD.json.example` คือแม่แบบ
 
 <!-- doc-footer -->
 

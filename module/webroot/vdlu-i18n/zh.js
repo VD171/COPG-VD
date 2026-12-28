@@ -7,7 +7,7 @@ window.VDLU_I18N_ZH = {
   st_PLANNED: '已计划', st_FETCHING: '正在下载', st_FETCHED: '已下载', st_APPLYING: '正在应用',
   st_APPLIED_LIVE: '已应用（实时）', st_PENDING_REBOOT: '等待重启', st_DONE: '完成', st_ERROR: '错误',
   processing: '处理中', updating: '更新中', close: '关闭', ok: '确定', cancel: '取消',
-  bannerReboot: '重启以激活新版本', so: '.so',
+  bannerReboot: '重启以激活新的 <code>.so</code>',
   appliedV: '已应用', updated: '已更新', allVerified: '全部已校验',
   appliedLive: '已应用（实时）', appliedShort: '已应用', needRebootSo: '需要重启以激活 <code>.so</code>',
   error: '错误', engineFail: '引擎故障', retry: '重试',
@@ -23,11 +23,11 @@ window.VDLU_I18N_ZH = {
   source: '来源', saveSource: '保存来源', savedDot: '已保存。',
   netPolicy: '网络', netAny: 'Wi-Fi + 移动数据', netWifi: '仅 Wi-Fi', netMobile: '仅移动数据',
   savedToast: '已保存', saveFail: '保存失败', sourceSaved: '来源已保存',
-  bootstrapping: '正在准备更新程序…', bootstrapSub: '一次性下载提取器', bootstrapFail: '无法准备更新程序',
+  bootstrapping: '正在准备更新程序…', bootstrapSub: '一次性下载所需的下载工具', bootstrapFail: '无法准备更新程序',
   searching: '正在搜索…', upToDate: '已是最新', nothingNew: '没有新内容',
   ahead: '比订阅源更新', aheadSub: '你的版本比已发布的更新更新', silentUpdate: '静默更新', silentUpdateSub: '在后台应用更新，不显示重启栏。',
-  deferred: '已推迟下载', deferredSub: '正在等待允许的网络，将在下次检查时恢复',
-  updateAvail: '有可用更新', install: '安装', fileOne: '个文件', fileMany: '个文件',
+  deferred: '已推迟下载', deferredSub: '正在等待允许的网络，将在下次检查时恢复', deferredBusy: '模块正忙，将在下次检查时恢复',
+  updateAvail: '有可用更新', install: '安装', fileOne: '个文件', fileFew: '个文件', fileMany: '个文件',
   requiresReboot: '需要重启', checkFail: '检查失败', offline: '离线', busy: '检查已在进行中', ksuUnavailable: 'KSU API 不可用',
-  pendingUpdate: '待处理的更新', notNow: '暂不', srcPlaceholder: 'https://…/&lt;模块&gt;'
+  pendingUpdate: '待处理的更新', notNow: '暂不', srcPlaceholder: 'https://…/<模块>'
 };

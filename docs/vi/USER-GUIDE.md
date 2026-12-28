@@ -61,18 +61,20 @@ phần còn lại của hệ thống thông qua các thuộc tính toàn cục.
 | `whitelist` | Chỉ các ứng dụng được liệt kê trong `scope_whitelist`. |
 | `blacklist` | Mọi ứng dụng trừ những ứng dụng trong `scope_blacklist`. |
 
-Hãy bắt đầu với `playstore`. Đây là tùy chọn nhẹ nhất và là tùy chọn vượt qua Play
-Integrity mà không để lộ sự giả mạo cho các ứng dụng không liên quan.
+Hãy bắt đầu với `playstore`. Đây là tùy chọn nhẹ nhất và giữ sự giả mạo tránh xa
+các ứng dụng không liên quan.
 
 ## Các động cơ
 
-Mỗi động cơ đều độc lập và có thể tắt. Tất cả đều bật theo mặc định trừ DRM.
+Mỗi động cơ đều độc lập và có thể tắt. Các trường Build và resetprop bật theo mặc định,
+property hook và DRM thì tắt.
 
 - **Các trường Build (`motor_jni`)**: viết lại `android.os.Build.*` trong các tiến trình
   được nhắm tới. Đây là thứ mà hầu hết ứng dụng đọc.
 - **Property hook (`motor_prop_hook`)**: trình bày các thuộc tính hệ thống giả cho các
   tiến trình được nhắm tới, thông qua việc ánh xạ lại (remap) vùng thuộc tính theo từng
-  tiến trình kiểu clean-room (không hook hàm).
+  tiến trình kiểu clean-room (không hook hàm). Tắt theo mặc định: bật nó trong tab Spoofing
+  (`"prop_method": "mmap"`).
 - **resetprop**: viết lại các thuộc tính hệ thống trên toàn thiết bị, theo nhóm (identity,
   version, boot state, SELinux, adb/usb, anti-emulator, và một lượt dọn dẹp). Trong một chế
   độ có phạm vi, các nhóm identity và version nằm ngoài lượt áp dụng toàn thiết bị (Zygisk
@@ -87,19 +89,22 @@ Một dấu vân tay sẽ cũ đi: Google xoay vòng các factory image, và m�
 giá trị. `fingerprint-update.sh` giữ cho dấu vân tay của bạn luôn cập nhật, từ factory image
 mới nhất của Google.
 
-- Từ WebUI (tab Tools): **Check Update** và **Update Now**.
-- Tự động, **một lần mỗi lần khởi động**: **Auto-update JSON on boot** (bật theo mặc định).
+- Từ WebUI (tab Công cụ): **Kiểm tra cập nhật** và **Cập nhật ngay**.
+- Tự động, **một lần mỗi lần khởi động**: **Tự động cập nhật JSON khi khởi động** (bật theo mặc định).
   Nó chạy ở nền, tiếp tục thử lại trong khoảng mười phút vì wifi thường chưa sẵn sàng khi
   khởi động, và không bao giờ làm chậm quá trình khởi động.
-- Nó chỉ viết lại các trường build (fingerprint, ID, incremental, timestamp, security patch,
-  SDK, UUID, host, user). Mọi thứ bạn tùy chỉnh đều được giữ lại, và nội dung trước đó được
+- Nó chỉ viết lại các trường build (fingerprint, ID, display, incremental, timestamp, security patch,
+  preview SDK, SDK fingerprint, UUID, host, user). Mọi thứ bạn tùy chỉnh đều được giữ lại, và nội dung trước đó được
   lưu dưới dạng `.bak`.
-- Nó không bao giờ lùi lại (một build thượng nguồn cũ hơn sẽ bị từ chối), và nếu hồ sơ của
-  bạn giả mạo một thiết bị khác thì nó không áp dụng gì cả: một dấu vân tay Pixel trên một
+- Nó không bao giờ lùi lại (một build thượng nguồn cũ hơn sẽ bị từ chối). Hồ sơ của một chiếc
+  Pixel khác được cập nhật trong kênh của riêng nó, tìm theo đúng bản build của nó. Nếu thiết bị
+  hoặc bản build không có trong danh sách thì nó không áp dụng gì cả: một dấu vân tay Pixel trên một
   hồ sơ khác còn tệ hơn một dấu vân tay cũ.
 - `resetprop` được áp dụng lại ngay sau một lần cập nhật, nhưng `android.os.Build` được ghi
   khi zygote khởi động, nên hãy **khởi động lại** để các giá trị mới đến được với ứng dụng.
   Nhật ký: `/data/adb/COPG-VD/update.log`.
+
+<a id="the-android-version-trap"></a>
 
 ## Cái bẫy phiên bản Android
 
@@ -110,18 +115,27 @@ framework thực tế khiến chúng gọi các API không tồn tại: các ứ
 nên đây là một **softloop** không để lại gì trong nhật ký khởi động.
 
 Các trường này không có trong cấu hình đi kèm và trình cập nhật không bao giờ ghi chúng.
-**Spoof Android version** (`COPG-VD-Settings.spoof_version`) quyết định liệu chúng có được
+**Giả mạo phiên bản Android** (`COPG-VD-Settings.spoof_version`) quyết định liệu chúng có được
 áp dụng hay không:
 
 - `never` (mặc định): phiên bản của chính ROM được sử dụng.
-- `rom`: chỉ áp dụng những gì không vượt quá ROM, trong thực tế có nghĩa là hạ thấp SDK.
-- `force`: buộc các trường phiên bản mà cấu hình yêu cầu. SDK ngay cả ở đây vẫn bị giới hạn ở giá trị
-  ROM (kể từ v6.19), bởi vì nâng SDK cao hơn framework thực tế chỉ gây ra softloop và không có công dụng,
-  nên `force` không còn gây softloop nữa, nó buộc các trường chuỗi (release, codename).
+- `rom`: áp dụng phiên bản trong hồ sơ khi nó bằng hoặc cũ hơn phiên bản của ROM. Bốn trường được áp dụng
+  cùng nhau hoặc không áp dụng gì cả. Chỉ cần một trong số đó là đủ, phần còn lại sẽ được điền vào, và các
+  giá trị không khớp nhau (Android 15 với SDK 33) sẽ bị từ chối.
+- `force`: áp dụng phiên bản và tên mã đúng y như trong hồ sơ, kể cả khi mới hơn ROM. Các ứng dụng có thể
+  nhận ra những giá trị không khớp nhau, và các ứng dụng của Google có thể bị sập. Lựa chọn này giữ nguyên
+  cho đến khi bạn thay đổi nó.
+
+Số SDK không bao giờ vượt quá SDK của ROM, dù chọn gì đi nữa. Tab Thiết bị cho thấy mỗi lựa chọn sẽ làm gì
+trước khi bạn khởi động lại, và **Phân tích** giải thích vì sao một phiên bản không được áp dụng.
+
+**Nó tự hoàn tác.** Một lần khởi động với phiên bản đã đổi được coi là chạy thử trong những phút đầu tiên.
+Nếu điện thoại bị softloop hoặc không khởi động xong, mô-đun sẽ quay về `never` và WebUI sẽ báo cho bạn.
+Nhấn **Thử lại** để thử lần nữa.
 
 Phiên bản thật được đọc từ `/system/build.prop`, không bao giờ từ `getprop` (chính là thứ
-mà mô-đun này làm giả). `force` cũng bị từ chối khi khôi phục một bản sao lưu, nên một bản
-sao lưu cũ không thể kích hoạt lại nó sau lưng bạn.
+mà mô-đun này làm giả). `force` còn cần xác nhận được thực hiện trong WebUI của chính
+điện thoại đó, nên việc khôi phục một bản sao lưu cũ không thể bật nó sau lưng bạn.
 
 ## DRM / Widevine
 
@@ -135,9 +149,9 @@ Khi đó mô-đun vẫn được nạp trong một ứng dụng đã liệt kê 
 phạm vi. Điều này cần một chế độ có phạm vi (không phải `global`), và có hiệu lực vào lần
 **khởi động lại** tiếp theo.
 
-## Analyze: kiểm tra cấu hình của bạn
+## Phân tích: kiểm tra cấu hình của bạn
 
-**Analyze** trong WebUI (hoặc `fingerprint-update.sh analyze`) kiểm toán cấu hình như nó
+**Phân tích** trong WebUI (hoặc `fingerprint-update.sh analyze`) kiểm toán cấu hình như nó
 đang là và cho bạn biết điều gì sai trước khi một ứng dụng phát hiện ra:
 
 - phiên bản so với ROM (liệu nó có softloop không?),
@@ -151,29 +165,30 @@ Chạy nó bất cứ khi nào bạn chỉnh sửa cấu hình bằng tay.
 
 ## WebUI
 
-Tùy chọn, nhưng là cách dễ dàng để điều khiển mọi thứ. Năm tab:
+Tùy chọn, nhưng là cách dễ dàng để điều khiển mọi thứ. Sáu tab:
 
-- **About**: thông tin mô-đun và phiên bản.
-- **Device**: mọi trường build, được đặt theo từng trạng thái và nhóm theo danh mục.
+- **Giới thiệu**: thông tin mô-đun và phiên bản.
+- **Thiết bị**: mọi trường build, được đặt theo từng trạng thái và nhóm theo danh mục.
 - **Spoofing**: chế độ phạm vi và các công tắc động cơ.
-- **System**: các nhóm resetprop.
-- **Tools**: Analyze, Check Update, Update Now, Backup / Restore, tự động cập nhật khi khởi
-  động, và báo cáo Diagnostics (một nút để đọc và xuất mọi thứ hữu ích cho một báo cáo lỗi).
+- **Hệ thống**: các nhóm resetprop.
+- **Công cụ**: Phân tích, Kiểm tra cập nhật, Cập nhật ngay, Lấy hồ sơ Pixel, Sao lưu/Khôi phục, tự động cập
+  nhật khi khởi động, nhật ký trực tiếp, và báo cáo Chẩn đoán (một nút để đọc và xuất mọi thứ hữu ích cho một báo cáo lỗi).
+- **Cập nhật**: các bản cập nhật của chính module, được kiểm tra và áp dụng tại đây.
 
 Mọi thứ nó cần đều đi kèm bên trong mô-đun. Chỉ các tính năng cập nhật của nó truy cập internet khi bạn sử dụng chúng.
 
 ## Khắc phục sự cố
 
 - **Một ứng dụng vẫn thấy thiết bị thật.** Kiểm tra phạm vi: trong `playstore` chỉ ngăn xếp
-  Play được bao phủ. Xác nhận cấu hình phân tích cú pháp được (chạy Analyze). Sau khi thay
+  Play được bao phủ. Xác nhận cấu hình phân tích cú pháp được (chạy Phân tích). Sau khi thay
   đổi các động cơ, `drm_targets` hoặc hồ sơ, hãy **khởi động lại**: Zygisk đọc phạm vi khi
   zygote khởi động.
-- **Play Integrity vẫn thất bại.** Đảm bảo dấu vân tay còn mới (Check Update) và rằng
+- **Google Play vẫn thấy hồ sơ cũ.** Đảm bảo dấu vân tay còn mới (Kiểm tra cập nhật) và rằng
   `SECURITY_PATCH` nằm trong `global_fields` để nó duy trì nhất quán trên toàn thiết bị.
-  Kết thúc Google Play services để nó chứng thực lại.
-- **Điện thoại softloop sau khi bật giả mạo phiên bản (trên các phiên bản trước v6.19).** Đó là cái bẫy
-  phiên bản Android ở trên: đặt `spoof_version` trở lại `never`, hoặc cập nhật lên v6.19+, bản này giới
-  hạn SDK ở giá trị framework thực tế dưới mọi chính sách (bao gồm cả Force) nên điều này không thể xảy ra.
+  Khởi động lại Google Play services để nó đọc lại hồ sơ.
+- **Điện thoại softloop sau khi bật giả mạo phiên bản.** Đó là cái bẫy phiên bản Android ở trên. Mô-đun
+  nhận ra điều đó và tự quay về `never`. Trên một phiên bản cũ hơn của mô-đun, hãy tự tay đặt
+  `spoof_version` trở lại `never`.
 - **WebUI không mở trên Magisk.** Dùng [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) hoặc [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) hoặc [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases).
 
 <!-- doc-footer -->

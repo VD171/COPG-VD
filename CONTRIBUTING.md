@@ -47,7 +47,7 @@ lighter, more robust alternative to PlayIntegrityFix.
 AI assistants and agents are first-class contributors here, not an afterthought.
 
 - The project is built to be readable: the configuration is a single JSON file
-  (`/data/adb/COPG-VD.json`, documented in [CONFIGURATION.md](docs/CONFIGURATION.md)),
+  (`/data/adb/COPG-VD/COPG-VD.json`, documented in [CONFIGURATION.md](docs/CONFIGURATION.md)),
   the engines are small and self-contained, and the layout is in [FILE-STRUCTURE.md](docs/FILE-STRUCTURE.md).
 - AI-assisted patches are reviewed and accepted on the same terms as any other, by
   correctness, clarity and the conventions below, not by who (or what) wrote them.
@@ -59,7 +59,7 @@ AI assistants and agents are first-class contributors here, not an afterthought.
 - You need a rooted device or emulator with Zygisk (KernelSU, APatch or Magisk) to test.
 - Build the native library per ABI with the NDK (r29) and CMake, see the `Build zygisk
   libraries` step in [`.github/workflows/COPG-VD.yml`](.github/workflows/COPG-VD.yml) for
-  the exact command. CI builds all three ABIs for you.
+  the exact command. CI builds all four ABIs for you.
 - Build a flashable zip: copy the built `libspoof.so` into `module/zygisk/<abi>.so`, then
   `cd module && zip -r9 ../COPG-VD-dev.zip .` and flash it.
 - The WebUI is `module/webroot/` (open it from the root manager). The spoofing logic is
@@ -79,7 +79,7 @@ AI assistants and agents are first-class contributors here, not an afterthought.
 ## Internationalization (i18n)
 
 - UI strings live in `module/webroot/lang/`. English is the canonical fallback
-  (`en.js` + `en.json`), the other 20 languages are `<code>.json`.
+  (`en.js` + `en.json`), the other 21 languages are `<code>.json`.
 - To add or change a string: edit `en.js` **and** `en.json`, then update every
   `<code>.json`. Touching a visible label means updating **all** language files and
   **all** `README.<code>.md`.

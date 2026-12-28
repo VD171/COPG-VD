@@ -23,42 +23,36 @@
  *  E-mail         : vd.priv8@pm.me
  * ======================================================================
  */
-let configKeyOrder = [];
-let currentConfig = {};
-let editingDevice = null;
+
+// The Markdown reader uses .at(), which older WebViews do not have: without it the README and the licenses do not open.
+[Array, String].forEach((type) => {
+    if (type.prototype.at) return;
+    Object.defineProperty(type.prototype, 'at', {
+        configurable: true, writable: true,
+        value(n) { n = Math.trunc(n) || 0; return this[n < 0 ? this.length + n : n]; }
+    });
+});
+let currentConfig = {};   // last configuration read from or written to disk; change it only through updateConfig()
+let configState = 'loading';   // 'ready' once it was read, 'failed' if it could not be: until ready, nothing may be claimed about the profile
 let logcatRunning = false;
-let activeOutput = null;
+let logcatTimer = null;
+let logcatGen = 0;
 
 // i18n: the shared engine (i18n.js) exposes window.I18N; provide a short t() (the
 // engine no longer sets a global t) and paint cached strings before the async refresh.
 function t(key, vars) { return window.I18N ? window.I18N.t(key, vars) : key; }
 if (window.I18N) { try { window.I18N.primeFromCache(); } catch (e) {} }
 let logcatOutput = null;
+let logcatReveal = () => {};
 let navFromPop = false;
 
 const CONFIG_FILE = "/data/adb/COPG-VD/COPG-VD.json";
-const FORCE_MARKER = "/data/adb/COPG-VD/.force";
-const MODULE_ID = 'COPG-VD';
-const androidToSdkMapping = {
-    '10': 29, '10.0': 29,
-    '11': 30, '11.0': 30,
-    '12': 31, '12.0': 31,
-    '12L': 32, '12.1': 32,
-    '13': 33, '13.0': 33,
-    '14': 34, '14.0': 34,
-    '15': 35, '15.0': 35,
-    '16': 36, '16.0': 36
-};
-
-const sdkToAndroidMapping = (function() {
-    const map = {};
-    for (const [android, sdk] of Object.entries(androidToSdkMapping)) {
-        map[sdk] = android.split('.')[0];
-    }
-    return map;
-})();
-
+const VERSION_SCRIPT = "/data/adb/modules/COPG-VD/version.sh";   // holds the version rule: ask it, never repeat it here
 window.onerror = function (message, source, lineno, colno, error) {
+    if (!document.body) return;
+    const text = message + "\n" + source + ":" + lineno;
+    if (window.__lastError === text) return;   // skip consecutive duplicates (no stacking)
+    window.__lastError = text;
     const div = document.createElement('pre');
     div.style.position = 'fixed';
     div.style.bottom = '0';
@@ -67,43 +61,11 @@ window.onerror = function (message, source, lineno, colno, error) {
     div.style.background = '#300';
     div.style.color = '#fff';
     div.style.zIndex = '9999';
-    div.textContent = message + "\n" + source + ":" + lineno;
+    div.textContent = text;
     document.body.appendChild(div);
 };
 
 const templates = {
-    deviceCard: (data) => {
-        const template = document.getElementById('device-card-template');
-        const clone = template.content.cloneNode(true);
-        const card = clone.querySelector('.device-card');
-        
-        card.dataset.key = data.key;
-        card.style.animationDelay = `${data.delay}s`;
-        card.querySelector('.device-name').textContent = data.deviceName;
-        card.querySelector('.edit-btn').dataset.device = data.key;
-        card.querySelector('.device-details').innerHTML = `Model: ${escapeHtml(data.model)}<br>
-                                                           Brand: ${escapeHtml(data.brand)}<br>
-                                                           Product: ${escapeHtml(data.product)}<br>
-                                                           Manufacturer: ${escapeHtml(data.manufacturer)}<br>
-                                                           Fingerprint: ${escapeHtml(data.fingerprint)}<br>
-                                                           Board: ${escapeHtml(data.board)}<br>
-                                                           Bootloader: ${escapeHtml(data.bootloader)}<br>
-                                                           Hardware: ${escapeHtml(data.hardware)}<br>
-                                                           ID: ${escapeHtml(data.id)}<br>
-                                                           Display: ${escapeHtml(data.display)}<br>
-                                                           HOST: ${escapeHtml(data.host)}<br>
-                                                           Incremental: ${escapeHtml(data.incremental)}<br>
-                                                           Timestamp: ${escapeHtml(data.timestamp)}<br>
-                                                           Preview SDK: ${escapeHtml(data.preview_sdk)}<br>
-                                                           SDK Full: ${escapeHtml(data.sdk_full)}<br>
-                                                           Codename: ${escapeHtml(data.codename)}<br>
-                                                           User: ${escapeHtml(data.user)}<br>
-                                                           SDK Fingerprint: ${escapeHtml(data.sdk_fingerprint)}<br>
-                                                           Security Patch: ${escapeHtml(data.security_patch)}`;
-        
-        return card;
-    },
-
     directoryCard: (data) => {
         const template = document.getElementById('directory-card-template');
         const clone = template.content.cloneNode(true);
@@ -128,6 +90,12 @@ const templates = {
     }
 };
 
+// Element.replaceChildren, which the WebView Android 11 ships with does not have.
+function setChildren(el, ...nodes) {
+    el.textContent = '';
+    el.append(...nodes);
+}
+
 function shq(value) {
     return `'${String(value).replace(/'/g, "'\\''")}'`;
 }
@@ -138,11 +106,31 @@ function escapeHtml(value) {
     ));
 }
 
+// execCommand rejects with a plain string; everything else throws an Error.
+function errText(e) { return e && e.message ? e.message : String(e); }
+
+// A manager bridge that never answers must not hang the caller forever. Long jobs (downloads, scans)
+// pass their own limit, 0 for none.
+const EXEC_TIMEOUT = 30000;
 let execCbSeq = 0;
-async function execCommand(command) {
+
+// Resolves once the page has painted a frame. The timer covers a hidden page, where no frame ever comes.
+function afterPaint() {
+    return new Promise((resolve) => {
+        const timer = setTimeout(resolve, 100);
+        requestAnimationFrame(() => setTimeout(() => { clearTimeout(timer); resolve(); }, 0));
+    });
+}
+
+// The bridge can hold the page until a command ends, so commands start one at a time with a frame in between:
+// several at once would otherwise freeze the page for the sum of them all.
+let execStart = Promise.resolve();
+function execCommand(command, timeout = EXEC_TIMEOUT) {
     return new Promise((resolve, reject) => {
         const callbackName = `exec_callback_${Date.now()}_${execCbSeq++}`;
+        let timer = 0;
         window[callbackName] = (errno, stdout, stderr) => {
+            clearTimeout(timer);
             delete window[callbackName];
             if (errno === 0) {
                 resolve(stdout || "");
@@ -153,13 +141,82 @@ async function execCommand(command) {
                 reject(detail || `Command failed with error code ${errno}`);
             }
         };
-        
-        if (typeof ksu !== 'undefined' && ksu.exec) {
-            ksu.exec(command, "{}", callbackName);
-        } else {
-            reject("KSU API not available");
-        }
+        const fail = (reason) => { clearTimeout(timer); delete window[callbackName]; reject(reason); };
+
+        execStart = execStart.then(afterPaint).then(() => {
+            if (typeof ksu === 'undefined' || !ksu.exec) { fail("KSU API not available"); return; }
+            if (timeout) timer = setTimeout(() => {
+                window[callbackName] = () => { delete window[callbackName]; };   // swallow a late answer
+                reject(`no answer from the root manager after ${timeout / 1000}s`);
+            }, timeout);
+            try { ksu.exec(command, "{}", callbackName); } catch (e) { fail(errText(e)); }
+        });
     });
+}
+
+// The root manager runs exec on the page's own thread: until the command ends, nothing on the page moves.
+// Anything that can take a while goes through here instead. It runs detached and is polled, and the result
+// and the errors are the same as execCommand's. It runs in its own process group, so that reaching the
+// timeout (0 = none) also ends whatever the command started. A result nobody collects, because the page was
+// closed, deletes itself after 5 minutes: it can hold logs and the configuration. The job is known by its
+// pid and its start time, so another process that later gets the same pid is never taken for it. It writes
+// both itself: where the shell starts it as a group leader, setsid forks and the pid the caller sees is gone.
+let jobSeq = 0;
+async function execJob(command, timeout = EXEC_TIMEOUT) {
+    const job = `/data/adb/COPG-VD/.job-${Date.now().toString(36)}-${jobSeq++}`;
+    const run = `umask 077; echo "$$ $(awk '{print $22}' "/proc/$$/stat")" > "$0.pid"; ( ${command}\n) > "$0.out" 2> "$0.err"; echo $? > "$0.tmp"; mv -f "$0.tmp" "$0.rc"; sleep 300; rm -f "\${0:?}".*`;
+    const started = `"$(awk '{print $22}' "/proc/$P/stat" 2>/dev/null)"`;
+    const alive = `read -r P S 2>/dev/null < "$J.pid" && [ -n "$S" ] && [ ${started} = "$S" ]`;
+    const drop = `if ${alive}; then kill -9 -"$P" 2>/dev/null; fi; rm -f "$J".*`;
+    await execCommand(`J=${job}; mkdir -p "\${J%/*}"; find "\${J%/*}" -maxdepth 1 -name '.job-*' -mtime +0 -exec rm -f {} + 2>/dev/null; umask 077; ` +
+        `setsid sh -c ${shq(run)} "$J" < /dev/null > /dev/null 2>&1 & n=0; while [ ! -s "$J.pid" ] && [ "$n" -lt 100 ]; do sleep 0.02; n=$((n + 1)); done`);
+    const start = Date.now();
+    let misses = 0;   // one failed look does not mean the command failed
+    for (let wait = 100; ; wait = Math.min(wait + 50, 500)) {
+        await new Promise((r) => setTimeout(r, wait));
+        let state;
+        try {
+            state = (await execCommand(`J=${job}; if [ -e "$J.rc" ]; then echo done; elif ${alive}; then echo running; ` +
+                `elif [ -e "$J.rc" ]; then echo done; else ${drop}; echo lost; fi`)).trim();
+            misses = 0;
+        } catch (e) {
+            if (++misses < 5) continue;
+            await execCommand(`J=${job}; ${drop}; true`).catch(() => {});
+            throw 'the command could not be followed';
+        }
+        if (state === 'done') break;
+        if (state !== 'running') throw 'the command stopped before it finished';
+        if (timeout && Date.now() - start > timeout) {
+            await execCommand(`J=${job}; ${drop}; true`);
+            throw `the command took longer than ${timeout / 1000}s`;
+        }
+    }
+    return execCommand(`J=${job}; cat "$J.out"; cat "$J.err" >&2; r=$(cat "$J.rc"); ${drop}; ( exit "$r" )`);
+}
+
+// Write a text file atomically (temp file, then rename), so a failed write never truncates the target.
+// The text goes through a heredoc: printf is an external binary on Android and fails past ~128 KB.
+function writeFile(path, text, prepare = '') {
+    const tag = `COPGVD_EOF_${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
+    return execCommand(`F=${shq(path)}; T="$F.tmp"; umask 022; cat > "$T" <<'${tag}' && ${prepare}mv -f "$T" "$F" || { rm -f "$T"; false; }\n${text}\n${tag}\n`);
+}
+
+// First free name in dir: base.ext, then base-DATE.ext, base-DATE-TIME.ext, base-DATE-TIME(n).ext.
+async function freeFilename(dir, base, ext) {
+    const n = new Date(), pad = (x) => String(x).padStart(2, '0');
+    const date = `${n.getFullYear()}${pad(n.getMonth() + 1)}${pad(n.getDate())}`;
+    const time = `${pad(n.getHours())}${pad(n.getMinutes())}${pad(n.getSeconds())}`;
+    const out = await execCommand(`mkdir -p ${shq(dir)}; cd ${shq(dir)} && { f=${shq(base + ext)}; ` +
+        `[ -e "$f" ] && f=${shq(`${base}-${date}${ext}`)}; [ -e "$f" ] && f=${shq(`${base}-${date}-${time}${ext}`)}; ` +
+        `i=1; while [ -e "$f" ]; do f=${shq(`${base}-${date}-${time}`)}"($i)"${shq(ext)}; i=$((i+1)); done; echo "$f"; cd /; }`);
+    return out.trim();
+}
+
+// Text of an output panel, one entry per line, whether or not the panel is currently rendered. The marks that
+// keep an inserted value in place on a right-to-left screen are for the screen only: a copy or a saved log goes
+// without them.
+function outputText(el) {
+    return el ? Array.from(el.childNodes).map((n) => n.textContent.replace(/[\u2066-\u2069]/g, '')).join('\n') : '';
 }
 
 // Restart the Google stack (Play Store, GSF, Play Services + DroidGuard) so it re-reads
@@ -170,8 +227,7 @@ async function restartGoogleStack() {
 }
 
 function setupInfoPopup() {
-    const versionText = document.getElementById('version-text');
-    versionText.addEventListener('click', () => {
+    clickable(document.getElementById('version-text'), () => {
         showPopup('info-popup');
         loadMarkdownContent();
         
@@ -190,10 +246,6 @@ function setupInfoPopup() {
         }, 100);
     });
 
-    document.querySelector('.close-info-btn').addEventListener('click', () => {
-        closePopup('info-popup');
-    });
-    
     document.querySelectorAll('.info-tab-nav .tab-btn').forEach(btn => {
         btn.addEventListener('click', function() {
             const tabId = this.getAttribute('data-tab');
@@ -300,7 +352,7 @@ async function loadMarkdownContent() {
         if (!container || container.dataset.loaded) continue;
 
         try {
-            container.innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-secondary);">Loading...</div>';
+            container.innerHTML = `<div style="text-align:center; padding:16px; color:var(--text-secondary);">${t('ui_019')}</div>`;
             const response = await fetch(url);
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             
@@ -333,6 +385,7 @@ async function loadMarkdownContent() {
             html = processCallouts(html);
             container.innerHTML = sanitizeHtml(html);
             container.dataset.loaded = 'true';
+            container.removeAttribute('data-i18n');   // or a language switch would paint "Loading..." back
             
             const centeredElements = container.querySelectorAll('.centered-text, center, [align="center"], [style*="text-align: center"], [style*="text-align:center"]');
             centeredElements.forEach(el => {
@@ -400,17 +453,23 @@ async function loadMarkdownContent() {
             container.querySelectorAll('a').forEach(link => {
                 // Mago bug: some WebView hosts auto-navigate/synth-click rendered links and kick to
                 // the browser. Stash the target, neutralize href, follow only a genuine user click.
-                link.dataset.href = link.href;
+                const anchor = (link.getAttribute('href') || '').startsWith('#') ? decodeURIComponent(link.getAttribute('href').slice(1)) : null;
+                link.dataset.href = anchor === null ? link.href : '';
                 link.setAttribute('href', '#');
                 link.style.cursor = 'pointer';
                 link.onclick = (e) => {
                     e.preventDefault();
-                    if (!e.isTrusted || !link.dataset.href) return;
-                    openLink(link.dataset.href);
+                    if (!e.isTrusted) return;
+                    if (anchor !== null) {   // a section of this same text: scroll to it, nothing to open outside
+                        const target = Array.from(container.querySelectorAll('[id], a[name]')).find((n) => n.id === anchor || n.getAttribute('name') === anchor);
+                        if (target) target.scrollIntoView({ block: 'start' });
+                        return;
+                    }
+                    if (link.dataset.href) openLink(link.dataset.href);
                 };
             });
         } catch (err) {
-            container.innerHTML = `<div style="color:var(--error); padding:16px;">Failed to load: ${escapeHtml(err.message)}</div>`;
+            container.innerHTML = `<div style="color:var(--error); padding:16px;">${t('msg_109', {"error": escapeHtml(err.message)})}</div>`;
         }
     }
     
@@ -436,32 +495,17 @@ function processCallouts(html) {
         alert: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>'
     };
     
-    html = html.replace(
-        /\[!([A-Z]+)\](?:\s*<br>)?\s*(?:<p>)?([\s\S]*?)(?:<\/p>)?/g,
+    // marked renders "> [!NOTE]" as a quote whose first paragraph starts with the marker
+    return html.replace(
+        /<blockquote>\s*<p>\[!([A-Z]+)\](?:\s*<br\s*\/?>)?\s*([\s\S]*?)<\/blockquote>/g,
         (match, type, content) => {
-            const config = calloutMap[type.toUpperCase()] || calloutMap.NOTE;
-            content = content
-                .replace(/<blockquote>\s*<p>/g, '')
-                .replace(/<\/p>\s*<\/blockquote>/g, '')
-                .replace(/&gt;/g, '>')
-                .trim();
-
-            return `
-                <div class="callout callout-${type.toLowerCase()}" style="border-left-color: ${config.color};">
-                    <div class="callout-header">
-                        ${iconSvg[config.icon]}
-                        <strong>${config.title}</strong>
-                    </div>
-                    <div class="callout-body">
-                        ${content}
-                    </div>
-                </div>
-            `.trim();
+            const config = calloutMap[type];
+            if (!config) return match;
+            return `<div class="callout callout-${type.toLowerCase()}" style="border-left-color: ${config.color};">` +
+                `<div class="callout-header">${iconSvg[config.icon]}<strong>${config.title}</strong></div>` +
+                `<div class="callout-body"><p>${content.trim()}</div></div>`;
         }
     );
-    
-    html = html.replace(/<blockquote>\s*<p>([\s\S]*?)<\/p>\s*<\/blockquote>/g, '<blockquote><p>$1</p></blockquote>');
-    return html;
 }
 
 function openLink(url) {
@@ -501,17 +545,12 @@ function copyToClipboard(text) {
     document.body.removeChild(textarea);
 }
 
-function showCopyFeedback(element) {
-    const originalHTML = element.innerHTML;
-    element.innerHTML = '<span style="color: var(--success)">✓</span>';
-    setTimeout(() => {
-        element.innerHTML = originalHTML;
-    }, 2000);
-}
+const LOG_DIR = '/storage/emulated/0/Download/COPG-VD/LOGS';
+const BACKUP_DIR = '/sdcard/Download/COPG-VD';
 
 async function saveLogToFile() {
     const output = logcatOutput || document.getElementById('output-logcat');
-    const logContent = output ? (output.innerText || output.textContent) : '';
+    const logContent = outputText(output);
 
     if (!logContent.trim()) {
         appendToOutput(t('msg_094'), 'warning', logcatOutput);
@@ -519,9 +558,9 @@ async function saveLogToFile() {
     }
 
     try {
-        await execCommand(`mkdir -p /storage/emulated/0/Download/COPG-VD/LOGS`);
-        let finalFilename = document.getElementById('save-log-popup').dataset.filename || await generateLogFilename();
-        await execCommand(`echo ${shq(logContent)} > ${shq(`/storage/emulated/0/Download/COPG-VD/LOGS/${finalFilename}`)}`);
+        const finalFilename = document.getElementById('save-log-popup').dataset.filename || await generateLogFilename();
+        await execCommand(`mkdir -p ${shq(LOG_DIR)}`);
+        await writeFile(`${LOG_DIR}/${finalFilename}`, logContent);
         appendToOutput(t('msg_088', {"finalFilename": finalFilename}), 'success', logcatOutput);
         return true;
     } catch (error) {
@@ -551,22 +590,23 @@ tail -n 60 /data/adb/COPG-VD/update.log 2>/dev/null || tail -n 60 "$D/COPG-VD.up
 echo; echo "[module logcat - last 120]"
 logcat -d -s COPG-VD 2>/dev/null | tail -n 120 || echo "(unavailable)"
 echo; echo "===== end ====="`;
-    return await execCommand(cmd);
+    return await execJob(cmd, 120000);
 }
 
 async function runDiagnostics() {
     const btn = document.getElementById('diag-run');
     const out = document.getElementById('output-diag');
-    const panel = document.getElementById('out-diag');
-    if (panel) panel.classList.remove('collapsed');
+    setToolPanel(document.getElementById('out-diag'), true);
     if (btn) btn.classList.add('loading');
     if (out) out.textContent = t('msg_diag_running');
+    const reveal = revealOutput(out);
     try {
         if (out) out.textContent = await gatherDiagnostics();
     } catch (e) {
         if (out) out.textContent = String(e);
     } finally {
         if (btn) btn.classList.remove('loading');
+        reveal();
     }
 }
 
@@ -574,12 +614,11 @@ async function exportOutputToDownload(text, prefix) {
     const target = document.getElementById('output-diag');
     if (!text || !text.trim()) { appendToOutput(t('msg_094'), 'warning', target); return; }
     try {
-        const dir = '/storage/emulated/0/Download/COPG-VD/LOGS';
-        await execCommand(`mkdir -p ${shq(dir)}`);
+        await execCommand(`mkdir -p ${shq(LOG_DIR)}`);
         const n = new Date(), pad = (x) => String(x).padStart(2, '0');
         const ts = `${n.getFullYear()}${pad(n.getMonth() + 1)}${pad(n.getDate())}-${pad(n.getHours())}${pad(n.getMinutes())}${pad(n.getSeconds())}`;
         const fn = `${prefix}-${ts}.txt`;
-        await execCommand(`echo ${shq(text)} > ${shq(dir + '/' + fn)}`);
+        await writeFile(`${LOG_DIR}/${fn}`, text);
         appendToOutput(t('msg_088', {"finalFilename": fn}), 'success', target);
     } catch (e) {
         appendToOutput(t('msg_078', {"error": e}), 'error', target);
@@ -588,44 +627,7 @@ async function exportOutputToDownload(text, prefix) {
 
 async function generateLogFilename() {
     try {
-        await execCommand(`mkdir -p /storage/emulated/0/Download/COPG-VD/LOGS`);
-        const now = new Date();
-        const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
-        const hours = now.getHours().toString().padStart(2, '0');
-        const minutes = now.getMinutes().toString().padStart(2, '0');
-        const seconds = now.getSeconds().toString().padStart(2, '0');
-        
-        let filename = "COPG-VD-LOG.txt";
-        const checkOriginal = await execCommand(`ls ${shq(`/storage/emulated/0/Download/COPG-VD/LOGS/${filename}`)} 2>/dev/null || echo "not_found"`);
-        
-        if (checkOriginal.trim() !== 'not_found') {
-            filename = `COPG-VD-LOG-${dateStr}.txt`;
-            const checkDated = await execCommand(`ls ${shq(`/storage/emulated/0/Download/COPG-VD/LOGS/${filename}`)} 2>/dev/null || echo "not_found"`);
-            
-            if (checkDated.trim() !== 'not_found') {
-                filename = `COPG-VD-LOG-${dateStr}-${hours}${minutes}.txt`;
-                const checkTime = await execCommand(`ls ${shq(`/storage/emulated/0/Download/COPG-VD/LOGS/${filename}`)} 2>/dev/null || echo "not_found"`);
-                
-                if (checkTime.trim() !== 'not_found') {
-                    filename = `COPG-VD-LOG-${dateStr}-${hours}${minutes}${seconds}.txt`;
-                    const checkSeconds = await execCommand(`ls ${shq(`/storage/emulated/0/Download/COPG-VD/LOGS/${filename}`)} 2>/dev/null || echo "not_found"`);
-                    
-                    if (checkSeconds.trim() !== 'not_found') {
-                        let counter = 1;
-                        let newFilename = `COPG-VD-LOG-${dateStr}-${hours}${minutes}${seconds}(${counter}).txt`;
-                        let checkNumbered = await execCommand(`ls ${shq(`/storage/emulated/0/Download/COPG-VD/LOGS/${newFilename}`)} 2>/dev/null || echo "not_found"`);
-                        
-                        while (checkNumbered.trim() !== 'not_found') {
-                            counter++;
-                            newFilename = `COPG-VD-LOG-${dateStr}-${hours}${minutes}${seconds}(${counter}).txt`;
-                            checkNumbered = await execCommand(`ls ${shq(`/storage/emulated/0/Download/COPG-VD/LOGS/${newFilename}`)} 2>/dev/null || echo "not_found"`);
-                        }
-                        filename = newFilename;
-                    }
-                }
-            }
-        }
-        return filename;
+        return await freeFilename(LOG_DIR, 'COPG-VD-LOG', '.txt');
     } catch (error) {
         appendToOutput(t('msg_061', {"error": error}), 'error');
         return "COPG-VD-LOG.txt";
@@ -634,111 +636,64 @@ async function generateLogFilename() {
 
 async function backupFile(filename) {
     try {
-        await execCommand(`mkdir -p /sdcard/Download/COPG-VD`);
-        const checkOriginal = await execCommand(`ls ${shq(`/sdcard/Download/COPG-VD/${filename}`)} 2>/dev/null || echo "not_found"`);
-        
-        let finalFilename = filename;
-        if (checkOriginal.trim() !== 'not_found') {
-            const now = new Date();
-            const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
-            const baseName = filename.split('.')[0];
-            const extension = filename.split('.')[1];
-            
-            let newFilename = `${baseName}-${dateStr}.${extension}`;
-            const checkDated = await execCommand(`ls ${shq(`/sdcard/Download/COPG-VD/${newFilename}`)} 2>/dev/null || echo "not_found"`);
-            
-            if (checkDated.trim() === 'not_found') {
-                finalFilename = newFilename;
-            } else {
-                const timeStr = now.toTimeString().slice(0, 5).replace(/:/g, '');
-                newFilename = `${baseName}-${dateStr}-${timeStr}.${extension}`;
-                let checkTime = await execCommand(`ls ${shq(`/sdcard/Download/COPG-VD/${newFilename}`)} 2>/dev/null || echo "not_found"`);
-                
-                if (checkTime.trim() === 'not_found') {
-                    finalFilename = newFilename;
-                } else {
-                    const fullTimeStr = now.toTimeString().slice(0, 8).replace(/:/g, '');
-                    newFilename = `${baseName}-${dateStr}-${fullTimeStr}.${extension}`;
-                    let checkFullTime = await execCommand(`ls ${shq(`/sdcard/Download/COPG-VD/${newFilename}`)} 2>/dev/null || echo "not_found"`);
-                    
-                    if (checkFullTime.trim() === 'not_found') {
-                        finalFilename = newFilename;
-                    } else {
-                        let counter = 1;
-                        let checkNumbered = await execCommand(`ls ${shq(`/sdcard/Download/COPG-VD/${newFilename}`)} 2>/dev/null || echo "not_found"`);
-                        
-                        while (checkNumbered.trim() !== 'not_found') {
-                            newFilename = `${baseName}-${dateStr}-${fullTimeStr}(${counter}).${extension}`;
-                            checkNumbered = await execCommand(`ls ${shq(`/sdcard/Download/COPG-VD/${newFilename}`)} 2>/dev/null || echo "not_found"`);
-                            counter++;
-                        }
-                        finalFilename = newFilename;
-                    }
-                }
-            }
-        }
-        
+        const dot = filename.lastIndexOf('.');
+        const finalFilename = await freeFilename(BACKUP_DIR, filename.slice(0, dot), filename.slice(dot));
         // Config lives in the dedicated dir since v6.11; fall back to the legacy root path.
-        await execCommand(`S=${shq(`/data/adb/COPG-VD/${filename}`)}; [ -f "$S" ] || S=${shq(`/data/adb/${filename}`)}; cp "$S" ${shq(`/sdcard/Download/COPG-VD/${finalFilename}`)}`);
-        appendToOutput(t('msg_049', {"finalFilename": finalFilename}), 'success');
+        await execCommand(`S=${shq(`/data/adb/COPG-VD/${filename}`)}; [ -f "$S" ] || S=${shq(`/data/adb/${filename}`)}; cp "$S" ${shq(`${BACKUP_DIR}/${finalFilename}`)}`);
+        appendToOutput(t('msg_049', {"finalFilename": finalFilename}), 'success', backupOutput());
         return true;
     } catch (error) {
-        appendToOutput(t('msg_066', {"filename": filename, "error": error}), 'error');
+        appendToOutput(t('msg_066', {"filename": filename, "error": error}), 'error', backupOutput());
         return false;
     }
 }
 
-function showBackupPopup() {
-    activeOutput = openToolOutput('output-backup', false);
-    showPopup('backup-popup');
-}
+function backupOutput() { return document.getElementById('output-backup'); }
 
-function closeBackupPopup() {
-    closePopup('backup-popup');
+function showBackupPopup() {
+    openToolOutput('output-backup', false);
+    showPopup('backup-popup');
 }
 
 async function startLogcat(e) {
     if (e) e.stopPropagation();
     if (logcatRunning) return;
-
+    logcatRunning = true;
+    const gen = ++logcatGen;
+    logcatOutput = openToolOutput('output-logcat');
+    appendToOutput(t('msg_100'), 'info', logcatOutput);
+    logcatReveal = revealOutput(logcatOutput);
+    document.getElementById('start-logcat').style.display = 'none';
+    document.getElementById('stop-logcat').style.display = '';
     try {
-        logcatOutput = openToolOutput('output-logcat');
-        appendToOutput(t('msg_100'), 'info', logcatOutput);
-        logcatRunning = true;
-        document.getElementById('start-logcat').style.display = 'none';
-        document.getElementById('stop-logcat').style.display = '';
-
-        await execCommand("logcat -c");
-        readLogcat();
+        const since = (await execCommand("date '+%m-%d %H:%M:%S.000'")).trim();
+        readLogcat(gen, since, new Set());
     } catch (error) {
-        appendToOutput(t('msg_080', {"error": error}), 'error', logcatOutput);
+        appendToOutput(t('msg_080', {"error": errText(error)}), 'error', logcatOutput);
         stopLogcat();
     }
 }
 
-async function readLogcat() {
-    if (!logcatRunning) return;
-
+// Follow the module's log from `since` without clearing the device's log. logcat -T is inclusive, so
+// `seen` holds the lines already shown for that same instant. gen ties the loop to its session: a stop
+// and quick restart must not leave two loops running.
+async function readLogcat(gen, since, seen) {
+    if (gen !== logcatGen) return;
     try {
-        const logs = await execCommand("logcat -d -s COPG-VD");
-        if (logs && logs.trim()) {
-            const lines = logs.split('\n');
-            lines.forEach(line => {
-                if (line.trim()) {
-                    let logType = 'info';
-                    if (line.includes(' E ') || line.includes('ERROR')) logType = 'error';
-                    else if (line.includes(' W ') || line.includes('WARN')) logType = 'warning';
-                    appendToOutput(line.trim(), logType, logcatOutput);
-                }
-            });
-        }
-
-        await execCommand("logcat -c");
-        if (logcatRunning) {
-            setTimeout(readLogcat, 10);
-        }
+        const logs = await execCommand(`logcat -d -v threadtime -s COPG-VD -T ${shq(since)}`);
+        if (gen !== logcatGen) return;
+        logs.split('\n').forEach((line) => {
+            const at = line.match(/^(\d\d-\d\d \d\d:\d\d:\d\d\.\d+)\s+\d+\s+\d+\s+([A-Z])\s/);
+            if (!at || seen.has(line)) return;   // logcat's own separators carry no timestamp
+            if (at[1] !== since) { since = at[1]; seen = new Set(); }
+            seen.add(line);
+            appendToOutput(line.trim(), at[2] === 'E' || at[2] === 'F' ? 'error' : at[2] === 'W' ? 'warning' : 'info', logcatOutput);
+        });
+        logcatReveal();
+        logcatTimer = setTimeout(() => readLogcat(gen, since, seen), 1000);
     } catch (error) {
-        appendToOutput(t('msg_089', {"error": error}), 'error', logcatOutput);
+        if (gen !== logcatGen) return;
+        appendToOutput(t('msg_089', {"error": errText(error)}), 'error', logcatOutput);
         stopLogcat();
     }
 }
@@ -746,18 +701,13 @@ async function readLogcat() {
 function stopLogcat(e) {
     if (e) e.stopPropagation();
     if (!logcatRunning) return;
-
     logcatRunning = false;
-    try {
-        execCommand("logcat -c").catch(() => {});
-        appendToOutput(t('msg_090'), 'info', logcatOutput);
-    } catch (error) {
-        appendToOutput(t('msg_062', {"error": error}), 'error', logcatOutput);
-    } finally {
-        document.getElementById('start-logcat').style.display = '';
-        document.getElementById('stop-logcat').style.display = 'none';
-        showSaveLogPopup();
-    }
+    logcatGen++;
+    clearTimeout(logcatTimer);
+    appendToOutput(t('msg_090'), 'info', logcatOutput);
+    document.getElementById('start-logcat').style.display = '';
+    document.getElementById('stop-logcat').style.display = 'none';
+    showSaveLogPopup();
 }
 
 async function showSaveLogPopup() {
@@ -784,8 +734,7 @@ function toggleTheme() {
 }
 
 function appendToOutput(content, type = 'info', target) {
-    const output = target || activeOutput;
-    if (!output) { showToast(content, type); return; }
+    if (!target) { showToast(content, type); return; }
     const logEntry = document.createElement('div');
 
     let colorClass = 'log-info';
@@ -831,8 +780,8 @@ function appendToOutput(content, type = 'info', target) {
     logEntry.appendChild(icon);
     logEntry.appendChild(document.createTextNode(
         ` ${new Date().toLocaleTimeString()} - ${content.replace(/^\[.\]\s*/i, '')}`));
-    output.appendChild(logEntry);
-    const body = output.closest('.tool-output-body');
+    target.appendChild(logEntry);
+    const body = target.closest('.tool-output-body');
     if (body) body.scrollTop = body.scrollHeight;
 }
 
@@ -840,13 +789,29 @@ function openToolOutput(bodyId, clear = true) {
     const output = document.getElementById(bodyId);
     if (!output) return null;
     if (clear) output.innerHTML = '';
-    const panel = output.closest('.tool-output');
-    if (panel) {
-        panel.classList.remove('collapsed');
-        const icon = panel.querySelector('.toggle-icon');
-        if (icon) icon.classList.add('expanded');
-    }
+    setToolPanel(output.closest('.tool-output'), true);
     return output;
+}
+
+// A result opens below its button, which can be past the end of a phone's screen: bring it into view. The
+// returned function does it again once the result has grown, unless the user has scrolled in the meantime.
+function revealOutput(output) {
+    const panel = output && output.closest('.tool-output');
+    if (!panel) return () => {};
+    panel.scrollIntoView({ block: 'nearest' });
+    let top = panel.getBoundingClientRect().top;
+    return () => {
+        if (Math.abs(panel.getBoundingClientRect().top - top) > 2) return;
+        panel.scrollIntoView({ block: 'nearest' });
+        top = panel.getBoundingClientRect().top;
+    };
+}
+
+function setToolPanel(panel, open) {
+    if (!panel) return;
+    panel.classList.toggle('collapsed', !open);
+    const title = panel.querySelector('.tool-output-title');
+    if (title) title.setAttribute('aria-expanded', String(open));
 }
 
 function showToast(content, type = 'info') {
@@ -883,43 +848,58 @@ async function migrateDataDir() {
     } catch (e) {}
 }
 
-async function readSetting(key) {
+async function loadUpdateStatus() {
     try {
-        return (await execCommand(`tr -d '\\n' < ${shq(CONFIG_FILE)} 2>/dev/null | grep -o '"COPG-VD-Settings"[[:space:]]*:[[:space:]]*{[^}]*}' | grep -oE '"${key}"[[:space:]]*:[[:space:]]*("[^"]*"|true|false)' | head -n1 | sed 's/.*:[[:space:]]*//; s/"//g'`)).trim();
-    } catch (e) { return ''; }
-}
-
-async function loadToggleStates() {
-    try {
-        const resetpropToggle = document.getElementById('toggle-resetprop');
-        const autoupdateToggle = document.getElementById('toggle-autoupdate');
-        resetpropToggle.checked = (await readSetting('resetprop')) !== 'false';
-        autoupdateToggle.checked = (await readSetting('autoupdate')) !== 'false';
-        const st = (await execCommand("cat /data/adb/COPG-VD/update.status 2>/dev/null")).trim();
+        const st = (await execCommand("cat /data/adb/COPG-VD/update.status 2>/dev/null || true")).trim();
         const su = document.getElementById('autoupdate-status');
         if (su) {
             if (/^no-network/.test(st)) { su.textContent = '⚠ ' + t('ui_autoupdate_failed') + ' (' + st.replace(/^no-network\s*/, '') + ')'; su.style.color = 'var(--warn)'; }
             else if (/^ok/.test(st)) { su.textContent = '✓ ' + t('ui_autoupdate_ok') + ' ' + st.replace(/^ok\s*/, ''); su.style.color = ''; }
             else { su.textContent = ''; }
         }
-        await loadVersionPolicy();
     } catch (error) {
         appendToOutput(t('msg_072') + error, 'error');
     }
 }
 
-async function loadConfig() {
+// The boot updater and the fetch script rewrite this file too, so nothing here trusts a copy read earlier.
+async function readConfigFile() {
+    const F = shq(CONFIG_FILE);
+    const out = await execCommand(`if [ -e ${F} ]; then cksum < ${F}; cat ${F}; else echo absent; echo '{}'; fi`);
+    const eol = out.indexOf('\n');
+    return { sum: out.slice(0, eol).trim(), config: parseConfig(out.slice(eol + 1)) };
+}
+
+async function loadConfig(quiet = false) {
     try {
-        const configContent = await execCommand(`cat ${shq(CONFIG_FILE)}`);
-        const parsedConfig = JSON.parse(configContent);
-        currentConfig = parsedConfig;
-        configKeyOrder = Object.keys(parsedConfig);
-        appendToOutput(t('msg_054'), 'success');
+        currentConfig = (await inConfigQueue(readConfigFile)).config;   // after the changes still being saved
+        configState = 'ready';
+        if (!quiet) appendToOutput(t('msg_054'), 'success');
     } catch (error) {
-        appendToOutput(t('msg_070') + error, 'error');
+        appendToOutput(t('msg_070') + errText(error), 'error');
         currentConfig = {};
-        configKeyOrder = [];
+        configState = 'failed';
     }
+}
+
+// What to show in place of the profile while there is none to show.
+function configStateText() {
+    return configState === 'loading' ? t('ui_019') : t('msg_070').replace(/[\s:：]+$/, '');
+}
+
+function parseConfig(raw) {
+    const cfg = JSON.parse(raw);
+    if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) throw new Error(t('msg_cfg_invalid'));
+    return cfg;
+}
+
+// Repaint every view that mirrors the config, after it was replaced on disk (fetch, update, restore).
+async function reloadConfigViews() {
+    await loadConfig(true);
+    loadScopeSettings();
+    renderDeviceList(true);   // what the user is typing stays
+    await loadUpdateStatus();
+    checkRebootPending();
 }
 
 const DEVICE_FIELDS = [
@@ -946,13 +926,43 @@ const DEVICE_LABELS = Object.fromEntries(DEVICE_FIELDS);
 const DEVICE_STATE_LABELS = { spoof: 'ui_st_spoof', skip: 'ui_st_skip', empty: 'ui_st_empty', 'null': 'ui_st_null', global: 'ui_st_global' };
 const devStateNeedsValue = (s) => s === 'spoof' || s === 'global';
 
-function renderDeviceList() {
+let deviceDirty = false;   // the form holds edits that are not saved yet
+let drawnForm = {};        // the form as it was drawn from the config, before any edit
+
+function readDeviceForm(deviceList) {
+    const form = {};
+    deviceList.querySelectorAll('.dev-field[data-key]').forEach((row) => {
+        const checked = row.querySelector('input[type="radio"]:checked');
+        form[row.dataset.key] = { state: checked ? checked.value : 'skip', value: row.querySelector('.dev-value').value };
+    });
+    return form;
+}
+
+// The fields the user has changed since the form was drawn. The others may be older than what is on disk.
+function editedFields(form) {
+    const same = (a, b) => a && b && a.state === b.state && (!devStateNeedsValue(a.state) || a.value.trim() === b.value.trim());
+    return Object.fromEntries(Object.entries(form).filter(([key, field]) => !same(field, drawnForm[key])));
+}
+
+// keepEdits repaints (tab switch, language change) without losing what the user typed and did not save.
+function renderDeviceList(keepEdits = false) {
     const deviceList = document.getElementById('device-list');
     if (!deviceList) return appendToOutput(t('msg_063'), 'error');
+    const draft = (keepEdits && deviceDirty) ? editedFields(readDeviceForm(deviceList)) : {};
+    if (!keepEdits) deviceDirty = false;
+    drawnForm = {};
     const profile = currentConfig['COPG-VD'] || {};
     const delList = Array.isArray(currentConfig['COPG-VD-Delete']) ? currentConfig['COPG-VD-Delete'] : [];
     const globList = Array.isArray(currentConfig['global_fields']) ? currentConfig['global_fields'] : [];
     deviceList.innerHTML = '';
+    if (configState !== 'ready') {   // a form drawn now would read as an empty profile, and saving it would erase the real one
+        const note = document.createElement('p');
+        note.className = 'toggle-hint';
+        note.setAttribute('role', 'status');
+        note.textContent = configStateText();
+        deviceList.appendChild(note);
+        return;
+    }
 
     const stateOf = (key) => {
         if (globList.includes(key) && !DEVICE_LOCKED.includes(key)) return 'global';
@@ -977,12 +987,13 @@ function renderDeviceList() {
             phead.className = 'dev-field-head';
             const plab = document.createElement('label');
             plab.className = 'dev-field-label';
+            plab.id = 'dev-lbl-policy';
             plab.textContent = t('ui_version_policy');
             const pinfo = document.createElement('button');
             pinfo.type = 'button';
             pinfo.className = 'info-btn-item';
             pinfo.dataset.info = 'version_spoof';
-            pinfo.setAttribute('aria-label', 'Info');
+            pinfo.setAttribute('aria-label', t('ui_info_btn'));
             pinfo.textContent = '?';
             phead.appendChild(plab);
             phead.appendChild(pinfo);
@@ -995,7 +1006,7 @@ function renderDeviceList() {
                 o.value = v; o.textContent = t(k);
                 psel.appendChild(o);
             });
-            psel.addEventListener('change', (e) => setVersionPolicy(e.target.value, e.target));
+            psel.addEventListener('change', (e) => chooseVersionPolicy(e.target.value));
             const phint = document.createElement('small');
             phint.id = 'version-rom-hint';
             phint.className = 'toggle-hint';
@@ -1003,12 +1014,13 @@ function renderDeviceList() {
             prow.appendChild(psel);
             prow.appendChild(phint);
             sec.appendChild(prow);
-            if (typeof loadVersionPolicy === 'function') loadVersionPolicy();
+            nameControl(psel, plab);
             csEnhance(psel);
         }
 
         keys.forEach((key) => {
-            const st = stateOf(key);
+            drawnForm[key] = { state: stateOf(key), value: profile[key] != null ? String(profile[key]) : '' };
+            const { state: st, value } = draft[key] || drawnForm[key];
             const allowed = DEVICE_LOCKED.includes(key) ? ['spoof', 'skip'] : ['spoof', 'skip', 'empty', 'null', 'global'];
             const row = document.createElement('div');
             row.className = 'dev-field';
@@ -1019,12 +1031,13 @@ function renderDeviceList() {
             head.className = 'dev-field-head';
             const lab = document.createElement('label');
             lab.className = 'dev-field-label';
+            lab.id = 'dev-lbl-' + key;
             lab.textContent = t(DEVICE_LABELS[key]);
             const info = document.createElement('button');
             info.type = 'button';
             info.className = 'info-btn-item';
             info.dataset.info = 'states';
-            info.setAttribute('aria-label', 'Info');
+            info.setAttribute('aria-label', t('ui_info_btn'));
             info.textContent = '?';
             head.appendChild(lab);
             head.appendChild(info);
@@ -1033,12 +1046,15 @@ function renderDeviceList() {
             inp.type = 'text';
             inp.className = 'dev-value';
             inp.dataset.key = key;
-            inp.value = (profile[key] != null && profile[key] !== '') ? profile[key] : '';
+            inp.value = value;
+            inp.setAttribute('aria-labelledby', lab.id);
+            inp.addEventListener('input', () => { deviceDirty = true; });
             inp.style.display = devStateNeedsValue(st) ? '' : 'none';
 
             const states = document.createElement('div');
             states.className = 'dev-states';
             states.setAttribute('role', 'radiogroup');
+            states.setAttribute('aria-labelledby', lab.id);
             allowed.forEach((s) => {
                 const opt = document.createElement('label');
                 opt.className = 'dev-st';
@@ -1053,6 +1069,7 @@ function renderDeviceList() {
                 opt.appendChild(r);
                 opt.appendChild(span);
                 r.addEventListener('change', () => {
+                    deviceDirty = true;
                     states.querySelectorAll('.dev-st').forEach((e) => e.classList.remove('on'));
                     opt.classList.add('on');
                     row.dataset.state = s;
@@ -1076,406 +1093,152 @@ function renderDeviceList() {
         });
         deviceList.appendChild(sec);
     });
+    loadVersionPolicy();
 }
 
 async function saveDeviceInline() {
     const deviceList = document.getElementById('device-list');
-    const profile = Object.assign({}, currentConfig['COPG-VD'] || {});
-    const fieldKeys = DEVICE_FIELDS.map(([k]) => k);
-    let delList = (Array.isArray(currentConfig['COPG-VD-Delete']) ? currentConfig['COPG-VD-Delete'] : []).filter((k) => !fieldKeys.includes(k));
-    let globList = (Array.isArray(currentConfig['global_fields']) ? currentConfig['global_fields'] : []).filter((k) => !fieldKeys.includes(k));
-
-    deviceList.querySelectorAll('.dev-field').forEach((row) => {
-        const key = row.dataset.key;
-        const checked = row.querySelector('input[type="radio"]:checked');
-        const inp = row.querySelector('.dev-value');
-        const st = checked ? checked.value : 'skip';
-        const val = inp ? inp.value.trim() : '';
-        delete profile[key];
-        if (st === 'spoof' || st === 'global') {
-            if (val === '') return;
-            profile[key] = val;
-            if (st === 'global') globList.push(key);
-        } else if (st === 'empty') {
-            profile[key] = '';
-        } else if (st === 'null') {
-            delList.push(key);
-        }
-    });
-
-    currentConfig['COPG-VD'] = profile;
-    if (!configKeyOrder.includes('COPG-VD')) configKeyOrder.push('COPG-VD');
-    if (delList.length) { currentConfig['COPG-VD-Delete'] = delList; if (!configKeyOrder.includes('COPG-VD-Delete')) configKeyOrder.push('COPG-VD-Delete'); }
-    else delete currentConfig['COPG-VD-Delete'];
-    if (globList.length) { currentConfig['global_fields'] = globList; if (!configKeyOrder.includes('global_fields')) configKeyOrder.push('global_fields'); }
-    else delete currentConfig['global_fields'];
-
+    const form = readDeviceForm(deviceList);
+    if (!Object.keys(form).length) { appendToOutput(configStateText(), 'warning'); return; }
+    const edited = editedFields(form);
+    if (!Object.keys(edited).length) { appendToOutput(t('msg_no_changes'), 'info'); return; }   // nothing to write, no reason to restart Google
+    const inForm = (key) => key in edited;
+    try {
+        await updateConfig((cfg) => {
+            const profile = cfg['COPG-VD'] = cfg['COPG-VD'] || {};
+            const listOf = (name) => (Array.isArray(cfg[name]) ? cfg[name] : []).filter((k) => !inForm(k));
+            const deleted = listOf('COPG-VD-Delete');
+            const globals = listOf('global_fields');
+            for (const [key, field] of Object.entries(edited)) {
+                const value = field.value.trim();
+                delete profile[key];
+                if (field.state === 'null') deleted.push(key);
+                else if (field.state === 'empty') profile[key] = '';
+                else if (devStateNeedsValue(field.state) && value) {
+                    profile[key] = value;
+                    if (field.state === 'global') globals.push(key);
+                }
+            }
+            if (deleted.length) cfg['COPG-VD-Delete'] = deleted; else delete cfg['COPG-VD-Delete'];
+            if (globals.length) cfg['global_fields'] = globals; else delete cfg['global_fields'];
+        });
+    } catch (error) {
+        return;   // already reported; the form keeps the edits
+    }
+    // repaint from what was saved, unless the user kept typing meanwhile
+    if (JSON.stringify(readDeviceForm(deviceList)) === JSON.stringify(form)) renderDeviceList();
+    else for (const key of Object.keys(edited)) drawnForm[key] = form[key];   // what was saved is what the next save compares against
     fillIdentityPlate();
-    try {
-        await saveConfig();
-        appendToOutput(t('msg_056', {"deviceName": profile.DEVICE || 'COPG-VD'}), 'success');
-    } catch (error) {
-        appendToOutput(t('msg_077', {"error": error}), 'error');
-    }
+    appendToOutput(t('msg_056', {"deviceName": currentConfig['COPG-VD'].DEVICE || 'COPG-VD'}), 'success');
 }
 
-function editDeviceHandler(e) {
-    editDevice(e.currentTarget.dataset.device);
-}
-
-function closePopup(popupId) {
+function closePopup(popupId, after) {
     const popup = document.getElementById(popupId);
-    if (popup) {
-        const content = popup.querySelector('.popup-content');
-        content.classList.add('popup-exit');
-        content.addEventListener('animationend', () => {
-            popup.style.display = 'none';
-            content.classList.remove('popup-exit');
-        }, { once: true });
-    }
-}
-
-function editDevice(deviceKey) {
-    openDeviceModal(deviceKey);
-}
-
-function openDeviceModal(deviceKey = null) {
-    const modal = document.getElementById('device-modal');
-    const title = document.getElementById('device-modal-title');
-    const form = document.getElementById('device-form');
-    
-    form.querySelectorAll('input').forEach(field => {
-        field.classList.remove('error');
-        const existingError = field.nextElementSibling;
-        if (existingError && existingError.classList.contains('error-message')) {
-            existingError.remove();
-        }
-    });
-    
-    if (deviceKey) {
-        title.textContent = 'Edit Device Profile';
-        editingDevice = deviceKey;
-        const deviceData = currentConfig[deviceKey];
-        document.getElementById('device-name').value = deviceData.DEVICE || '';
-        document.getElementById('device-brand').value = deviceData.BRAND || '';
-        document.getElementById('device-model').value = deviceData.MODEL || '';
-        document.getElementById('device-product').value = deviceData.PRODUCT || '';
-        document.getElementById('device-manufacturer').value = deviceData.MANUFACTURER || '';
-        document.getElementById('device-fingerprint').value = deviceData.FINGERPRINT || '';
-        document.getElementById('device-board').value = deviceData.BOARD || '';
-        document.getElementById('device-bootloader').value = deviceData.BOOTLOADER || '';
-        document.getElementById('device-hardware').value = deviceData.HARDWARE || '';
-        document.getElementById('device-id').value = deviceData.ID || '';
-        document.getElementById('device-display').value = deviceData.DISPLAY || '';
-        document.getElementById('device-host').value = deviceData.HOST || '';
-        document.getElementById('device-android-version').value = deviceData.ANDROID_VERSION || '';
-        document.getElementById('device-sdk-int').value = deviceData.SDK_INT || '';
-        document.getElementById('device-incremental').value = deviceData.INCREMENTAL || '';
-        document.getElementById('device-timestamp').value = deviceData.TIMESTAMP || '';
-        document.getElementById('device-security_patch').value = deviceData.SECURITY_PATCH || '';
-        document.getElementById('device-preview_sdk').value = deviceData.PREVIEW_SDK || '';
-        document.getElementById('device-sdk_full').value = deviceData.SDK_FULL || '';
-        document.getElementById('device-codename').value = deviceData.CODENAME || '';
-        document.getElementById('device-user').value = deviceData.USER || '';
-        document.getElementById('device-sdk_fingerprint').value = deviceData.SDK_FINGERPRINT || '';
-        setupAndroidSdkLink();
-    } else {
-        title.textContent = 'Add New Device Profile';
-        editingDevice = null;
-        form.reset();
-        setupAndroidSdkLink();
-    }
-    
-    modal.style.display = 'flex';
-    requestAnimationFrame(() => {
-        modal.querySelector('.modal-content').classList.add('modal-enter');
-    });
-}
-
-function setupAndroidSdkLink() {
-    const androidInput = document.getElementById('device-android-version');
-    const sdkInput = document.getElementById('device-sdk-int');
-    
-    if (!androidInput || !sdkInput) return;
-    
-    const newAndroidInput = androidInput.cloneNode(true);
-    const newSdkInput = sdkInput.cloneNode(true);
-    
-    androidInput.parentNode.replaceChild(newAndroidInput, androidInput);
-    sdkInput.parentNode.replaceChild(newSdkInput, sdkInput);
-    
-    function getSdkFromAndroid(androidValue) {
-        const cleanVersion = androidValue.replace(/[^0-9.L]/g, '');
-        
-        if (androidToSdkMapping[cleanVersion]) {
-            return androidToSdkMapping[cleanVersion];
-        }
-        
-        const mainVersion = cleanVersion.split('.')[0];
-        if (androidToSdkMapping[mainVersion]) {
-            return androidToSdkMapping[mainVersion];
-        }
-        
-        if (cleanVersion.endsWith('L')) {
-            const withoutL = cleanVersion.slice(0, -1);
-            if (androidToSdkMapping[withoutL]) {
-                return androidToSdkMapping[withoutL];
-            }
-        }
-        
-        return null;
-    }
-    
-    function getAndroidFromSdk(sdkValue) {
-        const cleanSdk = sdkValue.replace(/[^0-9]/g, '');
-        
-        if (sdkToAndroidMapping[cleanSdk]) {
-            return sdkToAndroidMapping[cleanSdk];
-        }
-        
-        for (const [android, sdk] of Object.entries(androidToSdkMapping)) {
-            if (sdk.toString() === cleanSdk) {
-                return android.split('.')[0];
-            }
-        }
-        
-        return null;
-    }
-    
-    newAndroidInput.addEventListener('input', function(e) {
-        const androidValue = e.target.value.trim();
-        if (!androidValue) return;
-        
-        const suggestedSdk = getSdkFromAndroid(androidValue);
-        if (suggestedSdk) {
-            const currentSdk = newSdkInput.value.trim();
-            if (!currentSdk || currentSdk === suggestedSdk.toString()) {
-                newSdkInput.value = suggestedSdk;
-                highlightField(newSdkInput);
-            }
-        }
-    });
-    
-    newSdkInput.addEventListener('input', function(e) {
-        const sdkValue = e.target.value.trim();
-        if (!sdkValue) return;
-        
-        const suggestedAndroid = getAndroidFromSdk(sdkValue);
-        if (suggestedAndroid) {
-            const currentAndroid = newAndroidInput.value.trim();
-            if (!currentAndroid || currentAndroid === suggestedAndroid) {
-                newAndroidInput.value = suggestedAndroid;
-                highlightField(newAndroidInput);
-            }
-        }
-    });
-    
-    function highlightField(field) {
-        field.classList.add('suggested-value');
-        setTimeout(() => {
-            field.classList.remove('suggested-value');
-        }, 3000);
-    }
-    
-    newAndroidInput.addEventListener('focus', function() {
-        this.classList.remove('suggested-value');
-    });
-    
-    newSdkInput.addEventListener('focus', function() {
-        this.classList.remove('suggested-value');
-    });
-}
-
-async function saveDevice(e) {
-    e.preventDefault();
-    
-    const form = document.getElementById('device-form');
-    const requiredFieldIds = [
-        'device-name',
-        'device-brand',
-        'device-model',
-        'device-product',
-        'device-manufacturer',
-        'device-fingerprint',
-        'device-board',
-        'device-bootloader',
-        'device-hardware',
-        'device-id',
-        'device-display',
-        'device-host',
-        'device-incremental',
-        'device-timestamp',
-        'device-security_patch',
-        'device-preview_sdk',
-        'device-sdk_full',
-        'device-codename',
-        'device-user',
-        'device-sdk_fingerprint'
-    ];
-    let hasError = false;
-    const missingFields = [];
-    
-    requiredFieldIds.forEach(id => {
-        const field = document.getElementById(id);
-        if (field) {
-            field.classList.remove('error');
-            const existingError = field.nextElementSibling;
-            if (existingError && existingError.classList.contains('error-message')) {
-                existingError.remove();
-            }
-        }
-    });
-    
-    requiredFieldIds.forEach(id => {
-        const field = document.getElementById(id);
-        if (field && !field.value.trim()) {
-            field.classList.add('error');
-            const errorMessage = document.createElement('span');
-            errorMessage.className = 'error-message';
-            errorMessage.textContent = 'This field is required';
-            field.insertAdjacentElement('afterend', errorMessage);
-            hasError = true;
-            missingFields.push(field.labels[0]?.textContent || id);
-        }
-    });
-    
-    if (hasError) {
-        const popupMessage = missingFields.length > 0 
-            ? `Please fill in the following fields: ${missingFields.join(', ')}`
-            : 'Please correct the errors in the form';
-        appendToOutput(popupMessage, 'error');
-        document.getElementById('error-message').textContent = popupMessage;
-        showPopup('error-popup');
-        return;
-    }
-    
-    const deviceName = document.getElementById('device-name').value.trim();
-    const brand = document.getElementById('device-brand').value.trim() || 'Undefined';
-    const model = document.getElementById('device-model').value.trim() || 'Undefined';
-    const product = document.getElementById('device-product').value.trim() || 'Undefined';
-    const board = document.getElementById('device-board').value.trim() || 'Undefined';
-    const bootloader = document.getElementById('device-bootloader').value.trim() || 'Undefined';
-    const hardware = document.getElementById('device-hardware').value.trim() || 'Undefined';
-    const id = document.getElementById('device-id').value.trim() || 'Undefined';
-    const display = document.getElementById('device-display').value.trim() || 'Undefined';
-    const host = document.getElementById('device-host').value.trim() || 'Undefined';
-    const manufacturer = document.getElementById('device-manufacturer').value.trim() || 'Undefined';
-    const fingerprint = document.getElementById('device-fingerprint').value.trim() || 'Undefined';
-    const incremental = document.getElementById('device-incremental').value.trim() || 'Undefined';
-    const timestamp = document.getElementById('device-timestamp').value.trim() || 'Undefined';
-    const security_patch = document.getElementById('device-security_patch').value.trim() || 'Undefined';
-    const androidVersion = document.getElementById('device-android-version').value.trim();
-    const sdkInt = document.getElementById('device-sdk-int').value.trim();
-    const preview_sdk = document.getElementById('device-preview_sdk').value.trim() || 'Undefined';
-    const sdk_full = document.getElementById('device-sdk_full').value.trim() || 'Undefined';
-    const codename = document.getElementById('device-codename').value.trim() || 'Undefined';
-    const user = document.getElementById('device-user').value.trim() || 'Undefined';
-    const sdk_fingerprint = document.getElementById('device-sdk_fingerprint').value.trim() || 'Undefined';
-    
-    const deviceData = {
-        BRAND: brand,
-        DEVICE: deviceName,
-        MANUFACTURER: manufacturer,
-        MODEL: model,
-        FINGERPRINT: fingerprint,
-        PRODUCT: product,
-        BOARD: board,
-        BOOTLOADER: bootloader,
-        HARDWARE: hardware,
-        ID: id,
-        DISPLAY: display,
-        HOST: host,
-        INCREMENTAL: incremental,
-        TIMESTAMP: timestamp,
-        SECURITY_PATCH: security_patch,
-        PREVIEW_SDK: preview_sdk,
-        SDK_FULL: sdk_full,
-        CODENAME: codename,
-        USER: user,
-        SDK_FINGERPRINT: sdk_fingerprint
+    if (!popup || popup._exit || getComputedStyle(popup).display === 'none') return;
+    const content = popup.querySelector('.popup-content');
+    popup._exit = (e) => {
+        if (e.target !== content) return;   // animationend bubbles up from children
+        content.removeEventListener('animationend', popup._exit);
+        clearTimeout(popup._exitTimer);
+        popup._exit = null;
+        popup.style.display = 'none';
+        content.classList.remove('popup-exit');
+        if (after) after();
     };
-    
-    if (androidVersion) {
-        deviceData.ANDROID_VERSION = androidVersion;
-    }
-    
-    if (sdkInt) {
-        deviceData.SDK_INT = sdkInt;
-    }
-    
-    try {
-        const deviceKey = 'COPG-VD';
-        currentConfig[deviceKey] = deviceData;
-        
-        if (!configKeyOrder.includes(deviceKey)) {
-            configKeyOrder.push(deviceKey);
-        }
-        
-        await saveConfig();
-        closeModal('device-modal');
-        renderDeviceList();
-        appendToOutput(
-            t('msg_056', {"deviceName": deviceName}),
-            'success'
-        );
-    } catch (error) {
-        appendToOutput(t('msg_077', {"error": error}), 'error');
-    }
+    content.addEventListener('animationend', popup._exit);
+    popup._exitTimer = setTimeout(() => { if (popup._exit) popup._exit({ target: content }); }, 500);   // if the animation never runs
+    content.classList.add('popup-exit');
+    popupClosed(popup);
 }
 
-async function saveConfig() {
-    try {
-        const orderedConfig = {};
-        for (const key of configKeyOrder) {
-            if (currentConfig[key] !== undefined) {
-                orderedConfig[key] = currentConfig[key];
-            }
-        }
-        
-        for (const key of Object.keys(currentConfig)) {
-            if (!configKeyOrder.includes(key)) {
-                configKeyOrder.push(key);
-                orderedConfig[key] = currentConfig[key];
-            }
-        }
-        const configStr = JSON.stringify(orderedConfig, null, 2);
-        
-        await execCommand(`printf '%s\\n' ${shq(configStr)} > ${shq(CONFIG_FILE)}`);
-        await execCommand(`chmod 644 ${shq(CONFIG_FILE)}`);
+// Everything that writes the config file runs one at a time, in call order.
+let configQueue = Promise.resolve();
+let configPending = 0;
+function inConfigQueue(job) {
+    configPending++;
+    const run = configQueue.then(job).finally(() => { configPending--; });
+    configQueue = run.catch(() => {});
+    return run;
+}
 
-        await restartGoogleStack();
-        
-        try {
-            await execCommand(`chcon u:object_r:system_file:s0 ${shq(CONFIG_FILE)}`);
-        } catch (selinuxError) {
-            console.warn('Could not set SELinux context:', selinuxError);
-        }
-        
-        appendToOutput(t('msg_055'), 'info');
+// The control the user has just used, known only while its own event is being handled.
+let usedControl = null;
+for (const type of ['click', 'change']) {
+    document.addEventListener(type, (e) => {
+        const el = e.target;
+        if (!el || !el.matches || !el.matches('input[type="checkbox"], select')) return;
+        usedControl = el;
+        setTimeout(() => { if (usedControl === el) usedControl = null; }, 0);
+    }, true);
+}
+
+// A change waits in the queue while an update or another save runs. Show that on its control if it takes a
+// moment. Returns the function that ends it.
+function markSaving(control) {
+    const el = control && (control._csTrig || control.closest('.switch'));
+    if (!el) return () => {};
+    const token = el._saving = {};   // a newer change on the same control takes the mark over
+    const show = (on) => { el.classList.toggle('saving', on); if (on) control.setAttribute('aria-busy', 'true'); else control.removeAttribute('aria-busy'); };
+    const timer = setTimeout(() => { if (el._saving === token) show(true); }, 300);
+    return () => { clearTimeout(timer); if (el._saving === token) show(false); };
+}
+
+const CONFIG_PERMS = 'chmod 644 "$T" && { chcon u:object_r:system_file:s0 "$T" 2>/dev/null || true; } && ';
+
+// Apply one change on top of what is on disk now. The write goes through only if the file is still the one
+// that was read (another process may replace it in between), otherwise it is read and applied again. A file
+// that cannot be read or parsed is never overwritten.
+async function updateConfig(mutate, restartStack = true) {
+    const wasReady = configState === 'ready';
+    const saved = markSaving(usedControl);
+    try {
+        await inConfigQueue(async () => {
+            for (let attempt = 1; ; attempt++) {
+                let disk;
+                try { disk = await readConfigFile(); }
+                catch (e) { throw new Error(t('msg_cfg_unreadable')); }
+                mutate(disk.config);
+                const unchanged = `{ [ "$(if [ -e "$F" ]; then cksum < "$F"; else echo absent; fi)" = ${shq(disk.sum)} ] || { echo "status: busy"; false; }; } && `;
+                try {
+                    await writeFile(CONFIG_FILE, JSON.stringify(disk.config, null, 2), CONFIG_PERMS + unchanged);
+                    currentConfig = disk.config;
+                    configState = 'ready';
+                    return;
+                } catch (e) { if (attempt === 3) throw e === 'busy' ? new Error(t('msg_cfg_busy')) : e; }
+            }
+        });
     } catch (error) {
-        appendToOutput(t('msg_076', {"error": error}), 'error');
+        appendToOutput(t('msg_076', {"error": errText(error)}), 'error');
         throw error;
+    } finally {
+        saved();
     }
+    if (!configPending) loadScopeSettings();   // a repaint may have shown the state before this change
+    if (!wasReady) renderDeviceList();
+    // Re-attestation is only needed when the spoofed identity changed; a pure UI/behaviour
+    // pref (language, verbose logs, JSON auto-update) must not kill the Play stack.
+    appendToOutput(t('msg_055'), 'info');
+    // From here on the change is on disk: a failed restart is reported, but it is not a failed save.
+    if (restartStack) { try { await restartGoogleStack(); } catch (e) { appendToOutput(t('msg_reboot_fail', {"error": errText(e)}), 'error'); } }
 }
 
-async function writeSetting(key, value) {
-    try {
-        if (!currentConfig['COPG-VD-Settings']) currentConfig['COPG-VD-Settings'] = {};
-        currentConfig['COPG-VD-Settings'][key] = value;
-        await saveConfig();
-    } catch (error) {
-        appendToOutput(t('msg_099', {"error": error}), 'warning');
-    }
+function writeSetting(key, value, restartStack = true) {
+    return updateConfig((cfg) => { (cfg['COPG-VD-Settings'] = cfg['COPG-VD-Settings'] || {})[key] = value; }, restartStack);
 }
 
 const RP_GROUPS = ['identity', 'version', 'boot_state', 'selinux_bootmode', 'adb_usb', 'anti_emulator', 'cleanup'];
 const scopeNeedsApps = (m) => m === 'whitelist' || m === 'blacklist';
+// The mode in effect: anything the library does not know counts as the default.
+function scopeMode() {
+    const mode = currentConfig['scope_mode'];
+    return ['global', 'whitelist', 'blacklist', 'playstore'].includes(mode) ? mode : 'playstore';
+}
 
 function loadScopeSettings() {
     try {
-        const mode = currentConfig['scope_mode'] || 'playstore';
+        const mode = scopeMode();
         const sel = document.getElementById('select-scope-mode');
-        if (sel) sel.value = ['global', 'whitelist', 'blacklist', 'playstore'].includes(mode) ? mode : 'playstore';
+        if (sel) sel.value = mode;
         const appsGrp = document.getElementById('scope-apps-group');
         if (appsGrp) appsGrp.style.display = scopeNeedsApps(mode) ? '' : 'none';
         const jni = document.getElementById('toggle-motor-jni');
@@ -1493,30 +1256,44 @@ function loadScopeSettings() {
             const el = document.getElementById('grp-' + g);
             if (el) el.checked = grupos[g] !== false;
         });
+        const settings = currentConfig['COPG-VD-Settings'] || {};
+        ['resetprop', 'autoupdate'].forEach((k) => {
+            const el = document.getElementById('toggle-' + k);
+            if (el) el.checked = String(settings[k]) !== 'false';
+        });
         const vb = document.getElementById('toggle-verbose');
         if (vb) vb.checked = currentConfig['verbose_logs'] === true;
+        const ready = configState === 'ready';   // defaults painted over an unread config are not its state
+        ['select-scope-mode', 'toggle-motor-jni', 'select-prop-method', 'select-drm-level', 'toggle-resetprop', 'toggle-autoupdate', 'toggle-verbose',
+            ...RP_GROUPS.map((g) => 'grp-' + g)].forEach((id) => { const el = document.getElementById(id); if (el) el.disabled = !ready; });
         ['select-scope-mode', 'select-prop-method', 'select-drm-level'].forEach((id) => csEnhance(document.getElementById(id)));
         fillIdentityPlate();
     } catch (e) {}
 }
 
-async function setVerbose(enabled) {
-    currentConfig['verbose_logs'] = enabled;
-    if (!configKeyOrder.includes('verbose_logs')) configKeyOrder.push('verbose_logs');
-    await saveConfig();
+function setVerbose(enabled) {
+    return updateConfig((cfg) => { cfg['verbose_logs'] = enabled; }, false);   // logging pref, no spoof change
 }
 
+// What a config means to the spoofed apps: everything but the interface's own preferences, in a fixed order.
+function spoofedPart(config) {
+    const sorted = (v) => (v && typeof v === 'object' && !Array.isArray(v))
+        ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v;
+    const { verbose_logs, 'COPG-VD-Settings': settings, ...rest } = config;
+    const { lang, autoupdate, ...applied } = settings || {};
+    return JSON.stringify(sorted({ ...rest, settings: applied }));
+}
+
+// The boot script keeps a copy of the config it applied, so a change is pending while the two differ.
 async function checkRebootPending() {
     const el = document.getElementById('reboot-pending');
     if (!el) return;
+    let pending = false;
     try {
-        const out = await execCommand(
-            'cfg=$(stat -c %Y ' + shq(CONFIG_FILE) + ' 2>/dev/null || echo 0); ' +
-            'up=$(cut -d. -f1 /proc/uptime 2>/dev/null || echo 0); ' +
-            'now=$(date +%s 2>/dev/null || echo 0); ' +
-            'boot=$((now - up)); [ "$cfg" -gt "$boot" ] && echo pending || echo clean');
-        el.style.display = out.trim() === 'pending' ? '' : 'none';
-    } catch (e) { el.style.display = 'none'; }
+        const applied = parseConfig(await execCommand('cat /data/adb/modules/COPG-VD/COPG-VD.json'));
+        pending = configState === 'ready' && spoofedPart(applied) !== spoofedPart(currentConfig);
+    } catch (e) {}   // no copy yet: nothing to compare with
+    el.style.display = pending ? '' : 'none';
 }
 
 async function rebootDevice() {
@@ -1546,6 +1323,7 @@ function localizeFetchError(e) {
     const map = {
         'download-failed': 'msg_fe_download', 'no-downloader': 'msg_fe_nodl',
         'bad-prop': 'msg_fe_badprop', 'bad-index': 'msg_fe_badindex',
+        'sig-failed': 'msg_fe_sig',
         'bad-path': 'msg_fe_badpath', 'map-failed': 'msg_fe_mapfail',
         'no-config': 'msg_fe_nocfg', 'write-failed': 'msg_fe_writefail',
         'no-arg': 'msg_fe_noarg'
@@ -1624,13 +1402,16 @@ function populateFetchBuilds(dev, chan) {
     csSync(sel);
 }
 
+let fetchSeq = 0;   // reopening the popup supersedes a load still in flight
+
 async function openFetchPopup() {
+    const seq = ++fetchSeq;
     const devSel = document.getElementById('fetch-device');
     const chSel = document.getElementById('fetch-channel');
     const st = document.getElementById('fetch-status');
     if (st) st.innerHTML = '';
-    if (devSel) devSel.innerHTML = '';
-    if (chSel) chSel.innerHTML = '';
+    fetchIndex = null;
+    [devSel, chSel, document.getElementById('fetch-build')].forEach((s) => { if (s) { s.innerHTML = ''; csSync(s); } });
     const apBtn = document.getElementById('fetch-apply');
     const rsBtn = document.getElementById('fetch-restart');
     if (apBtn) apBtn.style.display = '';
@@ -1639,8 +1420,10 @@ async function openFetchPopup() {
     fetchStatus(t('msg_fetch_loading'), 'info');
     let out;
     try {
-        out = await execCommand(`sh ${FETCH_SCRIPT} fetch-index`);
+        out = await execJob(`sh ${FETCH_SCRIPT} fetch-index`, 0);
+        if (seq !== fetchSeq) return;
     } catch (e) {
+        if (seq !== fetchSeq) return;
         fetchStatus(t('msg_fetch_fail', {"error": localizeFetchError(e)}), 'error');
         return;
     }
@@ -1680,24 +1463,23 @@ async function doFetchApply() {
     const rel = (buildSel && buildSel.value) || meta.latest;
     if (!rel) { fetchStatus(t('msg_fetch_fail', {"error": 'no path'}), 'error'); return; }
     const btn = document.getElementById('fetch-apply');
+    if (btn && btn.classList.contains('loading')) return;
     if (btn) btn.classList.add('loading');
     fetchStatus(t('msg_fetch_applying') + ' ' + rel, 'info');
     let out;
     try {
-        out = await execCommand(`sh ${FETCH_SCRIPT} fetch ${shq(rel)}`);
+        out = await inConfigQueue(() => execJob(`sh ${FETCH_SCRIPT} fetch ${shq(rel)}`, 0));
     } catch (e) {
         if (btn) btn.classList.remove('loading');
         fetchStatus(t('msg_fetch_fail', {"error": localizeFetchError(e)}), 'error');
+        await reloadConfigViews();   // the command may have written before it was lost
         return;
     }
     if (btn) btn.classList.remove('loading');
     const status = (out.split('\n').map((l) => l.trim()).find((l) => l.startsWith('status:')) || '')
         .replace('status:', '').trim();
     if (status === 'fetched') {
-        await loadConfig();
-        renderDeviceList();
-        fillIdentityPlate();
-        checkRebootPending();
+        await reloadConfigViews();
         fetchStatus(t('msg_fetch_ok'), 'success');
         appendToOutput(t('msg_fetch_ok'), 'success');
         const ap = document.getElementById('fetch-apply');
@@ -1721,69 +1503,93 @@ function fillIdentityPlate() {
             modelEl.classList.remove('empty');
             modelEl.removeAttribute('data-i18n');
         } else {
-            modelEl.textContent = t('ui_profile_none');
+            modelEl.textContent = configState === 'ready' ? t('ui_profile_none') : configStateText();
             modelEl.classList.add('empty');
-            modelEl.setAttribute('data-i18n', 'ui_profile_none');
+            modelEl.removeAttribute('data-i18n');   // repainted from here on a language change
         }
     }
     if (fpEl) fpEl.textContent = p.FINGERPRINT || '';
     if (scopeEl) {
-        const mode = currentConfig['scope_mode'] || 'playstore';
-        scopeEl.textContent = t('ui_scope_' + mode);
+        const mode = scopeMode();
+        scopeEl.textContent = configState === 'ready' ? t('ui_scope_' + mode) : '';
         scopeEl.classList.toggle('neutral', mode === 'global');
     }
 }
 
 async function setScopeMode(mode) {
-    currentConfig['scope_mode'] = mode;
-    const appsGrp = document.getElementById('scope-apps-group');
-    if (appsGrp) appsGrp.style.display = scopeNeedsApps(mode) ? '' : 'none';
-    fillIdentityPlate();
-    await saveConfig();
+    await updateConfig((cfg) => { cfg['scope_mode'] = mode; });
+    loadScopeSettings();
 }
-async function setMotor(key, value) { currentConfig[key] = value; await saveConfig(); }
-async function setPropHook(value) {
-    currentConfig['motor_prop_hook'] = (value !== 'off');
-    currentConfig['prop_method'] = (value === 'off') ? 'off' : value;
-    await saveConfig();
+function setMotor(key, value) { return updateConfig((cfg) => { cfg[key] = value; }); }
+function setPropHook(value) {
+    return updateConfig((cfg) => {
+        cfg['motor_prop_hook'] = (value !== 'off');
+        cfg['prop_method'] = value;
+    });
 }
 async function setDrm(value) {
-    currentConfig['motor_drm'] = (value !== 'off');
-    if (value !== 'off') {
-        const profile = Object.assign({}, currentConfig['COPG-VD'] || {});
-        profile['DRM_SECURITY_LEVEL'] = value;
-        currentConfig['COPG-VD'] = profile;
-    }
-    const drmGrp = document.getElementById('drm-apps-group');
-    if (drmGrp) drmGrp.style.display = (value !== 'off') ? '' : 'none';
-    await saveConfig();
+    await updateConfig((cfg) => {
+        cfg['motor_drm'] = (value !== 'off');
+        const profile = cfg['COPG-VD'] = cfg['COPG-VD'] || {};
+        if (value !== 'off') profile['DRM_SECURITY_LEVEL'] = value;
+        else delete profile['DRM_SECURITY_LEVEL'];   // keep the JSON coherent with DRM off, no stale level
+    });
+    loadScopeSettings();
 }
-async function setVersionPolicy(value, selectEl) {
-    if (selectEl) selectEl.classList.toggle('danger', value === 'force');
+// What a policy would do with the profile on disk, as { choice, why, rom, asked, result, tripped }.
+async function previewVersion(policy = '') {
+    const out = await execCommand(`sh ${VERSION_SCRIPT} preview ${policy}`);
+    return Object.fromEntries(out.split('\n').filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]));
+}
+
+function describeVersion(p) {
+    const [android, sdk] = (p.result || '').split(' ');
+    return { ok: t('ver_ok', {"android": android, "sdk": sdk}), kept: t('ver_ok', {"android": android, "sdk": sdk}), above: t('ver_above'), mismatch: t('ver_mismatch') }[p.why]
+        || (p.why === 'off' ? '' : t('ver_none'));
+}
+
+// Force asks first. Until the answer the selector keeps showing what is in effect, however the question is closed.
+let versionChoice = 'never';   // the choice the phone last reported
+let versionSeq = 0;             // only the latest read may paint the selector
+
+function showVersionChoice() {
+    const select = document.getElementById('select-spoof-version');
+    if (!select) return;
+    select.value = versionChoice;
+    select.classList.toggle('danger', versionChoice === 'force');
+    if (typeof csSync === 'function') csSync(select);
+}
+
+async function chooseVersionPolicy(value) {
+    if (value !== 'force') { await setVersionPolicy(value); return; }
+    await loadVersionPolicy();
+    try { document.getElementById('version-popup-result').textContent = describeVersion(await previewVersion('force')); }
+    catch (error) { appendToOutput(t('msg_074', {"error": errText(error)}), 'error'); showVersionChoice(); return; }
+    showPopup('version-popup');
+}
+
+async function setVersionPolicy(value) {
+    let written = false;
     try {
-        if (value === 'force') await execCommand(`touch ${shq(FORCE_MARKER)}`);
-        else await execCommand(`rm -f ${shq(FORCE_MARKER)}`);
-        await writeSetting('spoof_version', value === 'force' ? 'rom' : value);
-        if (value === 'force') appendToOutput(t('msg_064'), 'error');
-        else if (value === 'rom') appendToOutput(t('msg_105'), 'warning');
-        else appendToOutput(t('msg_047'), 'success');
+        await writeSetting('spoof_version', value, false);   // decided at boot: nothing to restart now
+        written = true;
+        await execCommand(`sh ${VERSION_SCRIPT} choose ${value}`);
+        const p = await previewVersion();
+        appendToOutput(value === 'never' ? t('msg_047') : describeVersion(p), value === 'never' ? 'success' : 'warning');
     } catch (error) {
-        appendToOutput(t('msg_067', {"error": error}), 'error');
-        await loadVersionPolicy();
+        if (written) {   // a failed save has reported itself
+            appendToOutput(t('msg_067', {"error": errText(error)}), 'error');
+            if (value === 'force') await writeSetting('spoof_version', versionChoice === 'force' ? 'never' : versionChoice, false).catch(() => {});
+        }
     }
+    await loadVersionPolicy();
+    checkRebootPending();
 }
-async function setGlobalField(field, on) {
-    let gf = Array.isArray(currentConfig['global_fields']) ? currentConfig['global_fields'].slice() : [];
-    gf = gf.filter((f) => f !== field);
-    if (on) gf.push(field);
-    currentConfig['global_fields'] = gf;
-    await saveConfig();
-}
-async function setGroup(name, value) {
-    if (!currentConfig['resetprop']) currentConfig['resetprop'] = { enabled: true, grupos: {} };
-    if (!currentConfig['resetprop'].grupos) currentConfig['resetprop'].grupos = {};
-    currentConfig['resetprop'].grupos[name] = value;
-    await saveConfig();
+function setGroup(name, value) {
+    return updateConfig((cfg) => {
+        const rp = cfg['resetprop'] = cfg['resetprop'] || { enabled: true };
+        (rp.grupos = rp.grupos || {})[name] = value;
+    });
 }
 
 // Every real target the scope engine can match by process (nice_name): installed packages PLUS the
@@ -1842,7 +1648,7 @@ async function enumerateScopeTargets() {
         if (!prev.pkg && pkg) { prev.pkg = pkg; prev.vc = (vc != null ? vc : null); }
     };
     try {
-        const raw = (await execCommand(SCOPE_DEX_CMD)).trim();
+        const raw = (await execJob(SCOPE_DEX_CMD)).trim();
         if (raw && raw.charAt(0) === '{') {
             const d = JSON.parse(raw);
             if (d && d.ok) {
@@ -1861,25 +1667,44 @@ async function enumerateScopeTargets() {
         }
     } catch (e) {}
     try {
-        const out = await execCommand(SCOPE_ENUM_CMD);
+        const out = await execJob(SCOPE_ENUM_CMD);
         out.split('\n').map((s) => s.trim()).filter(Boolean).forEach((n) => add(n, n));
     } catch (e) {}
+    // A phone always has apps: nothing at all means both listings failed, and showing only the saved ones would hide it.
+    if (!map.size) throw new Error(t('msg_apps_unreadable'));
     return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-async function openAppPicker(key, title) {
+let appPickerOpen = false;   // the target enumeration takes a while: a second tap must not stack a second picker
+
+async function openAppPicker(key, title, button) {
+    if (appPickerOpen) return;
+    appPickerOpen = true;
+    const busy = (on) => { if (button && button.classList) button.classList.toggle('loading', on); };
+    busy(true);
+    try {
+        await buildAppPicker(key, title, await enumerateScopeTargets());
+    } catch (error) {
+        appPickerOpen = false;
+        appendToOutput(errText(error), 'error');
+    } finally {
+        busy(false);
+    }
+}
+
+function buildAppPicker(key, title, items) {
     const current = Array.isArray(currentConfig[key]) ? currentConfig[key] : [];
-    let items = await enumerateScopeTargets();
     const names = new Set(items.map((i) => i.name));
     current.forEach((p) => { if (!names.has(p)) { items.unshift({ name: p, label: p }); names.add(p); } });
     const sel = new Set(current);
 
     const overlay = document.createElement('div');
     overlay.className = 'popup scope-apps-popup';
+    overlay.id = 'scope-apps-popup';
     overlay.style.display = 'flex';
     overlay.innerHTML =
-        '<div class="popup-content">' +
-          '<div class="modal-header"><h3></h3></div>' +
+        '<div class="popup-content" role="dialog" aria-modal="true" aria-labelledby="scope-apps-title">' +
+          '<div class="modal-header"><h3 id="scope-apps-title"></h3></div>' +
           '<div class="scope-app-search"><input type="text" class="scope-app-filter"></div>' +
           '<div class="scope-app-count"></div>' +
           '<div class="popup-body scope-app-list"></div>' +
@@ -1901,6 +1726,7 @@ async function openAppPicker(key, title) {
     // processes (no owning package) keep the letter.
     let iconQ = [], iconTimer = null;
     const setIcon = (elm, b64) => {
+        if (!/^[A-Za-z0-9+/=]+$/.test(b64)) return;
         elm.style.backgroundImage = 'url(data:image/png;base64,' + b64 + ')';
         elm.style.backgroundSize = 'cover';
         elm.textContent = '';
@@ -1911,7 +1737,7 @@ async function openAppPicker(key, title) {
         const batch = iconQ.splice(0, 40);
         const uniq = [...new Set(batch.map((e) => e.pkg))];
         try {
-            const raw = (await execCommand(scopeIconsCmd(uniq))).trim();
+            const raw = (await execJob(scopeIconsCmd(uniq))).trim();
             const r = (raw && raw.charAt(0) === '{') ? JSON.parse(raw) : null;
             const m = (r && r.icons) ? r.icons : {};
             batch.forEach((e) => { const b64 = m[e.pkg]; if (b64) { scopeIconCache(e.pkg, e.vc, b64); setIcon(e.elm, b64); } });
@@ -1990,150 +1816,151 @@ async function openAppPicker(key, title) {
             });
         }, 60);
     });
-    const teardown = () => { if (iconObserver) iconObserver.disconnect(); if (iconTimer) clearTimeout(iconTimer); iconQ = []; overlay.remove(); };
+    const teardown = () => { if (iconObserver) iconObserver.disconnect(); if (iconTimer) clearTimeout(iconTimer); iconQ = []; appPickerOpen = false; overlay.remove(); popupClosed(overlay); };
+    overlay._close = teardown;
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) teardown(); });
     overlay.querySelector('.scope-apps-cancel').addEventListener('click', teardown);
     overlay.querySelector('.scope-apps-save').addEventListener('click', async () => {
-        currentConfig[key] = [...list.querySelectorAll('input[data-pkg]:checked')].map((c) => c.dataset.pkg);
-        await saveConfig();
+        const chosen = [...list.querySelectorAll('input[data-pkg]:checked')].map((c) => c.dataset.pkg);
+        try { await updateConfig((cfg) => { cfg[key] = chosen; }); } catch (e) { return; }   // keep the selection on screen to retry
         teardown();
     });
     document.body.appendChild(overlay);
+    popupOpened(overlay);
 }
 
 async function openScopeApps() {
-    const mode = currentConfig['scope_mode'] || 'playstore';
-    const key = mode === 'blacklist' ? 'scope_blacklist' : 'scope_whitelist';
-    return openAppPicker(key, t('ui_scope_apps'));
+    return openAppPicker(scopeMode() === 'blacklist' ? 'scope_blacklist' : 'scope_whitelist', t('ui_scope_apps'), this);
 }
 
 async function openDrmApps() {
-    return openAppPicker('drm_targets', t('ui_drm_apps'));
+    return openAppPicker('drm_targets', t('ui_drm_apps'), this);
 }
 
 async function loadVersionPolicy() {
     const select = document.getElementById('select-spoof-version');
     const hint = document.getElementById('version-rom-hint');
     if (!select || !hint) return;
+    const seq = ++versionSeq;
     try {
-        const forced = (await execCommand(`[ -e ${shq(FORCE_MARKER)} ] && echo 1 || echo 0`)).trim() === "1";
-        const persisted = (await readSetting('spoof_version')) || 'never';
-        const state = forced ? 'force' : (['never', 'rom'].includes(persisted) ? persisted : 'never');
-        select.value = ['never', 'rom', 'force'].includes(state) ? state : 'never';
-        select.classList.toggle('danger', select.value === 'force');
-        const rom = (await execCommand(
-            "grep -m1 '^ro.build.version.release=' /system/build.prop | cut -d= -f2; " +
-            "grep -m1 '^ro.build.version.sdk=' /system/build.prop | cut -d= -f2")).trim().split('\n');
-        hint.textContent = rom.length >= 2 ? `this ROM: Android ${rom[0].trim()}, SDK ${rom[1].trim()}` : '';
+        const p = await previewVersion();
+        if (seq !== versionSeq || !hint.isConnected) return;
+        versionChoice = p.choice || 'never';
+        showVersionChoice();
+        const [android, sdk] = (p.rom || '').split(' ');
+        hint.textContent = [sdk ? t('ui_rom_hint', {"android": android, "sdk": sdk}) : '',
+            p.tripped ? t('ver_tripped', {"button": t('ui_try_again')}) : describeVersion(p)].filter(Boolean).join('\n');
+        hint.style.whiteSpace = 'pre-line';
+        // choosing the option already shown fires no change, so retrying gets its own button
+        let retry = document.getElementById('version-retry');
+        if (p.tripped && !retry) {
+            retry = document.createElement('button');
+            retry.id = 'version-retry';
+            retry.type = 'button';
+            retry.className = 'action-btn';
+            retry.style.marginTop = '8px';
+            retry.addEventListener('click', () => chooseVersionPolicy(versionChoice));
+            hint.after(retry);
+        }
+        if (retry) { retry.textContent = t('ui_try_again'); retry.style.display = p.tripped ? '' : 'none'; }
     } catch (error) {
-        appendToOutput(t('msg_074', {"error": error}), 'error');
+        appendToOutput(t('msg_074', {"error": errText(error)}), 'error');
     }
 }
 
-async function runUpdater(mode) {
+async function runUpdater(mode, out) {
     const script = '/data/adb/modules/COPG-VD/fingerprint-update.sh';
     appendToOutput({
-        apply: 'Updating COPG-VD.json from GitHub...',
-        check: 'Checking GitHub for a newer build...',
-        analyze: 'Analyzing the config as it stands...'
-    }[mode] || 'Running the updater...', 'info');
+        apply: t('msg_110'),
+        check: t('msg_111'),
+        analyze: t('msg_112')
+    }[mode] || t('msg_113'), 'info', out);
 
     let output;
     try {
-        output = await execCommand(`sh ${script} ${mode} 2>&1 || true`);
+        output = await inConfigQueue(() => execJob(`sh ${script} ${mode} 2>&1 || true`, 0));
     } catch (error) {
-        appendToOutput(t('msg_104', {"error": error}), 'error');
+        appendToOutput(t('msg_104', {"error": error}), 'error', out);
+        if (mode === 'apply') await reloadConfigViews();   // the command may have written before it was lost
         return;
     }
 
     const lines = output.split('\n').map(line => line.trim()).filter(Boolean);
     lines.filter(line => line.startsWith('[COPG-VD]'))
-         .forEach(line => appendToOutput(line.replace('[COPG-VD] ', ''), 'info'));
+         .forEach(line => appendToOutput(line.replace('[COPG-VD] ', ''), 'info', out));
     const status = (lines.find(line => line.startsWith('status:')) || '').replace('status:', '').trim();
 
     switch (status) {
         case 'up-to-date':
-            appendToOutput(t('msg_046'), 'success');
+            appendToOutput(t('msg_046'), 'success', out);
             break;
         case 'update-available':
-            appendToOutput(t('msg_044'), 'warning');
+            appendToOutput(t('msg_044'), 'warning', out);
             break;
         case 'applied':
-            appendToOutput(t('msg_050'), 'success');
-            await loadConfig();
-            renderDeviceList();
+            appendToOutput(t('msg_050'), 'success', out);
+            await reloadConfigViews();
             break;
         case 'analyze-ok':
-            appendToOutput(t('msg_051'), 'success');
+            appendToOutput(t('msg_051'), 'success', out);
             break;
         case 'analyze-warn':
-            appendToOutput(t('msg_052'), 'warning');
+            appendToOutput(t('msg_052'), 'warning', out);
             break;
         case 'analyze-red':
-            appendToOutput(t('msg_053'), 'error');
+            appendToOutput(t('msg_053'), 'error', out);
             break;
         case 'local-newer':
-            appendToOutput(t('msg_107'), 'warning');
+            appendToOutput(t('msg_107'), 'warning', out);
+            break;
+        case 'unknown-build':
+            appendToOutput(t('msg_unknown_build', {"button": t('ui_tool_fetch')}), 'warning', out);
             break;
         case 'skipped-custom-device':
-            appendToOutput(t('msg_108'), 'warning');
+            appendToOutput(t('msg_108'), 'warning', out);
             break;
         case 'no-config':
-            appendToOutput(t('msg_092'), 'error');
+            appendToOutput(t('msg_092'), 'error', out);
             break;
         default:
-            appendToOutput(t('msg_103'), 'error');
+            appendToOutput(t('msg_103'), 'error', out);
     }
-}
-
-function closeModal(modalId) {
-    const modal = document.getElementById(modalId);
-    const content = modal.querySelector('.modal-content');
-    content.classList.remove('modal-enter');
-    content.classList.add('modal-exit');
-    content.addEventListener('animationend', () => {
-        modal.style.display = 'none';
-        content.classList.remove('modal-exit');
-        editingDevice = null;
-    }, { once: true });
 }
 
 function showPopup(popupId) {
     const popup = document.getElementById(popupId);
-    if (popup) {
-        popup.style.display = 'flex';
-        popup.querySelector('.popup-content').classList.remove('popup-exit');
+    if (!popup) return;
+    const content = popup.querySelector('.popup-content');
+    if (popup._exit) {   // reopened while closing: cancel the exit, or its end would hide the popup again
+        content.removeEventListener('animationend', popup._exit);
+        clearTimeout(popup._exitTimer);
+        popup._exit = null;
+    } else if (getComputedStyle(popup).display !== 'none') {
+        return;
     }
-}
-
-function hidePopup(popupId, callback) {
-    const popup = document.getElementById(popupId);
-    if (popup) {
-        const content = popup.querySelector('.popup-content');
-        content.classList.add('popup-exit');
-        content.addEventListener('animationend', () => {
-            popup.style.display = 'none';
-            content.classList.remove('popup-exit');
-            if (callback) callback();
-        }, { once: true });
-    }
+    content.classList.remove('popup-exit');
+    popup.style.display = 'flex';
+    popupOpened(popup);
 }
 
 function setupToolOutputPanels() {
     const tools = document.getElementById('tools-tab');
     if (!tools) return;
+    tools.querySelectorAll('.tool-output-title, .out-copy, .out-export, .out-clear').forEach((el) => clickable(el));
+    tools.querySelectorAll('.tool-output').forEach((panel) => setToolPanel(panel, !panel.classList.contains('collapsed')));
     tools.addEventListener('click', (e) => {
         const copyBtn = e.target.closest('.out-copy');
         if (copyBtn) {
             e.stopPropagation();
             const body = copyBtn.closest('.tool-output').querySelector('.output');
-            copyToClipboard(body ? (body.innerText || body.textContent) : '');
+            copyToClipboard(outputText(body));
             return;
         }
         const exportBtn = e.target.closest('.out-export');
         if (exportBtn) {
             e.stopPropagation();
             const body = exportBtn.closest('.tool-output').querySelector('.output');
-            exportOutputToDownload(body ? (body.innerText || body.textContent) : '', 'COPG-VD-DIAG');
+            exportOutputToDownload(outputText(body), 'COPG-VD-DIAG');
             return;
         }
         const clearBtn = e.target.closest('.out-clear');
@@ -2146,18 +1973,93 @@ function setupToolOutputPanels() {
         const head = e.target.closest('.tool-output-head');
         if (head) {
             const panel = head.closest('.tool-output');
-            panel.classList.toggle('collapsed');
-            const icon = panel.querySelector('.toggle-icon');
-            if (icon) icon.classList.toggle('expanded');
+            setToolPanel(panel, panel.classList.contains('collapsed'));
         }
     });
 }
 
-function visibleOverlays() {
-    return Array.from(document.querySelectorAll('.modal, .popup')).filter((el) => {
-        try { return getComputedStyle(el).display !== 'none'; } catch (e) { return false; }
+// Topmost open popup (last in the DOM), ignoring one that is already closing.
+function topPopup() {
+    return Array.from(document.querySelectorAll('.popup'))
+        .filter((el) => !el._exit && getComputedStyle(el).display !== 'none').pop() || null;
+}
+function dismissPopup(popup) {
+    if (typeof popup._close === 'function') popup._close(); else closePopup(popup.id);
+}
+
+// --- WebUI a11y: dialog Esc + focus-trap + focus-return, roving ARIA tabs, keyboard parity ---
+function a11yFocusables(el) {
+    return Array.from(el.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea,[tabindex]:not([tabindex="-1"])')).filter((n) => n.offsetParent !== null);
+}
+// Each popup remembers its own opener, so stacked popups hand the focus back one level at a time.
+function popupOpened(popup) {
+    popup._opener = document.activeElement;
+    const box = popup.querySelector('.popup-content') || popup;
+    const first = a11yFocusables(box)[0];
+    if (first && !first.matches('input[type="text"]')) { first.focus({ preventScroll: true }); return; }
+    box.setAttribute('tabindex', '-1');   // focusing a text field would raise the on-screen keyboard
+    box.focus({ preventScroll: true });
+}
+function popupClosed(popup) {
+    const opener = popup._opener;
+    popup._opener = null;
+    if (opener && opener.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
+}
+// A non-native clickable (div/span) needs keyboard parity: role=button + focusable; Enter/Space is delegated below.
+function clickable(el, fn) {
+    if (!el) return;
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
+    if (fn) el.addEventListener('click', fn);
+}
+document.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[role="button"]:not(button)')) {
+        e.preventDefault();
+        e.target.click();
+    }
+});
+// Accessible name from the visible label (a themed dropdown takes it from its <select>).
+let labelUid = 0;
+function nameControl(ctl, label) {
+    if (!ctl || !label) return;
+    if (!label.id) label.id = 'lbl-' + (++labelUid);
+    ctl.setAttribute('aria-labelledby', label.id);
+}
+function nameStaticControls() {
+    document.querySelectorAll('.toggle-group, .tool-item').forEach((row) => {
+        const label = row.querySelector('.tg-label .toggle-label, .tool-title');
+        row.querySelectorAll('input[type="checkbox"], select').forEach((ctl) => nameControl(ctl, label));
+    });
+    const scale = document.getElementById('scaleRange');
+    if (scale) nameControl(scale, scale.closest('.settings-section').querySelector('.section-head'));
+}
+// Keep ARIA tab state with the active tab: aria-selected + roving tabindex (active 0, others -1).
+function syncTabAria(activeTabId) {
+    ['about', 'devices', 'spoofing', 'system', 'tools', 'updates'].forEach((tabId) => {
+        const btn = document.getElementById(`tab-${tabId}`);
+        if (!btn) return;
+        const on = tabId === activeTabId;
+        btn.setAttribute('aria-selected', on ? 'true' : 'false');
+        btn.setAttribute('tabindex', on ? '0' : '-1');
     });
 }
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' && e.key !== 'Tab') return;
+    const el = topPopup();
+    if (!el) return;
+    if (e.key === 'Escape') {
+        e.preventDefault();
+        dismissPopup(el);
+        return;
+    }
+    const box = el.querySelector('.popup-content') || el;
+    const f = a11yFocusables(box);
+    if (!f.length) { e.preventDefault(); return; }
+    const first = f[0], last = f[f.length - 1];
+    if (!f.includes(document.activeElement)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
 
 function currentTabId() {
     const tabs = ['about', 'devices', 'spoofing', 'system', 'tools', 'updates'];
@@ -2169,10 +2071,9 @@ function currentTabId() {
 function setupBackNav() {
     try { history.replaceState({ tab: currentTabId() }, ''); } catch (e) {}
     window.addEventListener('popstate', (e) => {
-        const open = visibleOverlays();
-        if (open.length) {
-            const el = open[open.length - 1];
-            if (el.classList.contains('modal')) closeModal(el.id); else closePopup(el.id);
+        const el = topPopup();
+        if (el) {
+            dismissPopup(el);
             try { history.pushState({ tab: currentTabId() }, ''); } catch (err) {}
             return;
         }
@@ -2184,6 +2085,7 @@ function setupBackNav() {
 }
 
 let vdluPanelMounted = false;
+function uiLang() { return document.documentElement.lang || 'en'; }   // the language on screen now
 // VDLU panel translations, vendored from the VDLU single-source into webroot/vdlu-i18n/ (whole dir,
 // shared filenames). Only the ACTIVE language's dict is loaded, on demand: each file sets a global
 // window.VDLU_I18N_<UPPER> (hyphen->underscore), passed to VDLU.init({i18n}); English is the widget's
@@ -2191,7 +2093,7 @@ let vdluPanelMounted = false;
 function loadVdluI18n(lang) {
     return new Promise((resolve) => {
         if (!lang || lang === 'en') return resolve(null);
-        const g = (lang === 'pt') ? 'VDLU_I18N_PT_BR' : 'VDLU_I18N_' + lang.toUpperCase();
+        const g = (lang === 'pt') ? 'VDLU_I18N_PT_BR' : 'VDLU_I18N_' + lang.toUpperCase().replace(/-/g, '_');
         if (typeof window[g] !== 'undefined') return resolve(window[g]);
         const s = document.createElement('script');
         s.src = 'vdlu-i18n/' + (lang === 'pt' ? 'pt-BR' : lang) + '.js';
@@ -2207,18 +2109,21 @@ async function setupVdlu() {
         vdluDir: '/data/adb/COPG-VD/vdlu',
         modid: 'COPG-VD',
         module: 'COPG-VD',
-        exec: execCommand
+        exec: (cmd) => execCommand(cmd, 0)   // the widget runs and times its own jobs
     };
-    const dict = await loadVdluI18n(window.I18N && window.I18N.detect());
+    const dict = await loadVdluI18n(uiLang());
     if (dict) opts.i18n = dict;
     VDLU.init(opts);
     VDLU.onWebUIOpen();
 }
-// re-apply the VDLU widget i18n when the shell switches language (no re-init)
+// Repaint what data-i18n alone cannot reach when the language changes.
 document.addEventListener('webui:i18n-applied', async function () {
+    document.querySelectorAll('.info-btn-item').forEach((el) => el.setAttribute('aria-label', t('ui_info_btn')));
     if (typeof VDLU === 'undefined' || typeof VDLU.applyI18n !== 'function') return;
-    const dict = await loadVdluI18n(window.I18N && window.I18N.detect());
-    VDLU.applyI18n(dict || {});
+    const lang = uiLang();
+    const dict = await loadVdluI18n(lang);
+    // applyI18n merges, so start from the English defaults or the previous language would linger.
+    if (lang === uiLang()) VDLU.applyI18n(Object.assign({}, VDLU.i18n, dict || {}));
 });
 function mountVdluPanel() {
     if (vdluPanelMounted || typeof VDLU === 'undefined') return;
@@ -2230,7 +2135,6 @@ function switchTab(tabId, direction = null) {
     const tabs = ['about', 'devices', 'spoofing', 'system', 'tools', 'updates'];
     const currentTab = tabs.find(tab => document.getElementById(`${tab}-tab`)?.classList.contains('active'));
     if (currentTab === tabId) return;
-    activeOutput = null;
 
     const currentTabElement = document.getElementById(`${currentTab}-tab`);
     const newTabElement = document.getElementById(`${tabId}-tab`);
@@ -2260,7 +2164,7 @@ function switchTab(tabId, direction = null) {
         newTabElement.style.transform = 'translateX(0)';
         newTabElement.style.opacity = '1';
         if (tabId === 'devices') {
-            setTimeout(() => renderDeviceList(), 100);
+            setTimeout(() => renderDeviceList(true), 100);
         }
         if (tabId === 'tools') {
             checkRebootPending();
@@ -2270,25 +2174,35 @@ function switchTab(tabId, direction = null) {
         }
     });
 
-    document.querySelectorAll('.tab-nav .tab-btn.active:not(#info-popup .tab-btn)').forEach(btn => btn.classList.remove('active'))
-    document.getElementById(`tab-${tabId}`)?.classList.add('active');
+    document.querySelectorAll('.tab-nav:not(.info-tab-nav) .tab-btn.active').forEach(btn => btn.classList.remove('active'))
+    const tabBtn = document.getElementById(`tab-${tabId}`);
+    if (tabBtn) {
+        tabBtn.classList.add('active');
+        tabBtn.scrollIntoView({ block: 'nearest', inline: 'nearest' });   // the tab strip scrolls sideways
+    }
+    syncTabAria(tabId);
     const sb = document.getElementById('device-savebar');
     if (sb) sb.style.display = (tabId === 'devices') ? '' : 'none';
     if (!navFromPop) { try { history.pushState({ tab: tabId }, ''); } catch (e) {} }
 }
 
+// Bind an event only if the element is present, so one missing/renamed id never aborts the rest of setup.
+function on(id, ev, fn) { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); }
+
 function applyEventListeners() {
     const scopeSel = document.getElementById('select-scope-mode');
-    if (scopeSel) scopeSel.addEventListener('change', (e) => setScopeMode(e.target.value));
+    // a failed save already reported its error: put the controls back on the persisted values
+    const saved = (fn) => (e) => fn(e.target).catch(() => loadScopeSettings());
+    if (scopeSel) scopeSel.addEventListener('change', saved((el) => setScopeMode(el.value)));
     const mjni = document.getElementById('toggle-motor-jni');
-    if (mjni) mjni.addEventListener('change', (e) => setMotor('motor_jni', e.target.checked));
+    if (mjni) mjni.addEventListener('change', saved((el) => setMotor('motor_jni', el.checked)));
     const pmSel = document.getElementById('select-prop-method');
-    if (pmSel) pmSel.addEventListener('change', (e) => setPropHook(e.target.value));
+    if (pmSel) pmSel.addEventListener('change', saved((el) => setPropHook(el.value)));
     const dlvlSel = document.getElementById('select-drm-level');
-    if (dlvlSel) dlvlSel.addEventListener('change', (e) => setDrm(e.target.value));
+    if (dlvlSel) dlvlSel.addEventListener('change', saved((el) => setDrm(el.value)));
     RP_GROUPS.forEach((g) => {
         const el = document.getElementById('grp-' + g);
-        if (el) el.addEventListener('change', (e) => setGroup(g, e.target.checked));
+        if (el) el.addEventListener('change', saved((el) => setGroup(g, el.checked)));
     });
     const scopeAppsBtn = document.getElementById('scope-apps-edit');
     if (scopeAppsBtn) scopeAppsBtn.addEventListener('click', openScopeApps);
@@ -2296,125 +2210,109 @@ function applyEventListeners() {
     if (drmAppsBtn) drmAppsBtn.addEventListener('click', openDrmApps);
     const deviceSaveBtn = document.getElementById('device-save-btn');
     if (deviceSaveBtn) deviceSaveBtn.addEventListener('click', saveDeviceInline);
-    document.getElementById('toggle-resetprop').addEventListener('click', async (e) => {
+    on('toggle-resetprop', 'click', async (e) => {
         const isChecked = e.target.checked;
         try {
             await writeSetting('resetprop', isChecked);
-            appendToOutput(isChecked ? "Resetprop Enabled. Reboot to see changes" : "Resetprop Disabled. Reboot to see changes", isChecked ? 'success' : 'error');
+            appendToOutput(t(isChecked ? 'msg_114' : 'msg_115'), isChecked ? 'success' : 'error');
         } catch (error) {
-            appendToOutput(t('msg_081', {"error": error}), 'error');
             e.target.checked = !isChecked;
         }
     });
-    document.getElementById('analyze-config').addEventListener('click', async (e) => {
-        e.target.classList.add('loading');
-        activeOutput = openToolOutput('output-analyze');
-        try { await runUpdater('analyze'); } finally { activeOutput = null; e.target.classList.remove('loading'); }
-    });
+    [['analyze-config', 'analyze'], ['check-update', 'check'], ['apply-update', 'apply']].forEach(([id, mode]) => on(id, 'click', async (e) => {
+        const btn = e.currentTarget;
+        if (btn.classList.contains('loading')) return;
+        btn.classList.add('loading');
+        const out = openToolOutput(`output-${mode}`);
+        const run = runUpdater(mode, out);   // writes its first line right away, so that line is in view too
+        const reveal = revealOutput(out);
+        try { await run; } finally { btn.classList.remove('loading'); reveal(); }
+    }));
     
-    document.getElementById('toggle-autoupdate').addEventListener('click', async (e) => {
+    on('toggle-autoupdate', 'click', async (e) => {
         const isChecked = e.target.checked;
         try {
-            await writeSetting('autoupdate', isChecked);
-            appendToOutput(isChecked ? "JSON auto-update enabled (once per boot)" : "JSON auto-update disabled", isChecked ? 'success' : 'info');
+            await writeSetting('autoupdate', isChecked, false);   // JSON auto-update behaviour, no spoof change
+            appendToOutput(t(isChecked ? 'msg_116' : 'msg_117'), isChecked ? 'success' : 'info');
         } catch (error) {
-            appendToOutput(t('msg_083', {"error": error}), 'error');
             e.target.checked = !isChecked;
         }
-    });
-
-    document.getElementById('check-update').addEventListener('click', async (e) => {
-        e.target.classList.add('loading');
-        activeOutput = openToolOutput('output-check');
-        try { await runUpdater('check'); } finally { activeOutput = null; e.target.classList.remove('loading'); }
-    });
-
-    document.getElementById('apply-update').addEventListener('click', async (e) => {
-        e.target.classList.add('loading');
-        activeOutput = openToolOutput('output-apply');
-        try { await runUpdater('apply'); } finally { activeOutput = null; e.target.classList.remove('loading'); }
     });
 
     setupBackupListeners();
 
-    document.getElementById('save-log-yes').addEventListener('click', async () => {
-        hidePopup('save-log-popup', async () => {
-            await saveLogToFile();
-        });
+    on('save-log-yes', 'click', async () => {
+        closePopup('save-log-popup', saveLogToFile);
     });
 
-    document.querySelectorAll('.info-tab-nav .tab-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
-            const tabId = this.getAttribute('data-tab');
-            activateInfoTab(tabId);
-        });
-    });
+    on('version-force-yes', 'click', () => closePopup('version-popup', () => setVersionPolicy('force')));
+    on('version-force-no', 'click', () => closePopup('version-popup'));
 
-    document.getElementById('save-log-no').addEventListener('click', () => {
+    on('save-log-no', 'click', () => {
         closePopup('save-log-popup');
         appendToOutput(t('msg_087'), 'info');
     });
     
-    document.getElementById('start-logcat').addEventListener('click', startLogcat);
-    document.getElementById('stop-logcat').addEventListener('click', stopLogcat);
+    on('start-logcat', 'click', startLogcat);
+    on('stop-logcat', 'click', stopLogcat);
     setupToolOutputPanels();
-    document.getElementById('toggle-verbose').addEventListener('click', async (e) => {
+    on('toggle-verbose', 'click', async (e) => {
         const isChecked = e.target.checked;
         try {
             await setVerbose(isChecked);
-            appendToOutput(isChecked ? 'Verbose logging enabled' : 'Verbose logging disabled', isChecked ? 'success' : 'info');
+            appendToOutput(t(isChecked ? 'msg_118' : 'msg_119'), isChecked ? 'success' : 'info');
         } catch (error) {
-            appendToOutput(t('msg_082', {"error": error}), 'error');
-            e.target.checked = !isChecked;
+            e.target.checked = !isChecked;   // updateConfig already reported why
         }
     });
-    document.getElementById('reboot-device').addEventListener('click', rebootDevice);
+    on('reboot-device', 'click', rebootDevice);
     const rfw = document.getElementById('restart-gms');
     if (rfw) rfw.addEventListener('click', restartPlayServices);
-    document.getElementById('fetch-profile').addEventListener('click', openFetchPopup);
+    on('fetch-profile', 'click', openFetchPopup);
     document.getElementById('diag-run')?.addEventListener('click', runDiagnostics);
     const fpDev = document.getElementById('fetch-profile-device');
     if (fpDev) fpDev.addEventListener('click', openFetchPopup);
-    document.getElementById('fetch-apply').addEventListener('click', doFetchApply);
+    on('fetch-apply', 'click', doFetchApply);
     const fRestart = document.getElementById('fetch-restart');
     if (fRestart) fRestart.addEventListener('click', () => { closePopup('fetch-popup'); restartPlayServices(); });
-    document.getElementById('fetch-device').addEventListener('change', (e) => {
+    on('fetch-device', 'change', (e) => {
         const dev = e.target.value;
         populateFetchChannels(dev);
         const ch = document.getElementById('fetch-channel');
         populateFetchBuilds(dev, ch ? ch.value : '');
     });
-    document.getElementById('fetch-channel').addEventListener('change', (e) => {
+    on('fetch-channel', 'change', (e) => {
         populateFetchBuilds(document.getElementById('fetch-device').value, e.target.value);
     });
-    document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
+    on('theme-toggle', 'click', toggleTheme);
 
-    document.getElementById('tab-about').addEventListener('click', () => switchTab('about'));
-    document.getElementById('tab-devices').addEventListener('click', () => switchTab('devices'));
-    document.getElementById('tab-spoofing').addEventListener('click', () => switchTab('spoofing'));
-    document.querySelectorAll('#about-tab .about-row[data-link]').forEach((row) => {
-        row.addEventListener('click', () => openLink(row.getAttribute('data-link')));
+    on('tab-about', 'click', () => switchTab('about'));
+    on('tab-devices', 'click', () => switchTab('devices'));
+    on('tab-spoofing', 'click', () => switchTab('spoofing'));
+    document.querySelectorAll('.about-row[data-link], .info-link[data-link]').forEach((row) => {
+        clickable(row, () => openLink(row.getAttribute('data-link')));
     });
-    document.getElementById('tab-system').addEventListener('click', () => switchTab('system'));
-    document.getElementById('tab-tools').addEventListener('click', () => switchTab('tools'));
+    on('tab-system', 'click', () => switchTab('system'));
+    on('tab-tools', 'click', () => switchTab('tools'));
     document.getElementById('tab-updates')?.addEventListener('click', () => switchTab('updates'));
+    (function () {   // ARIA tab keyboard nav: arrows/Home/End move focus and activate
+        const navTabs = ['about', 'devices', 'spoofing', 'system', 'tools', 'updates']
+            .map((t) => document.getElementById(`tab-${t}`)).filter(Boolean);
+        navTabs.forEach((b, i) => {
+            b.addEventListener('keydown', (e) => {
+                let n = null;
+                if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = navTabs[(i + 1) % navTabs.length];
+                else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = navTabs[(i - 1 + navTabs.length) % navTabs.length];
+                else if (e.key === 'Home') n = navTabs[0];
+                else if (e.key === 'End') n = navTabs[navTabs.length - 1];
+                if (n) { e.preventDefault(); n.focus(); switchTab(n.id.replace('tab-', '')); }
+            });
+        });
+    })();
     setupVdlu();
     setupBackNav();
 
-    document.querySelectorAll('.close-btn, .cancel-btn').forEach(btn => btn.addEventListener('click', () => {
-        const modal = btn.closest('.modal');
-        const popup = btn.closest('.popup');
-        if (modal) closeModal(modal.id);
-        if (popup) closePopup(popup.id);
-    }));
-
-    document.getElementById('device-form').addEventListener('submit', saveDevice);
-
-    document.querySelectorAll('.modal').forEach(modal => {
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal) closeModal(modal.id);
-        });
-    });
+    document.querySelectorAll('.popup .cancel-btn').forEach(btn => btn.addEventListener('click', () => closePopup(btn.closest('.popup').id)));
 
     document.querySelectorAll('.popup').forEach(popup => {
         popup.addEventListener('click', (e) => {
@@ -2422,10 +2320,8 @@ function applyEventListeners() {
         });
     });
 
-    document.getElementById('error-ok').addEventListener('click', () => {
-        closePopup('error-popup');
-    });
-
+    on('error-ok', 'click', () => closePopup('error-popup'));
+    nameStaticControls();
 }
 
 window.addEventListener('resize', () => {
@@ -2434,15 +2330,6 @@ window.addEventListener('resize', () => {
         setInfoTabHeights();
     }
 });
-
-const LANG_NAMES = {
-    en: "English", ar: "\u0627\u0644\u0639\u0631\u0628\u064a\u0629", cs: "\u010ce\u0161tina",
-    de: "Deutsch", es: "Espa\u00f1ol", fa: "\u0641\u0627\u0631\u0633\u06cc", fr: "Fran\u00e7ais",
-    hi: "\u0939\u093f\u0928\u094d\u0926\u0940", id: "Bahasa Indonesia", it: "Italiano",
-    ja: "\u65e5\u672c\u8a9e", ko: "\ud55c\uad6d\uc5b4", nl: "Nederlands", pl: "Polski",
-    pt: "Portugu\u00eas", ru: "\u0420\u0443\u0441\u0441\u043a\u0438\u0439", sv: "Svenska",
-    th: "\u0e44\u0e17\u0e22", tr: "T\u00fcrk\u00e7e", uk: "\u0423\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0430", vi: "Ti\u1ebfng Vi\u1ec7t", zh: "\u4e2d\u6587"
-};
 
 function setupLanguageSelector() {
     const list = document.getElementById('lang-list');
@@ -2456,13 +2343,16 @@ function setupLanguageSelector() {
             const item = document.createElement('button');
             item.type = 'button';
             item.className = 'lang-item' + (code === cur ? ' active' : '');
-            item.textContent = LANG_NAMES[code] || code;
+            item.textContent = window.Shell ? window.Shell.langLabel(code) : code;
+            if (code === cur) item.setAttribute('aria-current', 'true');
             item.addEventListener('click', async () => {
                 closePopup('lang-popup');
                 try {
                     await window.I18N.set(code);
-                    if (typeof writeSetting === 'function') { try { await writeSetting('lang', code); } catch (_) {} }
-                    if (typeof renderDeviceList === 'function') renderDeviceList();
+                    try { await writeSetting('lang', code, false); } catch (_) {}   // the UI language itself lives in localStorage
+                    renderDeviceList(true);
+                    fillIdentityPlate();
+                    await loadUpdateStatus();
                     appendToOutput(t('msg_lang_changed'), 'success');
                 } catch (err) {
                     appendToOutput(t('msg_lang_error', {"error": err}), 'error');
@@ -2499,16 +2389,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     setupInfoPopup();
     setupItemInfo();
 
+    applyEventListeners();   // before any root command, so the UI answers even while one is stuck
     updateThemeIcon();   // theme is applied pre-paint by boot.js (html[data-theme]); just sync the icon
         
     appendToOutput(t('msg_102'), 'success');
     await loadVersion();
     await migrateDataDir();
-    await loadToggleStates();
     await loadConfig();
     loadScopeSettings();
-    applyEventListeners();
     renderDeviceList();
+    await loadUpdateStatus();
 });
 
 async function getPreferredStartPath() {
@@ -2517,22 +2407,27 @@ async function getPreferredStartPath() {
         try {
             const lsOutput = await execCommand(`ls -l ${shq(path)} || echo "ERROR: dir_not_found"`);
             if (!lsOutput.includes('ERROR: dir_not_found') && !lsOutput.includes('No such file or directory')) {
-                appendToOutput(t('msg_098', {"path": path}), 'info');
+                appendToOutput(t('msg_098', {"path": path}), 'info', backupOutput());
                 return path;
             }
         } catch (error) {
-            appendToOutput(t('msg_065', {"path": path, "error.message": error.message}), 'warning');
+            appendToOutput(t('msg_065', {"path": path, "error.message": errText(error)}), 'warning', backupOutput());
         }
     }
-    appendToOutput(t('msg_093'), 'warning');
+    appendToOutput(t('msg_093'), 'warning', backupOutput());
     return '/storage/emulated/0';
 }
 
-async function recursiveFileSearch(basePath, searchTerm = '') {
+let fileIndex = { key: '', files: null };   // one listing per folder shown: every keystroke filters it, none lists again
+
+async function recursiveFileSearch(basePath, searchTerm = '', key = '') {
     const results = [];
     try {
-        const findOutput = await execCommand(`find ${shq(basePath)} -type f \\( -name "*.json" -o -name "*.txt" \\) || echo ""`);
-        const files = findOutput.trim().split('\n').filter(f => f && (f.endsWith('.json') || f.endsWith('.txt')));
+        if (fileIndex.key !== key + '\n' + basePath) {
+            fileIndex = { key: key + '\n' + basePath, files: execJob(`find ${shq(basePath)} -type f \\( -name "*.json" -o -name "*.txt" \\) || echo ""`, 120000)
+                .then((out) => out.trim().split('\n').filter(f => f && (f.endsWith('.json') || f.endsWith('.txt')))) };
+        }
+        const files = await fileIndex.files;
         
         for (const file of files) {
             const fileName = file.split('/').pop();
@@ -2545,355 +2440,161 @@ async function recursiveFileSearch(basePath, searchTerm = '') {
         }
         return results;
     } catch (error) {
-        appendToOutput(t('msg_079', {"basePath": basePath, "error": error}), 'error');
+        fileIndex = { key: '', files: null };
+        appendToOutput(t('msg_079', {"basePath": basePath, "error": error}), 'error', backupOutput());
         return [];
     }
 }
 
 async function restoreFile(sourcePath, targetFile) {
+    const sourceName = sourcePath.split('/').pop();
     try {
-        if (!sourcePath || !targetFile) {
-            throw new Error(`Invalid source or target path: source=${sourcePath}, target=${targetFile}`);
-        }
-
-        // Restore into the dedicated dir (where the module reads), not the legacy root path.
-        const destPath = `/data/adb/COPG-VD/${targetFile}`;
-        await execCommand(`mkdir -p /data/adb/COPG-VD`);
-        const cpOutput = await execCommand(`cp ${shq(sourcePath)} ${shq(destPath)} || echo "ERROR: cp_failed"`);
-        if (cpOutput.includes('ERROR: cp_failed')) {
-            throw new Error(`Copy command failed: ${cpOutput}`);
-        }
-
-        await execCommand(`chmod 644 ${shq(destPath)}`);
-
-        try {
-            await execCommand(`chcon u:object_r:system_file:s0 ${shq(destPath)}`);
-        } catch (selinuxError) {
-            console.warn('Could not set SELinux context:', selinuxError);
-        }
-
-        appendToOutput(t('msg_101', {"sourcePath.split('/').pop()": sourcePath.split('/').pop(), "targetFile": targetFile}), 'success');
-
-        if (targetFile === 'COPG-VD.json') {
-            await loadConfig();
-            renderDeviceList();
-        }
+        // Validate before touching the live config, and keep the one being replaced.
+        const cfg = parseConfig(await execCommand(`cat ${shq(sourcePath)}`));
+        const profile = cfg['COPG-VD'];
+        if (!profile || typeof profile !== 'object' || Array.isArray(profile)) throw new Error(t('msg_cfg_invalid'));
+        const dest = shq(`/data/adb/COPG-VD/${targetFile}`);   // where the module reads, not the legacy root path
+        await inConfigQueue(() => execCommand(`mkdir -p /data/adb/COPG-VD; F=${dest}; T="$F.tmp"; [ -e "$F" ] && ! cmp -s ${shq(sourcePath)} "$F" && cp -p "$F" "$F.before-restore"; ` +
+            `cp ${shq(sourcePath)} "$T" && ${CONFIG_PERMS}mv -f "$T" "$F" && rm -f /data/adb/COPG-VD/.force || { rm -f "$T"; false; }`));
+        appendToOutput(t('msg_101', {"sourcePath.split('/').pop()": sourceName, "targetFile": targetFile}), 'success', backupOutput());
+        await reloadConfigViews();
         return true;
     } catch (error) {
-        appendToOutput(t('msg_075', {"sourcePath ? sourcePath.split('/').pop() : 'unknown file'": sourcePath ? sourcePath.split('/').pop() : 'unknown file', "error.message": error.message}), 'error');
+        appendToOutput(t('msg_075', {"sourcePath ? sourcePath.split('/').pop() : 'unknown file'": sourceName, "error.message": errText(error)}), 'error', backupOutput());
         return false;
     }
 }
 
+let pickerSeq = 0;   // only the latest navigation or search may paint the list
+
 async function showFilePicker(targetFile, startPath = null) {
     if (!targetFile) {
         targetFile = 'COPG-VD.json';
-        appendToOutput(t('msg_106'), 'warning');
+        appendToOutput(t('msg_106'), 'warning', backupOutput());
     }
-
-    appendToOutput(t('msg_085', {"targetFile": targetFile}), 'info');
-    const popup = document.getElementById('file-picker-popup');
+    const seq = ++pickerSeq;
     const searchInput = document.getElementById('file-picker-search');
+    const searchContainer = document.querySelector('#file-picker-popup .search-container');
     const fileList = document.getElementById('file-picker-list');
-    const pathElement = document.getElementById('file-picker-path');
-    const backBtn = document.getElementById('file-picker-back');
+    const loader = '<div class="loader" style="width: 100%; height: 40px; margin: 16px 0;"></div>';
 
-    const currentPath = startPath || await getPreferredStartPath();
-
-    searchInput.setAttribute('readonly', 'true');
+    appendToOutput(t('msg_085', {"targetFile": targetFile}), 'info', backupOutput());
+    fileList.innerHTML = loader;
     searchInput.value = '';
-    fileList.innerHTML = '<div class="loader" style="width: 100%; height: 40px; margin: 16px 0;"></div>';
-    pathElement.textContent = currentPath;
-
-    backBtn.style.display = currentPath === '/storage/emulated/0' ? 'none' : 'flex';
-
-    const enableSearch = () => {
+    searchInput.oninput = null;
+    searchInput.setAttribute('readonly', 'true');   // no on-screen keyboard until the field is tapped
+    searchContainer.onclick = () => {
         searchInput.removeAttribute('readonly');
         searchInput.focus();
         searchContainer.onclick = null;
     };
-    const searchContainer = popup.querySelector('.search-container');
-    searchContainer.onclick = enableSearch;
+    showPopup('file-picker-popup');
 
+    const currentPath = startPath || await getPreferredStartPath();
+    if (seq !== pickerSeq) return;
+    document.getElementById('file-picker-path').textContent = currentPath;
+    document.getElementById('file-picker-back').style.display = currentPath === '/storage/emulated/0' ? 'none' : 'flex';
+
+    const showMessage = (text) => {
+        const box = document.createElement('div');
+        box.className = 'error-message';
+        box.style.cssText = 'color: var(--text-secondary); text-align: center; padding: 16px;';
+        box.textContent = text;
+        setChildren(fileList, box);
+        return box;
+    };
+    const fileCard = (name, path, showPath) => {
+        const card = templates.fileCard({ fileName: name, filePath: path });
+        if (showPath) {
+            const sub = document.createElement('div');
+            sub.textContent = path;
+            card.querySelector('.app-info').appendChild(sub);
+        }
+        clickable(card, async () => {
+            if (fileList.classList.contains('loading')) return;   // one restore at a time
+            fileList.classList.add('loading');
+            try { await restoreFile(path, targetFile); } finally { fileList.classList.remove('loading'); }
+            closePopup('file-picker-popup');
+        });
+        return card;
+    };
+
+    let dirs, files;
     try {
-        const lsOutput = await execCommand(`ls -l ${shq(currentPath)} || echo "ERROR: dir_not_found"`);
-        if (lsOutput.includes('ERROR: dir_not_found') || lsOutput.includes('No such file or directory')) {
-            if (currentPath !== '/storage/emulated/0') {
-                appendToOutput(t('msg_057', {"currentPath": currentPath}), 'warning');
-                return showFilePicker(targetFile, '/storage/emulated/0');
-            } else {
-                throw new Error(`Cannot access ${currentPath}: Directory not found or no permission`);
-            }
-        }
-
-        const lines = lsOutput.trim().split('\n').filter(line => line && !line.startsWith('total'));
-        const fileArray = [];
-        const dirArray = [];
-
-        lines.forEach(line => {
-            const parts = line.trim().split(/\s+/);
-            if (parts.length < 8) return;
-            const permissions = parts[0];
-            const name = parts.slice(7).join(' ');
-            if (permissions.startsWith('d')) {
-                dirArray.push(name);
-            } else if (name.endsWith('.json') || name.endsWith('.txt')) {
-                fileArray.push(name);
-            }
+        const listing = await execCommand(`ls -l ${shq(currentPath + '/')}`);
+        dirs = []; files = [];
+        listing.split('\n').forEach((line) => {
+            const m = line.match(/^(\S+)\s+(?:\S+\s+){6}(.+)$/);   // mode links owner group size date time name
+            if (!m) return;
+            if (m[1].startsWith('d')) dirs.push(m[2]);
+            else if (/\.(json|txt)$/.test(m[2])) files.push(m[2]);
         });
-
-        fileList.innerHTML = '';
-        const fragment = document.createDocumentFragment();
-
-        dirArray.forEach(dir => {
-            const dirCard = templates.directoryCard({
-                path: `${currentPath}/${dir}`.replace('//', '/'),
-                dirName: dir
-            });
-            
-            dirCard.addEventListener('click', () => {
-                showFilePicker(targetFile, `${currentPath}/${dir}`.replace('//', '/'));
-            });
-            
-            fragment.appendChild(dirCard);
-        });
-
-        fileArray.forEach(file => {
-            const fileCard = templates.fileCard({
-                fileName: file,
-                filePath: `${currentPath}/${file}`.replace('//', '/')
-            });
-            
-            fileCard.addEventListener('click', async () => {
-                await restoreFile(`${currentPath}/${file}`.replace('//', '/'), targetFile);
-                closePopup('file-picker-popup');
-                searchInput.value = '';
-            });
-            
-            fragment.appendChild(fileCard);
-        });
-
-        if (dirArray.length === 0 && fileArray.length === 0) {
-            fileList.innerHTML = `
-                <div class="error-message" style="color: var(--text-secondary); text-align: center; padding: 16px;">
-                    No files or folders found in ${escapeHtml(currentPath)}
-                </div>
-            `;
-        } else {
-            fileList.appendChild(fragment);
-        }
-
-        // .oninput (single handler) instead of addEventListener: showFilePicker re-runs on every
-        // directory navigation, so addEventListener would stack a new listener each time (N find
-        // execs per keystroke after N folders). Assigning oninput replaces the one handler, and
-        // re-binding per call keeps the current dir's data fresh.
-        searchInput.oninput = async (e) => {
-            const searchTerm = e.target.value.trim();
-            if (!searchTerm) {
-                fileList.innerHTML = '<div class="loader" style="width: 100%; height: 40px; margin: 16px 0;"></div>';
-                const tempFragment = document.createDocumentFragment();
-                
-                dirArray.forEach(dir => {
-                    const dirCard = templates.directoryCard({
-                        path: `${currentPath}/${dir}`.replace('//', '/'),
-                        dirName: dir
-                    });
-                    
-                    dirCard.addEventListener('click', () => {
-                        showFilePicker(targetFile, `${currentPath}/${dir}`.replace('//', '/'));
-                    });
-                    
-                    tempFragment.appendChild(dirCard);
-                });
-
-                fileArray.forEach(file => {
-                    const fileCard = templates.fileCard({
-                        fileName: file,
-                        filePath: `${currentPath}/${file}`.replace('//', '/')
-                    });
-                    
-                    fileCard.addEventListener('click', async () => {
-                        await restoreFile(`${currentPath}/${file}`.replace('//', '/'), targetFile);
-                        closePopup('file-picker-popup');
-                        searchInput.value = '';
-                    });
-                    
-                    tempFragment.appendChild(fileCard);
-                });
-
-                fileList.innerHTML = '';
-                if (dirArray.length === 0 && fileArray.length === 0) {
-                    fileList.innerHTML = `
-                        <div class="error-message" style="color: var(--text-secondary); text-align: center; padding: 16px;">
-                            No files or folders found in ${escapeHtml(currentPath)}
-                        </div>
-                    `;
-                } else {
-                    fileList.appendChild(tempFragment);
-                }
-                return;
-            }
-
-            fileList.innerHTML = '<div class="loader" style="width: 100%; height: 40px; margin: 16px 0;"></div>';
-            const baseSearchPath = (await getPreferredStartPath()).startsWith('/storage/emulated/0') 
-                ? '/storage/emulated/0/Download' 
-                : '/storage/emulated/0';
-            const searchResults = await recursiveFileSearch(baseSearchPath, searchTerm);
-            
-            fileList.innerHTML = '';
-            const searchFragment = document.createDocumentFragment();
-
-            if (searchResults.length === 0) {
-                fileList.innerHTML = `
-                    <div class="error-message" style="color: var(--text-secondary); text-align: center; padding: 16px;">
-                        No matching files found
-                    </div>
-                `;
-            } else {
-                searchResults.forEach(file => {
-                    const fileCard = document.createElement('div');
-                    fileCard.className = 'app-card';
-                    fileCard.dataset.file = file.name;
-                    fileCard.dataset.path = file.path;
-                    fileCard.innerHTML = `
-                        <div class="app-icon-container">
-                            <div class="app-icon-placeholder file-icon"></div>
-                        </div>
-                        <div class="app-info">
-                            <div class="app-name">${escapeHtml(file.name)}</div>
-                            <div>${escapeHtml(file.path)}</div>
-                        </div>
-                    `;
-                    fileCard.addEventListener('click', async () => {
-                        await restoreFile(file.path, targetFile);
-                        closePopup('file-picker-popup');
-                        searchInput.value = '';
-                    });
-                    searchFragment.appendChild(fileCard);
-                });
-                fileList.appendChild(searchFragment);
-            }
-        };
-
-        showPopup('file-picker-popup');
-        appendToOutput(t('msg_084', {"currentPath": currentPath}), 'success');
     } catch (error) {
-        fileList.innerHTML = '';
-        const errorBox = document.createElement('div');
-        errorBox.className = 'error-message';
-        errorBox.style.cssText = 'color: var(--error); text-align: center; padding: 16px;';
-        errorBox.textContent = `Failed to load files in ${currentPath}: ${error.message} `;
+        if (seq !== pickerSeq) return;
+        if (currentPath !== '/storage/emulated/0') {
+            appendToOutput(t('msg_057', {"currentPath": currentPath}), 'warning', backupOutput());
+            return showFilePicker(targetFile, '/storage/emulated/0');
+        }
+        const text = t('msg_071', {"currentPath": currentPath, "error": errText(error)});
+        const box = showMessage(text);
+        box.style.color = 'var(--error)';
         const retry = document.createElement('button');
-        retry.textContent = 'Try Again';
-        retry.style.cssText = 'margin-top: 8px; padding: 8px 16px; background: var(--primary); color: white; border: none; border-radius: 8px;';
+        retry.className = 'action-btn';
+        retry.style.marginTop = '8px';
+        retry.textContent = t('ui_try_again');
         retry.addEventListener('click', () => showFilePicker(targetFile, currentPath));
-        errorBox.appendChild(retry);
-        fileList.appendChild(errorBox);
-        appendToOutput(t('msg_071', {"currentPath": currentPath, "error": error}), 'error');
+        box.appendChild(retry);
+        appendToOutput(text, 'error', backupOutput());
+        return;
     }
+    if (seq !== pickerSeq) return;
+
+    const renderFolder = () => {
+        if (!dirs.length && !files.length) { showMessage(t('msg_120', {"currentPath": currentPath})); return; }
+        setChildren(fileList,
+            ...dirs.map((dir) => {
+                const card = templates.directoryCard({ path: `${currentPath}/${dir}`, dirName: dir });
+                clickable(card, () => showFilePicker(targetFile, `${currentPath}/${dir}`));
+                return card;
+            }),
+            ...files.map((file) => fileCard(file, `${currentPath}/${file}`)));
+    };
+    renderFolder();
+
+    let searchTimer;
+    searchInput.oninput = () => {
+        clearTimeout(searchTimer);
+        const term = searchInput.value.trim();
+        if (!term) { renderFolder(); return; }
+        fileList.innerHTML = loader;
+        searchTimer = setTimeout(async () => {
+            const found = await recursiveFileSearch(currentPath, term, seq);
+            if (seq !== pickerSeq || searchInput.value.trim() !== term) return;
+            if (!found.length) { showMessage(t('msg_121')); return; }
+            setChildren(fileList, ...found.map((f) => fileCard(f.name, f.path, true)));
+        }, 250);
+    };
+    appendToOutput(t('msg_084', {"currentPath": currentPath}), 'success', backupOutput());
 }
 
 function setupBackupListeners() {
-    const backupManagerBtn = document.getElementById('backup-manager');
-    if (backupManagerBtn) {
-        backupManagerBtn.replaceWith(backupManagerBtn.cloneNode(true));
-        const newBackupManagerBtn = document.getElementById('backup-manager');
-        newBackupManagerBtn.addEventListener('click', showBackupPopup);
-    }
+    on('backup-manager', 'click', showBackupPopup);
 
-    document.querySelectorAll('.backup-btn').forEach(btn => {
-        const filename = btn.dataset.file;
-        if (!filename) return;
-        const newBtn = btn.cloneNode(true);
-        newBtn.dataset.file = filename;
-        btn.parentNode.replaceChild(newBtn, btn);
+    document.querySelectorAll('.backup-btn[data-file]').forEach((btn) => btn.addEventListener('click', async () => {
+        if (btn.classList.contains('loading')) return;
+        btn.classList.add('loading');
+        try { await backupFile(btn.dataset.file); } finally { btn.classList.remove('loading'); }
+    }));
+    document.querySelectorAll('.restore-btn[data-file]').forEach((btn) => btn.addEventListener('click', () => {
+        appendToOutput(t('msg_095', {"filename": btn.dataset.file}), 'info', backupOutput());
+        showFilePicker(btn.dataset.file);
+    }));
+
+    on('file-picker-back', 'click', () => {
+        const currentPath = document.getElementById('file-picker-path').textContent;
+        const searching = document.getElementById('file-picker-search').value.trim();
+        const parent = currentPath.split('/').slice(0, -1).join('/') || '/storage/emulated/0';
+        const targetFile = document.querySelector('.restore-btn[data-file]')?.dataset.file || 'COPG-VD.json';
+        showFilePicker(targetFile, searching ? currentPath : parent);
     });
-
-    document.querySelectorAll('.backup-btn').forEach(btn => {
-        const filename = btn.dataset.file;
-        if (!filename) return;
-        btn.addEventListener('click', async (e) => {
-            e.target.classList.add('loading');
-            await backupFile(filename);
-            e.target.classList.remove('loading');
-        });
-    });
-
-    document.querySelectorAll('.restore-btn').forEach(btn => {
-        const filename = btn.dataset.file;
-        if (!filename) return;
-        const newBtn = btn.cloneNode(true);
-        newBtn.dataset.file = filename;
-        btn.parentNode.replaceChild(newBtn, btn);
-    });
-
-    document.querySelectorAll('.restore-btn').forEach(btn => {
-        const filename = btn.dataset.file;
-        if (!filename) return;
-        btn.addEventListener('click', async (e) => {
-            appendToOutput(t('msg_095', {"filename": filename}), 'info');
-            const startPath = await getPreferredStartPath();
-            await showFilePicker(filename, startPath);
-        });
-    });
-
-    const backupAllBtn = document.getElementById('backup-all-btn');
-    if (backupAllBtn) {
-        backupAllBtn.replaceWith(backupAllBtn.cloneNode(true));
-        const newBackupAllBtn = document.getElementById('backup-all-btn');
-        newBackupAllBtn.addEventListener('click', async () => {
-            newBackupAllBtn.classList.add('loading');
-            const files = ['COPG-VD.json'];
-            let successCount = 0;
-
-            for (const file of files) {
-                if (await backupFile(file)) {
-                    successCount++;
-                }
-                await new Promise(resolve => setTimeout(resolve, 500));
-            }
-
-            newBackupAllBtn.classList.remove('loading');
-            appendToOutput(t('msg_048', {"successCount": successCount, "files.length": files.length}), 
-                          successCount === files.length ? 'success' : 'warning');
-        });
-    }
-
-    const backupCancelBtn = document.querySelector('#backup-popup .cancel-btn');
-    if (backupCancelBtn) {
-        backupCancelBtn.replaceWith(backupCancelBtn.cloneNode(true));
-        const newBackupCancelBtn = document.querySelector('#backup-popup .cancel-btn');
-        newBackupCancelBtn.addEventListener('click', () => {
-            closePopup('backup-popup');
-        });
-    }
-
-    const filePickerCancelBtn = document.querySelector('#file-picker-popup .cancel-btn');
-    if (filePickerCancelBtn) {
-        filePickerCancelBtn.replaceWith(filePickerCancelBtn.cloneNode(true));
-        const newCancelBtn = document.querySelector('#file-picker-popup .cancel-btn');
-        newCancelBtn.addEventListener('click', () => {
-            document.getElementById('file-picker-search').value = '';
-            closePopup('file-picker-popup');
-        });
-    }
-
-    const filePickerBackBtn = document.getElementById('file-picker-back');
-    if (filePickerBackBtn) {
-        filePickerBackBtn.replaceWith(filePickerBackBtn.cloneNode(true));
-        const newBackBtn = document.getElementById('file-picker-back');
-        newBackBtn.addEventListener('click', () => {
-            const currentPath = document.getElementById('file-picker-path').textContent;
-            const searchInput = document.getElementById('file-picker-search');
-            const targetFile = document.querySelector('.restore-btn[data-file]:not([disabled])')?.dataset.file || 'COPG-VD.json';
-            
-            if (searchInput.value.trim()) {
-                searchInput.value = '';
-                showFilePicker(targetFile, currentPath);
-            } else if (currentPath !== '/storage/emulated/0') {
-                const parentPath = currentPath.split('/').slice(0, -1).join('/') || '/storage/emulated/0';
-                showFilePicker(targetFile, parentPath);
-            }
-        });
-    }
 }

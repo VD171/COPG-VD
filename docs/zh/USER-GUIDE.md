@@ -57,17 +57,19 @@ COPG-VD 会重写设备指纹（fingerprint）和 build 信息，使你选择的
 | `whitelist` | 仅 `scope_whitelist` 中列出的应用。 |
 | `blacklist` | 除 `scope_blacklist` 中的应用之外的每一个应用。 |
 
-从 `playstore` 开始。它是最轻量的选项，也是能通过 Play Integrity 而又不会把伪装暴露给无关
-应用的选项。
+从 `playstore` 开始。它是最轻量的选项，并且不会把伪装暴露给无关
+应用。
 
 ## 各个引擎
 
-每个引擎都是独立的，可以关闭。除 DRM 外，所有引擎默认开启。
+每个引擎都是独立的，可以关闭。Build 字段和 resetprop 默认开启，属性 hook 和 DRM
+默认关闭。
 
 - **Build 字段（`motor_jni`）**: 在目标进程中重写 `android.os.Build.*`。这是大多数应用读取
   的内容。
 - **属性 hook（`motor_prop_hook`）**: 通过对属性区域进行按进程的净室（clean-room）重映射，
-  向目标进程呈现被伪装的系统属性（没有函数 hook）。
+  向目标进程呈现被伪装的系统属性（没有函数 hook）。默认关闭：在 Spoofing 标签页中开启
+  （`"prop_method": "mmap"`）。
 - **resetprop**: 按组（identity、version、boot state、SELinux、adb/usb、anti-emulator，以及
   一次清理处理）在设备范围内重写系统属性。在一个有范围限制的模式下，identity 和 version 组不
   参与设备范围的处理（由 Zygisk 按进程投递）；boot、lock 和 SELinux 组仍保持全局。在
@@ -80,15 +82,17 @@ COPG-VD 会重写设备指纹（fingerprint）和 build 信息，使你选择的
 指纹会老化：Google 会轮换出厂镜像，旧指纹会慢慢失去价值。`fingerprint-update.sh` 从最新的
 Google 出厂镜像出发，使你的指纹保持最新。
 
-- 从 WebUI（Tools 标签页）：**Check Update** 和 **Update Now**。
-- 自行运行，**每次开机一次**：**Auto-update JSON on boot**（默认开启）。它在后台运行，由于开机
+- 从 WebUI（工具 标签页）：**检查更新** 和 **立即更新**。
+- 自行运行，**每次开机一次**：**开机时自动更新 JSON**（默认开启）。它在后台运行，由于开机
   时 wifi 通常尚未连上，它会持续重试约十分钟，并且绝不会拖慢开机。
-- 它只重写 build 字段（fingerprint、ID、incremental、timestamp、security patch、SDK、UUID、
-  host、user）。你自定义的一切都会保留，之前的内容会被保存为 `.bak`。
-- 它绝不会倒退（更旧的上游 build 会被拒绝），而且如果你的配置文件伪装的是另一台设备，它什么
-  都不会应用: 在另一个配置文件上套用 Pixel 指纹比用一个旧指纹更糟。
+- 它只重写 build 字段（fingerprint、ID、display、incremental、timestamp、security patch、preview SDK、
+  SDK fingerprint、UUID、host、user）。你自定义的一切都会保留，之前的内容会被保存为 `.bak`。
+- 它绝不会倒退（更旧的上游 build 会被拒绝）。另一款 Pixel 的配置文件会在自己的渠道内更新，该渠道
+  通过其确切的 build 找到。如果设备或 build 不在列表中，它什么都不会应用: 在另一个配置文件上套用 Pixel 指纹比用一个旧指纹更糟。
 - 更新之后会立即重新应用 `resetprop`，但 `android.os.Build` 是在 zygote 启动时写入的，因此要让
   新值到达应用，需**重启**。日志：`/data/adb/COPG-VD/update.log`。
+
+<a id="the-android-version-trap"></a>
 
 ## Android 版本陷阱
 
@@ -97,17 +101,23 @@ ROM**，而不是你伪装的设备。告诉应用 SDK 比框架实际的版本�
 API：Google 的应用崩溃，手机重启，然后又从头开始。开机本身是完成的，所以这是一个在开机日志
 里什么都不留下的**软循环（softloop）**。
 
-这些字段不在随附的配置中，更新程序也绝不会写入它们。**Spoof Android version**
+这些字段不在随附的配置中，更新程序也绝不会写入它们。**伪装 Android 版本**
 （`COPG-VD-Settings.spoof_version`）决定它们是否会被应用：
 
 - `never`（默认）: 使用 ROM 自己的版本。
-- `rom`: 只应用不超过 ROM 的部分，这在实践中意味着降低 SDK。
-- `force`: 强制应用配置所要求的版本字段。即使在这里，SDK 仍会被限制在 ROM 的值（自 v6.19 起），
-  因为把 SDK 提到高于真实框架只会导致软循环且毫无用处，所以 `force` 不再导致软循环；它只强制字符串
-  字段（release、codename）。
+- `rom`: 当配置文件中的版本与 ROM 相同或更旧时应用它。四个字段要么一起应用，要么都不应用。
+  只需其中一个即可，其余的会自动补全，而相互不匹配的值（Android 15 搭配 SDK 33）会被拒绝。
+- `force`: 完全按照配置文件应用版本和代号，即使比 ROM 更新。应用可能会注意到相互矛盾的值，
+  Google 的应用也可能会崩溃。在你更改之前，它会一直保持启用。
+
+无论选择哪个选项，SDK 编号都绝不会超过 ROM 的值。设备 标签页会在你重启之前显示每个选项的效果，
+而 **分析** 会解释某个版本为什么没有被应用。
+
+**它会自动撤销。** 使用已更改版本的启动在最初几分钟内处于试运行状态。如果手机陷入软循环或无法完成启动，
+模块会恢复为 `never`，WebUI 也会告知你。请点按 **重试** 再试一次。
 
 真实版本是从 `/system/build.prop` 读取的，绝不会从 `getprop` 读取（而 `getprop` 正是本模块所
-伪造的东西）。在恢复备份时 `force` 也会被拒绝，因此一个旧备份无法在你背后重新把它激活。
+伪造的东西）。`force` 还需要在该手机的 WebUI 中进行过确认，因此恢复旧备份无法在你背后启用它。
 
 ## DRM / Widevine
 
@@ -119,9 +129,9 @@ API：Google 的应用崩溃，手机重启，然后又从头开始。开机本�
 为了 DRM hook 而在该应用中保持加载；空列表或缺失的列表意味着遵循作用范围。这需要一个有范围
 限制的模式（不是 `global`），并在下次**重启**时生效。
 
-## Analyze：检查你的配置
+## 分析：检查你的配置
 
-WebUI 中的 **Analyze**（或 `fingerprint-update.sh analyze`）会审查当前状态下的配置，并在应用
+WebUI 中的 **分析**（或 `fingerprint-update.sh analyze`）会审查当前状态下的配置，并在应用
 发现之前告诉你哪里有问题：
 
 - 版本相对于 ROM（会不会软循环？），
@@ -133,27 +143,27 @@ WebUI 中的 **Analyze**（或 `fingerprint-update.sh analyze`）会审查当前
 
 ## WebUI
 
-可选，但却是驱动一切的简便方式。五个标签页：
+可选，但却是驱动一切的简便方式。六个标签页：
 
-- **About**: 模块和版本信息。
-- **Device**: 每个 build 字段，按状态设置并按类别分组。
+- **关于**: 模块和版本信息。
+- **设备**: 每个 build 字段，按状态设置并按类别分组。
 - **Spoofing**: 作用范围模式和各引擎开关。
-- **System**: resetprop 各组。
-- **Tools**: Analyze、Check Update、Update Now、Backup / Restore、开机自动更新，以及
-  Diagnostics 报告（一个按钮即可读取并导出对错误报告有用的一切）。
+- **系统**: resetprop 各组。
+- **工具**: 分析、检查更新、立即更新、获取 Pixel 配置、备份/恢复、开机自动更新、
+  实时日志，以及 诊断 报告（一个按钮即可读取并导出对错误报告有用的一切）。
+- **更新**: 模块自身的更新，在此检查并应用。
 
 它所需的一切都随模块内置；只有它的更新功能会在你使用时联网。
 
 ## 疑难解答
 
 - **某个应用仍看到真实设备。** 检查作用范围：在 `playstore` 下只覆盖 Play 栈。确认配置能够
-  解析（运行 Analyze）。更改引擎、`drm_targets` 或配置文件后，请**重启**: Zygisk 在 zygote
+  解析（运行 分析）。更改引擎、`drm_targets` 或配置文件后，请**重启**: Zygisk 在 zygote
   启动时读取作用范围。
-- **Play Integrity 仍然失败。** 确保指纹是新鲜的（Check Update），并且 `SECURITY_PATCH` 在
-  `global_fields` 中，这样它在设备范围内保持一致。结束 Google Play services 以让它重新认证。
-- **启用版本伪装后手机软循环（在 v6.19 之前的版本上）。** 那就是上面的 Android 版本陷阱: 把
-  `spoof_version` 改回 `never`，或更新到 v6.19+，该版本在所有策略下（包括 Force）都把 SDK 限制在真实
-  框架的值，因此这不会再发生。
+- **Google Play 仍然看到旧的配置文件。** 确保指纹是新鲜的（检查更新），并且 `SECURITY_PATCH` 在
+  `global_fields` 中，这样它在设备范围内保持一致。重启 Google Play services 以让它重新读取配置文件。
+- **启用版本伪装后手机软循环。** 那就是上面的 Android 版本陷阱。模块会察觉到这一点，并自动恢复为
+  `never`。在较旧版本的模块上，请手动把 `spoof_version` 改回 `never`。
 - **WebUI 在 Magisk 上打不开。** 使用 [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) 或 [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) 或 [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases)。
 
 <!-- doc-footer -->

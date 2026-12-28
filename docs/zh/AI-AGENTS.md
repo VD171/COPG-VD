@@ -37,14 +37,15 @@ root 身份运行的智能体（正如 WebUI 所做的那样）两者都会使�
 
 ## 配置文件
 
-`/data/adb/COPG-VD/COPG-VD.json` 是一个普通的 JSON 对象。模块通过它自身提供的专用 SELinux 规则从被注入的进程中读取它；它不保存任何凭据。随附的示例位于 `module/COPG-VD.json.example`，每天从最新的 Google 出厂镜像刷新。
+`/data/adb/COPG-VD/COPG-VD.json` 是一个普通的 JSON 对象。模块通过它自身提供的专用 SELinux 规则从被注入的进程中读取它；它不保存任何凭据。随附的示例位于 `module/COPG-VD.json.example`，随每个版本从最新的 Google 出厂镜像刷新。
 
 智能体必须遵守的规则：
 
 - **字符串只使用双引号**，就像在 JSON 中一样。
 - **每个字段都是可选的。** 未提供的字段会被跳过，并保留 ROM 自己的值。
-- 驱动模块的顶层键是 `scope_mode`、`scope_whitelist`、`scope_blacklist`、`motor_drm`、`drm_targets`、`global_fields`、`process_overrides`、`COPG-VD` 对象（Build 字段）、一个 `COPG-VD-Delete` 列表和一个 `COPG-VD-Settings` 对象（`resetprop`、`autoupdate`、`spoof_version`）。[配置参考](CONFIGURATION.md)对每一项都有记录。
-- `"spoof_version": "force"` 在来自磁盘上的文件时会被拒绝，并在读取时被降级，因此恢复旧备份无法悄悄地重新启用它。请通过设置来设定版本策略，而不是手写 `force`。
+- 驱动模块的顶层键是 `scope_mode`、`scope_whitelist`、`scope_blacklist`、`motor_jni`、`motor_prop_hook`、`prop_method`、`motor_drm`、`drm_targets`、`global_fields`、`process_overrides`、`resetprop`、`COPG-VD` 对象（Build 字段）、一个 `COPG-VD-Delete` 列表和一个 `COPG-VD-Settings` 对象（`resetprop`、`autoupdate`、`spoof_version`）。[配置参考](CONFIGURATION.md)对每一项都有记录。
+- `"spoof_version": "force"` 只有在该手机的 WebUI 中进行过确认时才会生效，因此恢复旧备份无法悄悄地启用它。手写 `force` 没有任何效果：请让用户在 设备 标签页中选择它。
+- `sh /data/adb/modules/COPG-VD/version.sh preview [never|rom|force]` 会说明某个版本策略在当前配置下会做什么，而不更改任何内容。
 - 编辑文件后，运行 **`analyze`**（见下文）：无法解析的文件会使模块**什么也不**伪装，而且只有 logcat 会说明这一点。
 
 更改后的配置会在下一次进程启动时到达应用。通过 `resetprop` 投送的属性可以在不重启的情况下重新应用（`service.sh --props-only`），但 `android.os.Build.*` 字段是在 zygote 启动时由 Zygisk 库写入的，因此要让它们到达应用**需要重启**。
@@ -59,16 +60,16 @@ sh /data/adb/modules/COPG-VD/fingerprint-update.sh <verb> [arg]
 
 | 动词 | 它做什么 | 典型输出 |
 |---|---|---|
-| `check` | 将已安装的配置文件与最新的 upstream build 进行比较，不写入任何内容。 | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: no-config` |
-| `apply` | 获取最新的配置文件并将其合并到配置中（仅 build 字段；你的其他键会被保留）。 | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: failed` |
-| `analyze` | 核对当前状态的配置（解析、版本与 ROM 的对比、fingerprint 一致性、未知键、日期、props）。打印一份报告；退出码反映 red/warn 发现。 | 一份文本报告 |
-| `fetch-index` | 下载并验证已签名的设备索引并打印它（`index.json`）。 | 索引 JSON \| `status: sig-failed` \| `status: download-failed` |
-| `fetch <path>` | 下载某个设备的 `build.prop`（路径来自索引，例如 `pixel-9a/latest.prop`）并将其 build 字段写入配置。 | `status: fetched` \| `status: bad-path` \| `status: map-failed` \| `status: write-failed` |
+| `check` | 将已安装的配置文件与最新的 upstream build 进行比较，不写入任何内容。 | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: unknown-build` \| `status: skipped-custom-device` \| `status: no-config` \| `status: failed` |
+| `apply` | 获取最新的配置文件并将其合并到配置中（仅 build 字段；你的其他键会被保留）。 | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: unknown-build` \| `status: failed` |
+| `analyze` | 核对当前状态的配置（解析、版本与 ROM 的对比、fingerprint 一致性、未知键、日期、props）。打印一份报告，仅在出现 red 发现时以非零退出码退出。 | 一份文本报告，随后是 `status: analyze-ok` \| `status: analyze-warn` \| `status: analyze-red` |
+| `fetch-index` | 下载并验证已签名的设备索引并打印它（`index.json`）。 | 索引 JSON \| `status: sig-failed` \| `status: download-failed` \| `status: bad-index` \| `status: no-downloader` |
+| `fetch <path>` | 下载某个设备的 `build.prop`（路径来自索引，例如 `pixel-9a/latest.prop`）并将其 build 字段写入配置。 | `status: fetched` \| `status: no-arg` \| `status: bad-path` \| `status: no-downloader` \| `status: download-failed` \| `status: sig-failed` \| `status: bad-prop` \| `status: map-failed` \| `status: no-config` \| `status: write-failed` |
 | `sync-settings` | 将状态/配置从旧的扁平布局迁移到 `/data/adb/COPG-VD/`。 | - |
 | `migrate` | 在模块版本之间进行一次性配置迁移。 | `status: migrated` \| `status: nothing-to-migrate` |
 | `boot` | 每次启动一次的自动更新；用于 `service.sh`，而非交互式使用。 | 写入 `update.status` |
 
-每次下载在使用前都会经过验证（设备上唯一的下载器是 busybox `wget`，它无法验证 TLS），并且配置文件更新程序绝不会倒退：比已安装版本更旧的 upstream build 会被拒绝。订阅源索引和每个 `.prop` 都带有一个分离的 ed25519 签名，在读取内容之前会先验证它。
+每次下载在使用前都会经过验证（设备上有 `curl` 时使用它，否则使用 busybox `wget`，它无法验证 TLS），并且配置文件更新程序绝不会倒退：比已安装版本更旧的 upstream build 会被拒绝。订阅源索引和每个 `.prop` 都带有一个分离的 ed25519 签名，在读取内容之前会先验证它。
 
 ## 典型的智能体流程
 

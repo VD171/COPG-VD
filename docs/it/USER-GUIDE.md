@@ -46,7 +46,7 @@ Apri la WebUI dal tuo root manager per pilotare il modulo. Gli utenti Magisk la 
 [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) o [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) o [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases). Tutto
 può anche essere modificato direttamente in `/data/adb/COPG-VD/COPG-VD.json`.
 
-## Chi vede lo spoof (scope)
+## Chi vede lo spoof (ambito)
 
 `scope_mode` decide quali processi ricevono l'identità falsificata. In una modalità scoped l'identità
 viene consegnata per processo da Zygisk e **non** viene trapelata al resto del
@@ -59,22 +59,23 @@ sistema tramite proprietà globali.
 | `whitelist` | Solo le app elencate in `scope_whitelist`. |
 | `blacklist` | Ogni app tranne quelle in `scope_blacklist`. |
 
-Inizia con `playstore`. È l'opzione più leggera e quella che supera Play Integrity
-senza esporre lo spoof ad app non correlate.
+Inizia con `playstore`. È l'opzione più leggera e tiene lo spoof lontano
+dalle app non correlate.
 
 ## I motori
 
-Ogni motore è indipendente e può essere disattivato. Tutti sono attivi di default tranne il DRM.
+Ogni motore è indipendente e può essere disattivato. I campi Build e resetprop sono attivi di default,
+l'hook delle proprietà e il DRM sono disattivati.
 
 - **Campi Build (`motor_jni`)**: riscrive `android.os.Build.*` nei processi
   interessati. È ciò che la maggior parte delle app legge.
-- **Hook delle proprietà (`motor_prop_hook`)**: presenta le proprietà di sistema falsificate ai
+- **Hook prop (`motor_prop_hook`)**: presenta le proprietà di sistema falsificate ai
   processi interessati, tramite un remap clean-room per processo dell'area delle proprietà (nessun
-  hook di funzione).
+  hook di funzione). Disattivato di default: attivalo nella scheda Spoofing (`"prop_method": "mmap"`).
 - **resetprop**: riscrive le proprietà di sistema a livello dell'intero dispositivo, per gruppo (identità,
   versione, stato di boot, SELinux, adb/usb, anti-emulatore e una passata di pulizia). In una modalità
   scoped i gruppi identità e versione restano fuori dalla passata device-wide (Zygisk li consegna
-  per processo), i gruppi boot, lock e SELinux restano globali. Attivalo in
+  per processo), i gruppi boot, lock e SELinux restano globali. Attivalo o disattivalo in
   `COPG-VD-Settings.resetprop`.
 - **DRM / Widevine (`motor_drm`, disattivato di default)**: riporta un livello di sicurezza Widevine
   scelto (L1 o L3) alle app che lo leggono. Vedi la sezione DRM più sotto.
@@ -84,19 +85,22 @@ Ogni motore è indipendente e può essere disattivato. Tutti sono attivi di defa
 Un fingerprint invecchia: Google ruota le factory image, e uno vecchio perde lentamente valore.
 `fingerprint-update.sh` mantiene il tuo aggiornato, dalla factory image Google più recente.
 
-- Dalla WebUI (scheda Tools): **Check Update** e **Update Now**.
-- Da solo, **una volta per boot**: **Auto-update JSON on boot** (attivo di default). Gira in
+- Dalla WebUI (scheda Strumenti): **Controlla aggiornamento** e **Aggiorna ora**.
+- Da solo, **una volta per boot**: **Aggiorna JSON all'avvio** (attivo di default). Gira in
   background, continua a ritentare per circa dieci minuti perché di solito il wifi non è ancora
   attivo al boot, e non ritarda mai il boot.
-- Riscrive solo i campi Build (fingerprint, ID, incremental, timestamp, security
-  patch, SDK, UUID, host, user). Tutto ciò che hai personalizzato viene mantenuto, e il contenuto
+- Riscrive solo i campi Build (fingerprint, ID, display, incremental, timestamp, security
+  patch, preview SDK, SDK fingerprint, UUID, host, user). Tutto ciò che hai personalizzato viene mantenuto, e il contenuto
   precedente viene salvato come `.bak`.
-- Non torna mai indietro (una build upstream più vecchia viene rifiutata), e se il tuo profilo falsifica
-  un dispositivo diverso non applica nulla: un fingerprint Pixel su un altro profilo è peggio
+- Non torna mai indietro (una build upstream più vecchia viene rifiutata). Un profilo di un altro Pixel
+  viene aggiornato all'interno del proprio canale, individuato dalla sua build esatta. Se il dispositivo o la build
+  non sono nell'elenco non applica nulla: un fingerprint Pixel su un altro profilo è peggio
   di uno vecchio.
 - `resetprop` viene riapplicato subito dopo un aggiornamento, ma `android.os.Build` viene scritto quando
   lo zygote si avvia, quindi **riavvia** affinché i nuovi valori raggiungano le app. Log:
   `/data/adb/COPG-VD/update.log`.
+
+<a id="the-android-version-trap"></a>
 
 ## La trappola della versione Android
 
@@ -107,17 +111,27 @@ si riavvia, e ricomincia da capo. Il boot stesso si completa, quindi è un **sof
 non lascia nulla nei log di boot.
 
 Questi campi non sono nella config inclusa e l'updater non li scrive mai. **Spoof
-Android version** (`COPG-VD-Settings.spoof_version`) decide se vengono applicati del tutto:
+versione Android** (`COPG-VD-Settings.spoof_version`) decide se vengono applicati del tutto:
 
 - `never` (predefinito): viene usata la versione stessa della ROM.
-- `rom`: applica solo ciò che non supera la ROM, che in pratica significa abbassare l'SDK.
-- `force`: forza i campi di versione che la config chiede. L'SDK resta comunque limitato al valore
-  della ROM anche qui (da v6.19), perché alzare l'SDK oltre il framework reale provoca solo il softloop
-  e non ha alcun uso, quindi `force` non provoca più il softloop, forza i campi stringa (release, codename).
+- `rom`: applica la versione del profilo quando è uguale o più vecchia di quella della ROM. I
+  quattro campi vengono applicati insieme o non viene applicato nulla. Ne basta uno, il resto viene
+  completato, e i valori che non corrispondono tra loro (Android 15 con SDK 33) vengono rifiutati.
+- `force`: applica la versione e il codename esattamente come nel profilo, anche più recenti di
+  quelli della ROM. Le app possono notare valori discordanti, e le app di Google possono bloccarsi.
+  Resta attivo finché non lo cambi.
 
-La versione reale viene letta da `/system/build.prop`, mai da `getprop` (che è proprio
-la cosa che questo modulo falsifica). `force` viene anche rifiutato durante il ripristino di un backup, così un
-vecchio backup non può riarmarlo alle tue spalle.
+Il numero di SDK non supera mai quello della ROM, qualunque sia la scelta. La scheda Dispositivo mostra
+cosa farebbe ogni scelta prima del riavvio, e **Analizza** spiega perché una versione non viene
+applicata.
+
+**Si annulla da sola.** Un avvio con una versione modificata è in prova per i primi minuti. Se il
+telefono va in softloop o non finisce di avviarsi, il modulo torna a `never` e la WebUI lo segnala.
+Tocca **Riprova** per fare un altro tentativo.
+
+La versione reale viene letta da `/system/build.prop`, mai da `getprop` (che è proprio la cosa che
+questo modulo falsifica). `force` richiede anche la conferma data nella WebUI di quel telefono, così
+ripristinare un vecchio backup non può attivarlo alle tue spalle.
 
 ## DRM / Widevine
 
@@ -130,9 +144,9 @@ resta caricato in un'app elencata **solo** per l'hook DRM, anche quando quell'ap
 scope principale, una lista vuota o assente significa seguire lo scope. Questo richiede una modalità scoped (non
 `global`), e ha effetto al prossimo **riavvio**.
 
-## Analyze: controlla la tua config
+## Analizza: controlla la tua config
 
-**Analyze** nella WebUI (o `fingerprint-update.sh analyze`) verifica la config così com'è
+**Analizza** nella WebUI (o `fingerprint-update.sh analyze`) verifica la config così com'è
 e ti dice cosa non va prima che lo faccia un'app:
 
 - la versione rispetto alla ROM (causerebbe un softloop?),
@@ -146,28 +160,30 @@ Eseguilo ogni volta che modifichi la config a mano.
 
 ## La WebUI
 
-Opzionale, ma il modo semplice per pilotare tutto. Cinque schede:
+Opzionale, ma il modo semplice per pilotare tutto. Sei schede:
 
-- **About**: info sul modulo e sulla versione.
-- **Device**: ogni campo Build, impostato per stato e raggruppato per categoria.
-- **Spoofing**: modalità scope e gli interruttori dei motori.
-- **System**: i gruppi di resetprop.
-- **Tools**: Analyze, Check Update, Update Now, Backup / Restore, l'auto-update al boot,
-  e il report Diagnostics (un pulsante per leggere ed esportare tutto ciò che è utile per un bug
+- **Informazioni**: info sul modulo e sulla versione.
+- **Dispositivo**: ogni campo Build, impostato per stato e raggruppato per categoria.
+- **Spoofing**: modalità dell'ambito e gli interruttori dei motori.
+- **Sistema**: i gruppi di resetprop.
+- **Strumenti**: Analizza, Controlla aggiornamento, Aggiorna ora, Scarica profilo Pixel, Backup / Ripristino,
+  l'auto-update al boot, il log live e il report Diagnostica (un pulsante per leggere ed esportare tutto ciò che è utile per un bug
   report).
+- **Aggiornamenti**: gli aggiornamenti del modulo stesso, cercati e applicati da qui.
 
 Tutto ciò di cui ha bisogno è incluso nel modulo. Solo le sue funzioni di aggiornamento accedono a internet quando le usi.
 
 ## Risoluzione dei problemi
 
 - **Un'app vede ancora il dispositivo reale.** Controlla lo scope: in `playstore` è coperto solo lo stack
-  Play. Conferma che la config venga parsata (esegui Analyze). Dopo aver cambiato i motori,
+  Play. Conferma che la config venga parsata (esegui Analizza). Dopo aver cambiato i motori,
   `drm_targets` o il profilo, **riavvia**: Zygisk legge lo scope quando lo zygote si avvia.
-- **Play Integrity fallisce ancora.** Assicurati che il fingerprint sia aggiornato (Check Update) e
-  che il `SECURITY_PATCH` sia in `global_fields` così da restare coerente a livello dell'intero dispositivo. Termina
-  Google Play services così da fargli rifare l'attestazione.
-- **Il telefono va in softloop dopo aver abilitato lo spoof della versione (su versioni precedenti alla v6.19).** È la trappola della versione
-  Android qui sopra: rimetti `spoof_version` su `never`, oppure aggiorna alla v6.19+, che limita l'SDK al valore reale del framework sotto ogni policy (Force incluso) così che questo non possa accadere.
+- **Google Play vede ancora il vecchio profilo.** Assicurati che il fingerprint sia aggiornato (Controlla aggiornamento) e
+  che il `SECURITY_PATCH` sia in `global_fields` così da restare coerente a livello dell'intero dispositivo. Riavvia
+  Google Play services così che rilegga il profilo.
+- **Il telefono va in softloop dopo aver abilitato lo spoof della versione.** È la trappola della
+  versione Android qui sopra. Il modulo se ne accorge e torna a `never` da solo. Su una versione più
+  vecchia del modulo, rimetti `spoof_version` su `never` a mano.
 - **La WebUI non si apre su Magisk.** Usa [KsuWebUIStandalone](https://github.com/KOWX712/KsuWebUIStandalone/releases) o [WebUI-X Portable](https://github.com/MMRLApp/WebUI-X-Portable/releases) o [STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN/releases).
 
 <!-- doc-footer -->

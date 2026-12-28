@@ -63,7 +63,7 @@ bir şey değil.
   emülatöre ihtiyacınız var.
 - Native kütüphaneyi ABI başına NDK (r29) ve CMake ile derleyin: tam komut için
   [`.github/workflows/COPG-VD.yml`](../../.github/workflows/COPG-VD.yml) içindeki `Build zygisk
-  libraries` adımına bakın. CI her üç ABI'yi sizin için derler.
+  libraries` adımına bakın. CI dört ABI'nin hepsini sizin için derler.
 - Flash edilebilir bir zip derleyin: derlenen `libspoof.so` dosyasını `module/zygisk/<abi>.so`
   içine kopyalayın, ardından `cd module && zip -r9 ../COPG-VD-dev.zip .` yapın ve flash edin.
 - WebUI `module/webroot/` içindedir (root yöneticisinden açın). Sahteleme mantığı
@@ -83,7 +83,7 @@ bir şey değil.
 ## Uluslararasılaştırma (i18n)
 
 - UI dizeleri `module/webroot/lang/` içinde yaşar. İngilizce, kanonik yedektir (`en.js` +
-  `en.json`), diğer 20 dil `<code>.json`'dur.
+  `en.json`), diğer 21 dil `<code>.json`'dur.
 - Bir dize eklemek veya değiştirmek için: `en.js` **ve** `en.json` dosyalarını düzenleyin,
   ardından her `<code>.json` dosyasını güncelleyin. Görünür bir etikete dokunmak, **tüm**
   dil dosyalarını ve **tüm** `README.<code>.md` dosyalarını güncellemek anlamına gelir.

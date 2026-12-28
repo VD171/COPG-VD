@@ -42,7 +42,7 @@ khiển không cần giao diện, mà không scrape WebUI. Có hai bề mặt, v
 
 `/data/adb/COPG-VD/COPG-VD.json` là một đối tượng JSON thuần. Module đọc nó từ các tiến trình được tiêm
 thông qua một quy tắc SELinux chuyên dụng mà chính nó đi kèm, nó không chứa thông tin xác thực nào. Một
-ví dụ đi kèm nằm ở `module/COPG-VD.json.example`, được làm mới hằng ngày từ image factory mới nhất của
+ví dụ đi kèm nằm ở `module/COPG-VD.json.example`, được làm mới theo mỗi bản phát hành từ image factory mới nhất của
 Google.
 
 Các quy tắc mà một tác nhân phải tuân theo:
@@ -51,12 +51,15 @@ Các quy tắc mà một tác nhân phải tuân theo:
 - **Mọi trường đều tùy chọn.** Một trường không được cung cấp sẽ bị bỏ qua và giá trị riêng của ROM được
   giữ lại.
 - Các khóa cấp cao nhất điều khiển module là `scope_mode`, `scope_whitelist`, `scope_blacklist`,
-  `motor_drm`, `drm_targets`, `global_fields`, `process_overrides`, đối tượng `COPG-VD` (các trường
+  `motor_jni`, `motor_prop_hook`, `prop_method`, `motor_drm`, `drm_targets`, `global_fields`,
+  `process_overrides`, `resetprop`, đối tượng `COPG-VD` (các trường
   Build), một danh sách `COPG-VD-Delete` và một đối tượng `COPG-VD-Settings` (`resetprop`, `autoupdate`,
   `spoof_version`). [Tài liệu tham khảo cấu hình](CONFIGURATION.md) ghi lại từng mục.
-- `"spoof_version": "force"` bị từ chối khi nó đến từ tệp trên đĩa và bị hạ cấp khi đọc, nên việc khôi
-  phục một bản sao lưu cũ không thể âm thầm kích hoạt lại nó. Hãy đặt chính sách phiên bản thông qua các
-  thiết lập, chứ không phải bằng cách tự viết tay `force`.
+- `"spoof_version": "force"` chỉ hoạt động cùng với xác nhận được thực hiện trong WebUI của chính điện thoại
+  đó, nên việc khôi phục một bản sao lưu cũ không thể âm thầm bật nó. Tự viết tay `force` không có tác dụng:
+  hãy yêu cầu người dùng chọn nó trong tab Thiết bị.
+- `sh /data/adb/modules/COPG-VD/version.sh preview [never|rom|force]` cho biết một chính sách phiên bản sẽ làm
+  gì với cấu hình hiện tại, mà không thay đổi bất cứ thứ gì.
 - Sau khi chỉnh sửa tệp, hãy chạy **`analyze`** (bên dưới): một tệp không phân tích được sẽ khiến module
   giả mạo **không gì cả**, và chỉ logcat mới cho biết điều đó.
 
@@ -76,16 +79,16 @@ của nó là `0` khi thành công và khác không khi thất bại.
 
 | Động từ | Nó làm gì | Đầu ra điển hình |
 |---|---|---|
-| `check` | So sánh hồ sơ đã cài với bản build upstream mới nhất, không ghi gì cả. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: no-config` |
-| `apply` | Lấy hồ sơ mới nhất và hợp nhất nó vào cấu hình (chỉ các trường build, các khóa khác của bạn được giữ nguyên). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: failed` |
-| `analyze` | Kiểm tra cấu hình ở trạng thái hiện tại (phân tích, phiên bản so với ROM, tính nhất quán của fingerprint, khóa không xác định, ngày tháng, props). In ra một báo cáo, mã thoát phản ánh các phát hiện red/warn. | một báo cáo văn bản |
-| `fetch-index` | Tải xuống và xác minh chỉ mục thiết bị đã ký rồi in ra (`index.json`). | JSON chỉ mục \| `status: sig-failed` \| `status: download-failed` |
-| `fetch <path>` | Tải xuống `build.prop` của một thiết bị (đường dẫn từ chỉ mục, ví dụ `pixel-9a/latest.prop`) và ghi các trường build của nó vào cấu hình. | `status: fetched` \| `status: bad-path` \| `status: map-failed` \| `status: write-failed` |
+| `check` | So sánh hồ sơ đã cài với bản build upstream mới nhất, không ghi gì cả. | `status: update-available` \| `status: up-to-date` \| `status: local-newer` \| `status: unknown-build` \| `status: skipped-custom-device` \| `status: no-config` \| `status: failed` |
+| `apply` | Lấy hồ sơ mới nhất và hợp nhất nó vào cấu hình (chỉ các trường build, các khóa khác của bạn được giữ nguyên). | `status: applied` \| `status: up-to-date` \| `status: local-newer` \| `status: analyze-red` \| `status: skipped-custom-device` \| `status: unknown-build` \| `status: failed` |
+| `analyze` | Kiểm tra cấu hình ở trạng thái hiện tại (phân tích, phiên bản so với ROM, tính nhất quán của fingerprint, khóa không xác định, ngày tháng, props). In ra một báo cáo và chỉ thoát với mã khác không khi có phát hiện red. | một báo cáo văn bản, sau đó `status: analyze-ok` \| `status: analyze-warn` \| `status: analyze-red` |
+| `fetch-index` | Tải xuống và xác minh chỉ mục thiết bị đã ký rồi in ra (`index.json`). | JSON chỉ mục \| `status: sig-failed` \| `status: download-failed` \| `status: bad-index` \| `status: no-downloader` |
+| `fetch <path>` | Tải xuống `build.prop` của một thiết bị (đường dẫn từ chỉ mục, ví dụ `pixel-9a/latest.prop`) và ghi các trường build của nó vào cấu hình. | `status: fetched` \| `status: no-arg` \| `status: bad-path` \| `status: no-downloader` \| `status: download-failed` \| `status: sig-failed` \| `status: bad-prop` \| `status: map-failed` \| `status: no-config` \| `status: write-failed` |
 | `sync-settings` | Di chuyển trạng thái/cấu hình từ bố cục phẳng cũ sang `/data/adb/COPG-VD/`. | - |
 | `migrate` | Di chuyển cấu hình một lần giữa các phiên bản module. | `status: migrated` \| `status: nothing-to-migrate` |
 | `boot` | Bản tự cập nhật một lần mỗi lần khởi động, dành cho `service.sh`, không dùng tương tác. | ghi `update.status` |
 
-Mọi lượt tải xuống đều được xác thực trước khi dùng (trình tải xuống duy nhất trên thiết bị là busybox
+Mọi lượt tải xuống đều được xác thực trước khi dùng (`curl` được dùng khi thiết bị có sẵn, nếu không thì busybox
 `wget`, vốn không thể xác thực TLS), và trình cập nhật hồ sơ không bao giờ đi lùi: một bản build upstream
 cũ hơn bản đã cài sẽ bị từ chối. Chỉ mục nguồn cấp và mỗi `.prop` mang một chữ ký ed25519 tách rời được
 xác minh trước khi nội dung được đọc.

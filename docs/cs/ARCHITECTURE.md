@@ -84,9 +84,10 @@ parserem (`jsmn`), soubor, který se neparsuje, znamená, že modul nic nepodvrh
 ## Udržování profilu čerstvého
 
 `fingerprint-update.sh` obnovuje pole build z nejnovějšího továrního obrazu Google, z WebUI
-nebo jednou za boot. Používá vlastní přibalený downloader modulu (ne `curl`/`wget` z
-`PATH`), validuje každou hodnotu před použitím, nikdy nejde zpět a odmítá profil, který
-podvrhuje jiné zařízení. `android.os.Build` se zapisuje při startu zygote, takže nové
+nebo jednou za boot. Používá `curl`, pokud ho zařízení má, jinak busybox `wget` správce
+rootu, ověřuje podpis všeho, co stáhne, validuje každou hodnotu před použitím, nikdy nejde
+zpět a neaplikuje nic, když zařízení nebo build profilu není v seznamu.
+`android.os.Build` se zapisuje při startu zygote, takže nové
 hodnoty dorazí k aplikacím při příštím restartu. Viz [USER-GUIDE.md](USER-GUIDE.md) pro
 uživatelskou stranu a [CONFIGURATION.md](CONFIGURATION.md) pro pole.
 
@@ -94,7 +95,16 @@ uživatelskou stranu a [CONFIGURATION.md](CONFIGURATION.md) pro pole.
 
 Zvýšení `SDK_INT` / `ANDROID_VERSION` nad to, co framework ROM ve skutečnosti je, přiměje
 aplikace volat API, která neexistují, což shodí aplikace Google a restartuje telefon do
-softloopu. Skupina verze je proto ve výchozím stavu vypnuta a uzamčena za `spoof_version`, a od v6.19 je SDK navíc omezeno na hodnotu skutečného frameworku pod **každou** politikou (včetně Force), takže ani vynucený profil s vyšším SDK nemůže způsobit softloop (Force stále vynucuje řetězcová pole verze).
+softloopu. Skupina verze je proto ve výchozím stavu vypnuta a uzamčena za `spoof_version` a
+číslo SDK se nikdy nezvyšuje nad skutečné, ať je politika jakákoli.
+
+O politice se rozhoduje jednou za boot, před zygote, v `module/version.sh`, který ji zapíše do
+`/data/adb/COPG-VD/version.state`. Knihovna i skripty čtou toto rozhodnutí. Pravidlo, které z politiky
+a profilu vytvoří hodnoty, je ve stejném souboru, s dvojčetem pro knihovnu v
+`zygisk/version_rule.hpp`, a `tests/version-rule-test.sh` kontroluje, že se obě vždy shodují. Start se
+změněnou verzí je ve zkušebním režimu: pokud se hlavní proces Androidu musí spustit znovu nebo se boot
+nikdy nedokončí, politika se vrátí na `never`, dokud uživatel nevybere znovu.
+
 Modul čte skutečnou verzi z `/system/build.prop`, nikdy z `getprop`, protože `getprop` je
 přesně to, co falšuje. Viz past v [USER-GUIDE.md](USER-GUIDE.md#the-android-version-trap).
 

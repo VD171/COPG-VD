@@ -36,6 +36,8 @@ Güvenliği ciddiye alıyoruz.
 
 - **Site:** https://vd171.ru
 - **Site:** https://vd.priv8.ru
+- **Site:** https://vd171.github.io/VD-Modules/
+- **Source:** https://github.com/VD171/COPG-VD
 - **Issues:** https://github.com/VD171/COPG-VD/issues
 - **GitHub:** [@VD171](https://github.com/VD171)
 - **XDA-Developers:** [@VD171](https://xdaforums.com/m/vd171.4699873/)
@@ -55,10 +57,12 @@ Açık bir açıklama ve mümkünse yeniden üretme adımlarını ekleyin. Elimi
   edilen süreçten okur, hiçbir kimlik bilgisi (credential) veya parola ifadesi tutmaz.
 - Sahteleme hook'ları canlı uygulamalara bağlıdır ve null kontrolünden geçer, böylece bozuk
   bir profil uygulamayı çökertmek yerine zarifçe bozulur.
-- İsteğe bağlı profil getirme dışında **telemetri ve ağ yoktur**, bu da modülün kendi
-  birlikte gelen indiricisini kullanarak, `PATH`'ten bir `curl`/`wget` değil,
+- **Telemetri yoktur**. Ağı yalnızca, her biri kapatılabilen güncelleme işlevleri kullanır:
+  açılıştaki profil yenilemesi (bu depodan bir dosya),
   [github.com/VictorGabriel7Dev/build.prop](https://github.com/VictorGabriel7Dev/build.prop)
-  adresinden HTTPS üzerinden genel bir Pixel profilini indirir.
+  adresinden isteğe bağlı Pixel profili getirme ve modülün kendi güncelleyicisi
+  (`vd171.github.io/VD-Modules` adresindeki besleme). İndirilen her şey HTTPS üzerinden gelir ve
+  kullanılmadan önce imzası denetlenir.
 - Önceden derlenmiş her ikili ve kütüphane, sabitlenmiş genel bir yukarı akışa (upstream)
   kadar izlenebilir ve CI'da inceleyebileceğiniz kaynaktan derlenir.
 

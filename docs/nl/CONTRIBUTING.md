@@ -59,7 +59,7 @@ AI-assistenten en -agents zijn hier eersteklas bijdragers, geen bijzaak.
 - Je hebt een geroot apparaat of emulator met Zygisk (KernelSU, APatch of Magisk) nodig om te testen.
 - Bouw de native library per ABI met de NDK (r29) en CMake: zie de stap `Build zygisk
   libraries` in [`.github/workflows/COPG-VD.yml`](../../.github/workflows/COPG-VD.yml) voor
-  het exacte commando. CI bouwt alle drie de ABI's voor je.
+  het exacte commando. CI bouwt alle vier de ABI's voor je.
 - Bouw een flashbare zip: kopieer de gebouwde `libspoof.so` naar `module/zygisk/<abi>.so`, dan
   `cd module && zip -r9 ../COPG-VD-dev.zip .` en flash die.
 - De WebUI is `module/webroot/` (open die vanuit de root-manager). De spoofing-logica is
@@ -79,7 +79,7 @@ AI-assistenten en -agents zijn hier eersteklas bijdragers, geen bijzaak.
 ## Internationalisatie (i18n)
 
 - UI-strings staan in `module/webroot/lang/`. Engels is de canonieke fallback
-  (`en.js` + `en.json`), de andere 20 talen zijn `<code>.json`.
+  (`en.js` + `en.json`), de andere 21 talen zijn `<code>.json`.
 - Om een string toe te voegen of te wijzigen: bewerk `en.js` **en** `en.json`, update dan elke
   `<code>.json`. Een zichtbaar label aanraken betekent **alle** taalbestanden en
   **alle** `README.<code>.md` updaten.

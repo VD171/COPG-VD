@@ -64,7 +64,7 @@ Các trợ lý và tác nhân AI là những người đóng góp hạng nhất 
   thử.
 - Build thư viện native theo từng ABI với NDK (r29) và CMake: xem bước `Build zygisk
   libraries` trong [`.github/workflows/COPG-VD.yml`](../../.github/workflows/COPG-VD.yml) để biết
-  lệnh chính xác. CI build cả ba ABI cho bạn.
+  lệnh chính xác. CI build cả bốn ABI cho bạn.
 - Build một tệp zip có thể flash: sao chép `libspoof.so` đã build vào `module/zygisk/<abi>.so`,
   sau đó `cd module && zip -r9 ../COPG-VD-dev.zip .` và flash nó.
 - WebUI là `module/webroot/` (mở nó từ trình quản lý root). Logic giả mạo là
@@ -84,7 +84,7 @@ Các trợ lý và tác nhân AI là những người đóng góp hạng nhất 
 ## Quốc tế hóa (i18n)
 
 - Các chuỗi UI nằm trong `module/webroot/lang/`. Tiếng Anh là bản dự phòng chuẩn (`en.js` +
-  `en.json`), 20 ngôn ngữ còn lại là `<code>.json`.
+  `en.json`), 21 ngôn ngữ còn lại là `<code>.json`.
 - Để thêm hoặc thay đổi một chuỗi: chỉnh sửa `en.js` **và** `en.json`, sau đó cập nhật mọi
   `<code>.json`. Chạm vào một nhãn hiển thị nghĩa là cập nhật **tất cả** các tệp ngôn ngữ và
   **tất cả** `README.<code>.md`.

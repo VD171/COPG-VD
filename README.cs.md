@@ -62,7 +62,7 @@
 
 ## Proč
 
-Stále více aplikací odmítá běžet, nebo se tiše přepne do omezeného režimu, když zařízení, které vidí, není čistý, certifikovaný telefon: Play Integrity, úrovně DRM i kontroly zařízení specifické pro aplikaci čtou všechny fingerprint buildu a systémové properties. COPG-VD tuto identitu přepíše, takže aplikace vidí koherentní Pixel (nebo jakékoli zařízení, které nakonfiguruješ) místo toho tvého skutečného. S funkčním fingerprintem obvykle nepotřebuješ PlayIntegrityFix ani GooglePhotosUnlimited: je to lehčí a robustnější alternativa a ve výchozím nastavení omezuje spoofing na stack Google Play, takže zbytek systému zůstane nedotčen.
+Stále více aplikací odmítá běžet, nebo se tiše přepne do omezeného režimu, když zařízení, které vidí, není čistý, certifikovaný telefon: kontroly certifikace, úrovně DRM i kontroly zařízení specifické pro aplikaci čtou všechny fingerprint buildu a systémové properties. COPG-VD tuto identitu přepíše, takže aplikace vidí koherentní Pixel (nebo jakékoli zařízení, které nakonfiguruješ) místo toho tvého skutečného. S funkčním fingerprintem obvykle nepotřebuješ PlayIntegrityFix ani GooglePhotosUnlimited: je to lehčí a robustnější alternativa a ve výchozím nastavení omezuje spoofing na stack Google Play, takže zbytek systému zůstane nedotčen.
 
 ## Funkce
 
@@ -71,8 +71,8 @@ Stále více aplikací odmítá běžet, nebo se tiše přepne do omezeného re�
 - **Řízení po polích:** každé pole Build lze nastavit, vyprázdnit, smazat nebo přeskočit, se seznamem `global_fields` pro hodnoty, které musí zůstat konzistentní na celém zařízení.
 - **Vždy čerstvý fingerprint:** profil Pixelu je součástí balení a jednou za boot se sám aktualizuje z nejnovějšího továrního image Google, přes WebUI si můžeš stáhnout i jiný profil Pixelu. Nikdy nejde zpět a odmítne profil pro jiné zařízení.
 - **Bezpečná politika verze Androidu:** SDK se pod žádnou politikou nezvyšuje nad tvůj skutečný framework (jeho zvýšení telefon jen softloopuje).
-- **Analyze:** prověří konfiguraci proti tvé ROM a props a označí jakoukoli nekoherenci dřív, než se dostane k aplikacím.
-- **WebUI:** pět záložek k ovládání všeho, běží lokálně a na internet sahají jen aktualizační funkce, když je používáš, konfigurační soubor nese všechna nastavení, takže přežijí aktualizaci modulu.
+- **Analyzovat:** prověří konfiguraci proti tvé ROM a props a označí jakoukoli nekoherenci dřív, než se dostane k aplikacím.
+- **WebUI:** šest záložek k ovládání všeho, běží lokálně a na internet sahají jen aktualizační funkce, když je používáš, konfigurační soubor nese všechna nastavení, takže přežijí aktualizaci modulu.
 - **Přírůstková samoaktualizace (VDLU)** a nativní knihovna se **čtyřmi ABI** (arm64-v8a, armeabi-v7a, x86, x86_64).
 
 ## AI agenti
@@ -99,13 +99,13 @@ Vše se konfiguruje v `/data/adb/COPG-VD/COPG-VD.json` nebo z WebUI. Všechna po
 `scope_mode` rozhoduje, které procesy dostanou spoofovanou identitu. V omezeném režimu dodává identitu Zygisk pro každý proces zvlášť a neuniká do zbytku systému přes globální properties.  
 * **Google Play** (`playstore`, výchozí): pouze stack Play (Google Play services, jeho unstable proces a Play Store).  
 * **Global**: celé zařízení, vidí ji každý proces.  
-* **Whitelist**: pouze aplikace v `scope_whitelist`.  
-* **Blacklist**: každá aplikace kromě těch v `scope_blacklist`.  
+* **Bílá listina**: pouze aplikace v `scope_whitelist`.  
+* **Černá listina**: každá aplikace kromě těch v `scope_blacklist`.  
 
 ### Engines: jak se spoofing dodává
 Každý je nezávislý a lze jej vypnout:  
-* **Build fields (JNI)**: přepisuje `android.os.Build.*` v cílových procesech.  
-* **Property hook**: předkládá cílovým procesům spoofované systémové properties (čisté přemapování oblasti properties pro každý proces zvlášť, bez hooku funkce).  
+* **Pole Build (JNI)**: přepisuje `android.os.Build.*` v cílových procesech.  
+* **Hook property**: předkládá cílovým procesům spoofované systémové properties (čisté přemapování oblasti properties pro každý proces zvlášť, bez hooku funkce).  
 * **resetprop**: přepisuje systémové properties, spravované po skupinách: identita, verze, stav bootu, SELinux, adb/usb, anti-emulátor a úklidový průchod. V omezeném režimu zůstávají skupiny identity a verze mimo celozařízový resetprop (Zygisk je dodává pro každý proces), skupiny boot/lock/SELinux zůstávají globální.  
 * **DRM / Widevine** (ve výchozím nastavení vypnuto): hlásí aplikacím, které jej čtou, zvolenou úroveň zabezpečení Widevine, L1 nebo L3. Ve výchozím nastavení následuje rozsah výše, nastav `drm_targets` (seznam aplikací), aby se DRM spoofing použil pouze na tyto aplikace, nezávisle na `scope_mode`: modul zůstává načtený v uvedené aplikaci jen kvůli DRM hooku, i když je ta aplikace mimo hlavní rozsah. Prázdné nebo chybějící znamená následovat rozsah. (Vyžaduje režim s rozsahem, ne Global.)  
 
@@ -155,39 +155,42 @@ Seznam `"global_fields": [ ... ]` aplikuje uvedená pole Build na celé zaříze
 }
 ```
 Dbej na to, abys používal řetězce pouze v dvojitých uvozovkách.  
-Blok výše a `module/COPG-VD.json.example` jsou denně aktualizovány workflow [Update COPG-VD.json](.github/workflows/update-json.yml), přímo z nejnovějšího továrního image Google.  
+Blok výše a `module/COPG-VD.json.example` se aktualizují s každým vydáním, přímo z nejnovějšího továrního image Google.  
 
 ### Udržování fingerprintu aktuálního
-`fingerprint-update.sh` stáhne tento soubor a aktualizuje tvou konfiguraci, z WebUI (**Check Update** / **Update Now**) nebo sám od sebe **jednou za boot** (**Auto-update JSON on boot**, ve výchozím stavu zapnuto).  
+`fingerprint-update.sh` stáhne tento soubor a aktualizuje tvou konfiguraci, z WebUI (**Zkontrolovat aktualizaci** / **Aktualizovat nyní**) nebo sám od sebe **jednou za boot** (**Automaticky aktualizovat JSON při startu**, ve výchozím stavu zapnuto).  
 * `/data/adb/COPG-VD/COPG-VD.json` se aktualizuje na místě a předchozí obsah se uchová vedle něj jako `COPG-VD.json.bak`.  
-* Přepisují se pouze pole build (fingerprint, ID, incremental, timestamp, security patch, SDK, UUID, host, user). Vše ostatní, co sis přizpůsobil, se zachová: další klíče, `scope_mode`, `BOOTLOADER`/`BOARD`/`HARDWARE`, jiné objekty, pořadí klíčů a formátování.  
+* Přepisují se pouze pole build (fingerprint, ID, display, incremental, timestamp, security patch, preview SDK, SDK fingerprint, UUID, host, user). Vše ostatní, co sis přizpůsobil, se zachová: další klíče, `scope_mode`, `BOOTLOADER`/`BOARD`/`HARDWARE`, jiné objekty, pořadí klíčů a formátování.  
 * Nikdy nejde zpět: upstream build starší než nainstalovaný je odmítnut. To je
-  běžné (repo může zaostávat za konfigurací, kterou jsi aktualizoval ručně) a je to také ochrana, na které
-  na Androidu nejvíc záleží, kde jediný dostupný stahovač je busybox `wget`, který neumí
-  ověřit TLS certifikáty: ze stejného důvodu je každá hodnota před použitím ověřena.  
-* Pokud tvůj profil spoofuje **jiné zařízení** (odlišné `BRAND`/`DEVICE`/`MANUFACTURER`/`MODEL`/`PRODUCT`), nic se neaplikuje: fingerprint Pixelu v jiném profilu je horší než starý fingerprint.  
+  běžné (repo může zaostávat za konfigurací, kterou jsi aktualizoval ručně). Stahování používá `curl`, pokud ho
+  zařízení má, jinak busybox `wget` správce rootu, který neumí ověřit TLS
+  certifikáty: proto vše stažené nese podpis, který se ověří jako první, a
+  každá hodnota je před použitím ověřena.  
+* Pokud je tvůj profil **jiný Pixel**, aktualizuje se v rámci vlastního kanálu, který se najde podle přesného buildu. Pokud zařízení nebo build v seznamu není (odlišné `BRAND`/`DEVICE`/`MANUFACTURER`/`MODEL`/`PRODUCT`), nic se neaplikuje: fingerprint Pixelu v jiném profilu je horší než starý fingerprint.  
 * Při bootu běží na pozadí a zkouší to znovu po dobu ~10 minut, protože wifi obvykle ještě nenaběhla, když boot skončí. Boot nikdy nezdržuje.  
 * `resetprop` se znovu aplikuje hned po aktualizaci, ale `android.os.Build` zapisuje zygisk modul při startu zygoty: **restartuj**, aby nové hodnoty dorazily k aplikacím.  
 * Log v `/data/adb/COPG-VD/update.log`.  
 
-### Verze Androidu: a proč se nespoofuje
-`ANDROID_VERSION`, `SDK_INT`, `SDK_FULL` a `CODENAME` popisují **tvou ROM**, nikoli spoofované zařízení. Tvrdit aplikacím, že SDK je novější, než je framework ve skutečnosti, je přiměje volat API, která neexistují: aplikace Google spadnou, telefon se restartuje a začne znovu. Samotný boot se dokončí, takže jde o **softloop** a v boot logách se nic neobjeví.  
+### Verze Androidu
+`ANDROID_VERSION`, `SDK_INT`, `SDK_FULL` a `CODENAME` popisují **tvou ROM**, nikoli spoofované zařízení, takže se ve výchozím stavu nemění. Pokud chceš, aby aplikace viděly jinou verzi, rozhoduješ o tom pomocí **Spoofovat verzi Androidu** v záložce Zařízení, která ukáže, co by každá volba udělala, ještě než restartuješ.  
 * Nejsou v dodávané konfiguraci a aktualizátor je nikdy nezapisuje.  
-* **Spoof Android version** ve WebUI rozhoduje, zda se vůbec aplikují:  
-  * **Never** (výchozí): použije se vlastní verze ROM.  
-  * **Up to this ROM**: jen to, co ji nepřekročí, což v praxi znamená snížení SDK.  
-  * **Force**: vynutí ostatní pole verze přesně tak, jak žádá konfigurace, ale SDK je i zde omezeno na hodnotu tvé ROM (zvýšení SDK nad skutečný framework jen způsobí softloop a nemá žádné legitimní využití), takže od v6.19 **Force už nezpůsobuje softloop**.  
+* Možnosti:  
+  * **Nikdy** (výchozí): použije se vlastní verze ROM.  
+  * **Až po tuto ROM**: verze z profilu, pokud je stejná nebo starší. Verze, SDK a kódové jméno se aplikují společně, nebo vůbec: stačí jedna z nich a zbytek se doplní, hodnoty, které k sobě nepatří, se odmítnou.  
+  * **Vynutit**: verze a kódové jméno přesně tak, jak jsou v profilu, i novější než tvá ROM. Aplikace si mohou všimnout hodnot, které si odporují, a aplikace Google mohou padat. Zůstane zapnuté, dokud to nezměníš.  
+* **Číslo SDK nikdy nepřekročí skutečné**, ať zvolíš cokoli: aplikace by volaly API, která neexistují, aplikace Google spadnou a telefon se restartuje pořád dokola (**softloop**).  
+* **Změna se sama vrátí.** Pokud se telefon se změněnou verzí dostane do softloopu nebo nedokončí start, modul se vrátí na **Nikdy** a WebUI to oznámí. Klepni na **Zkusit znovu** a zkus to ještě jednou.  
 * Skutečná verze se čte z `/system/build.prop`, nikdy z `getprop`: což je právě to, co tento modul falšuje.  
 
-### Analyze
-**Analyze** ve WebUI (nebo `fingerprint-update.sh analyze`) prověří konfiguraci v aktuálním stavu: verzi proti ROM, zda se soubor vůbec ještě dá naparsovat (poškozený způsobí, že modul nespoofuje **nic**, a řekne to jen logcat), zda fingerprint souhlasí s poli kolem něj, klíče, které modul nečte, data, a zda props už nesou to, co konfigurace požaduje.  
+### Analyzovat
+**Analyzovat** ve WebUI (nebo `fingerprint-update.sh analyze`) prověří konfiguraci v aktuálním stavu: verzi proti ROM, zda se soubor vůbec ještě dá naparsovat (poškozený způsobí, že modul nespoofuje **nic**, a řekne to jen logcat), zda fingerprint souhlasí s poli kolem něj, klíče, které modul nečte, data, a zda props už nesou to, co konfigurace požaduje.  
 
 ### WebUI
-WebUI je volitelné (vše lze upravovat přímo v JSON konfiguraci) ale je to snadný způsob, jak modul ovládat. Má pět záložek: **About**, **Device** (každé pole, nastavené po stavech, seskupené podle kategorie), **Spoofing** (scope a engines), **System** (skupiny resetprop) a **Tools** (Analyze, Check Update, Update Now, Backup/Restore a auto-update při bootu). Vše, co potřebuje, je součástí modulu, na internet sahají jen jeho aktualizační funkce, když je používáš.  
+WebUI je volitelné (vše lze upravovat přímo v JSON konfiguraci) ale je to snadný způsob, jak modul ovládat. Má šest záložek: **O aplikaci**, **Zařízení** (každé pole, nastavené po stavech, seskupené podle kategorie), **Spoofing** (scope a engines), **Systém** (skupiny resetprop), **Nástroje** (Analyzovat, Zkontrolovat aktualizaci, Aktualizovat nyní, Stáhnout profil Pixelu, Backup/Restore, auto-update při bootu, živý log a Diagnostika) a **Aktualizace** (aktualizace samotného modulu). Vše, co potřebuje, je součástí modulu, na internet sahají jen jeho aktualizační funkce, když je používáš.  
 Pokud jsi uživatel Magisku, použij KsuWebUI od KOW (https://github.com/KOWX712/KsuWebUIStandalone/releases). Můžeš také použít WebUI-X Portable od MMRL (https://github.com/MMRLApp/WebUI-X-Portable/releases) nebo STingerLab-SN (https://github.com/dnascorpionofficial/STingerLab-SN/releases).  
 
 ### Nastavení v konfiguraci
-`COPG-VD.json` nese svá nastavení hned vedle profilu, takže tvá rozhodnutí cestují se zálohou a dají se upravovat ručně: `scope_mode`, přepínače engines, skupiny resetprop, `global_fields` a objekt `COPG-VD-Settings` (`resetprop`, `autoupdate`, `spoof_version`). Vše je v tomto jediném souboru: boot skripty i WebUI čtou nastavení přímo z něj, takže tvá rozhodnutí přežijí aktualizaci modulu. `"spoof_version": "force"` je ze souboru odmítnut a snížen: obnovení staré zálohy ho nesmí za tvými zády znovu aktivovat.  
+`COPG-VD.json` nese svá nastavení hned vedle profilu, takže tvá rozhodnutí cestují se zálohou a dají se upravovat ručně: `scope_mode`, přepínače engines, skupiny resetprop, `global_fields` a objekt `COPG-VD-Settings` (`resetprop`, `autoupdate`, `spoof_version`). Vše je v tomto jediném souboru: boot skripty i WebUI čtou nastavení přímo z něj, takže tvá rozhodnutí přežijí aktualizaci modulu. `"spoof_version": "force"` potřebuje také potvrzení udělené ve WebUI daného telefonu, takže obnovení staré zálohy ho nemůže zapnout za tvými zády.  
 
 ## Přírůstkové aktualizace (VDLU)
 
@@ -196,7 +199,7 @@ COPG-VD obsahuje engine **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate) 
 - **`vdlu/`** (přibalený v zipu): `update.sh` (engine) + `vdlu-verify` + `config.default` + `keyring/` (veřejný klíč).
 - **Stav** v `/data/adb/COPG-VD/vdlu/` (config/journal/blobs/staged/rollback), mimo modul, přežije přeflashnutí.
 - **Spouštěč při bootu:** `post-fs-data.sh`, před zygote, COPG-VD má `zygisk/*.so` + `sepolicy.rule` (REBOOT-hard), takže nová `.so` je připravena a vyměněna dříve, než ji zygote namapuje.
-- **WebUI:** panel **Updates** (`webroot/vdlu.js`) s ukazatelem průběhu a zrušením.
+- **WebUI:** panel **Aktualizace** (`webroot/vdlu.js`) s ukazatelem průběhu a zrušením.
 - **Vydání:** viz `module/vdlu/RELEASE.md` (`vdlu-pack` + `vdlu-sign`, archivace manifestu, `vdlu-gc` čistí osiřelé bloby, dávkový push na Pages).
 
 <!-- vd-docs -->
@@ -214,7 +217,7 @@ COPG-VD obsahuje engine **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate) 
 
 - **[VDBackup](https://github.com/VD171/VD-Backup)**: úplné zálohování a obnovení aplikací a dat pomocí root, ovládané výhradně z WebUI.
 - **[VDdropbear](https://github.com/VD171/VD-dropbear)**: samostatný rootovaný SSH démon (Dropbear).
-- **[VDGoogle](https://github.com/VD171/VD-Google)**: tvoje služby Google (RCS, Wallet, atestace Play Integrity), čtené v zařízení přes root.
+- **[VDGoogle](https://github.com/VD171/VD-Google)**: vaše služby Google (RCS, Wallet, atestace Play Integrity), čtené v zařízení přes root.
 - **[VDInstaller](https://github.com/VD171/VD-Installer)**: bezproblémový rootový instalátor pro sideload jednotlivých, dávkových a rozdělených APK, s přepínačem ověřování Play Protect a falšováním zdroje instalace.
 - **[VDInfos](https://github.com/VD171/VD-Infos)**: ladicí nástroj metod zařízení, který čte každou položku všemi metodami, jež ji umí přečíst, a porovnává je vedle sebe.
 - **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate)**: přírůstkový engine pro samoaktualizaci bez flashování, vložený do modulů KernelSU, APatch a Magisk.
@@ -237,15 +240,15 @@ COPG-VD obsahuje engine **[VDLiveUpdate](https://github.com/VD171/VDLiveUpdate) 
 
 ## Licence
 
-**AGPL-3.0-or-later**: viz [LICENSE](LICENSE). COPG-VD je fork od VD171 původního COPG od AlirezaParsi (Apache-2.0), přelicencovaný pod GNU AGPL-3.0-or-later. SÍŤOVÝ COPYLEFT: pokud provozujete upravenou verzi, i jako službu, musíte nabídnout její zdrojový kód.
+**AGPL-3.0-or-later**: viz [LICENSE](LICENSE). COPG-VD je fork od VD171 původního COPG od AlirezaParsi (Apache-2.0), přelicencovaný pod GNU AGPL-3.0-or-later. SÍŤOVÝ COPYLEFT: pokud provozujete upravenou verzi, i jako službu, musíte nabídnout její zdrojový kód. Komponenty třetích stran jsou uvedeny v [NOTICE](NOTICE.md).
 
 ## Ochranné známky
 
-COPG-VD je nezávislý, neoficiální projekt. Není spojen s Google LLC, ani jí podporován či sponzorován. „Google", „Google Play", „Play Integrity", „Pixel", „Android" a související názvy a loga jsou ochranné známky společnosti Google LLC. COPG-VD běží výhradně na tvém zařízení.
+COPG-VD je nezávislý, neoficiální projekt. Není spojen s Google LLC, ani jí podporován či sponzorován. „Google", „Google Play", „Pixel", „Android" a související názvy a loga jsou ochranné známky společnosti Google LLC. COPG-VD běží výhradně na tvém zařízení.
 
 ## Štítky
 
-`Zygisk` `KernelSU` `APatch` `Magisk` `device-spoofing` `fingerprint` `PlayIntegrity` `Pixel` `build.prop` `resetprop` `root` `Android` `COPG-VD`
+`Zygisk` `KernelSU` `APatch` `Magisk` `device-spoofing` `fingerprint` `PlayIntegrityFix` `Pixel` `build.prop` `resetprop` `root` `Android` `COPG-VD`
 
 ---
 
